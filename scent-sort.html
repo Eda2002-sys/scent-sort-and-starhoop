@@ -673,25 +673,44 @@ body {
 .shelf {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 0;
   margin: 14px -6px 6px;
-  padding: 0 4px 14px;
-  border-bottom: 10px solid #6b3c28;
-  border-image: linear-gradient(180deg, #9a6142, #3c2018) 1;
+  padding: 0 4px 4px;
   position: relative;
+}
+/* The flacons stand on the plank and their names hang below it like shelf labels:
+   the plank used to run under the names, so the flacons floated above it. The
+   plank is drawn once across the shelf at the flacons' shared base (84 px, the
+   flacon box height): wood, a brass edge and the plank's shadow on the card. */
+.shelf::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 82px;
+  height: 17px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #b07650 0, #7a452c 2px, #5a3020 6px, #3c2018 9px, #e2bd73 9px, #a87a34 11px, rgba(60, 32, 24, 0.28) 11px, rgba(60, 32, 24, 0) 17px);
+  pointer-events: none;
+}
+.shelf .shelf-label {
+  align-self: stretch;
+  padding-top: 15px;
 }
 .shelf-slot {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 0;
 }
 .shelf-slot svg {
   width: 100%;
   max-width: 56px;
-  height: auto;
+  /* One height for every flacon, each drawn standing on the bottom of its box,
+     so all five stand on one plank. */
+  height: 84px;
 }
 .shelf-slot.done svg {
   filter: drop-shadow(0 4px 8px rgba(120, 70, 20, 0.35));
@@ -2189,42 +2208,7 @@ footer,
 /* Tablet and laptop: the room, blurred and dimmed, fills the space beside the game. */
 #backdrop { position: fixed; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); filter: blur(18px) brightness(0.55) saturate(1.1); pointer-events: none; }
 
-/* Title: the perfume stands on a small marble plinth in a beam of window light,
-   so it is displayed in the shop instead of floating in the dark. Its shadow on
-   the plinth shrinks as the flacon lifts. */
-.t-stage { position: relative; display: grid; place-items: center; }
-.t-stage .t-flacon { position: relative; z-index: 1; }
-.t-plinth {
-  position: absolute; left: 50%; top: calc(100% - 26px); transform: translateX(-50%);
-  width: min(44vw, 176px); height: 46px;
-}
-.t-plinth::before { /* the plinth's side */
-  content: ''; position: absolute; left: 0; right: 0; top: 14px; bottom: 0;
-  border-radius: 0 0 50% 50% / 0 0 22px 22px;
-  background: linear-gradient(90deg, #5d4030, #b89470 30%, #e6d2b4 45%, #a17d5c 70%, #4b3226);
-  box-shadow: 0 18px 30px rgba(0, 0, 0, 0.55);
-}
-.t-plinth::after { /* the polished top */
-  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 28px; border-radius: 50%;
-  background: radial-gradient(ellipse at 45% 40%, #fff8ea 0%, #ead6b6 38%, #b9946b 80%, #8a6646 100%);
-  box-shadow: inset 0 -2px 0 rgba(90, 60, 40, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.7);
-}
-.t-plinth i {
-  position: absolute; z-index: 1; left: 22%; right: 22%; top: 6px; height: 14px; border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(60, 30, 20, 0.55), rgba(60, 30, 20, 0) 70%);
-  animation: plinth-shadow 4.5s ease-in-out infinite;
-}
-@keyframes plinth-shadow { 50% { transform: scale(0.82); opacity: 0.7; } }
-.t-beam {
-  position: absolute; left: 50%; top: -12%; width: 90%; height: 112%; transform: translateX(-50%);
-  background: linear-gradient(180deg, rgba(255, 226, 170, 0.32), rgba(255, 226, 170, 0.06) 70%, rgba(255, 226, 170, 0));
-  clip-path: polygon(38% 0, 62% 0, 92% 100%, 8% 100%);
-  filter: blur(6px); mix-blend-mode: screen; pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%); mask-image: linear-gradient(180deg, transparent, #000 30%);
-  animation: beam 7s ease-in-out infinite;
-}
-@keyframes beam { 50% { opacity: 0.7; } }
-@media (prefers-reduced-motion: reduce) { .t-plinth i, .t-beam { animation: none; } }
+/* (the plinth and window beam of the old title were replaced on 13 Dec: see the seaside title below) */
 
 /* Faceted win stars. */
 .star-slot { position: relative; display: inline-grid; place-items: center; isolation: isolate; }
@@ -2471,8 +2455,13 @@ footer,
   bottom: -8px;
   z-index: 2;
 }
+/* The cover in the card colour above the button is only needed where the card can
+   scroll; on taller screens it hid the last line of the speaker's bubble (13 Dec). */
 #next {
-  box-shadow: 0 5px 0 #8f3f1c, inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 -22px 18px 10px #f2e1c4, 0 24px 0 14px #f2e1c4;
+  box-shadow: 0 5px 0 #8f3f1c, inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 24px 0 14px #f2e1c4;
+}
+@media (max-height: 640px) {
+  #next { box-shadow: 0 5px 0 #8f3f1c, inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 -22px 18px 10px #f2e1c4, 0 24px 0 14px #f2e1c4; }
 }
 #bay-back {
   background-color: #f2e1c4;
@@ -2517,6 +2506,145 @@ footer,
 @media (max-height: 600px) and (orientation: portrait) {
   .settings { gap: 6px; margin-bottom: 12px; }
 }
+
+/* ---------- Quality pass, 13 Dec: the perfume collection and Celeste's notebook ---------- */
+/* Shelf slots that open a notebook page are buttons: keep them looking like the shelf. */
+button.shelf-slot { appearance: none; border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; border-radius: 12px; }
+button.shelf-slot:active svg { transform: translateY(2px) scale(0.97); }
+button.shelf-slot:focus-visible { outline: 2px solid #c99a4a; outline-offset: 2px; }
+.shelf-slot.now svg { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--c, #d9a441) 45%, transparent)); }
+.shelf-slot.now svg .cf-liquid { animation: cf-breathe 3.2s ease-in-out infinite; }
+@keyframes cf-breathe { 50% { opacity: 0.86; } }
+.shelf-label span { font-size: 11px; }
+.shelf-slot.now .shelf-label b::after { content: ''; display: block; width: 18px; height: 2px; margin: 3px auto 0; border-radius: 2px; background: #c99a4a; }
+
+/* The notebook page opens over the shelf, on aged paper with ruled lines. */
+.nb-layer { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: rgba(30, 14, 8, 0.55); animation: fade 0.25s ease; }
+.nb-card {
+  width: min(92%, 380px);
+  background: radial-gradient(120% 80% at 30% 0%, #fffaf0, #f4e6cc 70%, #ead6b2);
+  animation: nb-open 0.42s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+@keyframes nb-open { from { transform: perspective(900px) rotateY(-18deg) translateY(10px); opacity: 0; } }
+.nb-title { margin: 2px 0 0; }
+.nb-for { font-size: 13px; font-weight: 800; color: #74491f; }
+.nb-page { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; margin: 10px 0 6px; text-align: left; }
+.nb-notes { list-style: none; margin: 0; padding: 0; }
+.nb-line { display: flex; align-items: center; gap: 8px; height: 28px; border-bottom: 1px dashed rgba(122, 82, 54, 0.3); }
+.nb-line i { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid rgba(122, 82, 54, 0.45); }
+.nb-line.on i { border-color: transparent; background: radial-gradient(circle at 35% 30%, #fff 0 15%, var(--c) 50%); box-shadow: 0 0 6px var(--c); }
+.nb-line.on span { padding-right: 4px; font-family: 'Caveat', cursive; font-weight: 700; font-size: 22px; line-height: 1; color: #3f2416; animation: nb-ink 0.5s calc(0.2s + var(--i) * 0.07s) both ease-out; }
+/* The reveal ends wider than the box: handwriting overhangs its box, and a clip at
+   the box edge cut the last letter ("Sandalwoo"). */
+@keyframes nb-ink { from { clip-path: inset(-6px 100% -6px -6px); } to { clip-path: inset(-6px -24px -6px -6px); } }
+.nb-blank { font-size: 12px; font-weight: 700; color: rgb(128, 98, 74); }
+.nb-flacon { padding-bottom: 4px; }
+.nb-foot { font-size: 14px; color: #5a3a26; margin: 4px 0 12px; }
+@media (max-height: 640px) { .nb-line { height: 24px; } .nb-line.on span { font-size: 19px; } .nb-page { margin: 6px 0 2px; } }
+@media (prefers-reduced-motion: reduce) { .nb-card, .nb-line.on span, .shelf-slot.now svg .cf-liquid { animation: none; } }
+
+/* ---------- Quality pass, 13 Dec: the title, Rose Bay at dusk ----------
+   The old title was two thirds empty brown with one bottle in a spotlight. Now the
+   view through the shop window: dusk sky, the bay, the lighthouse, and the five
+   perfumes of the story on the windowsill, the one being made in front. */
+.title {
+  padding-bottom: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: linear-gradient(180deg, #1d1734 0%, #3a2754 26%, #7a3f6c 52%, #c4677a 70%, #eea07a 86%, #f7c48c 100%);
+}
+.t-sky { position: absolute; inset: 0 0 50% 0; pointer-events: none; }
+.t-sky i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff6e0; opacity: 0.7; animation: twinkle 3.6s ease-in-out infinite; }
+.t-sky i:nth-child(1) { left: 12%; top: 9%; }
+.t-sky i:nth-child(2) { left: 84%; top: 6%; animation-delay: 1.1s; }
+.t-sky i:nth-child(3) { left: 70%; top: 22%; animation-delay: 2.2s; width: 2px; height: 2px; }
+.t-sky i:nth-child(4) { left: 24%; top: 30%; animation-delay: 0.6s; width: 2px; height: 2px; }
+.t-sky i:nth-child(5) { left: 92%; top: 34%; animation-delay: 1.7s; }
+.t-sky i:nth-child(6) { left: 5%; top: 44%; animation-delay: 2.8s; width: 2px; height: 2px; }
+.t-kicker { color: #ffe9c2; }
+.t-hero { overflow: visible; }
+.t-hero > .t-sparkles { position: absolute; inset: 0; pointer-events: none; }
+/* The bay: horizon at the lower third of the hero, the sun just set behind the perfume. */
+.t-sea {
+  position: absolute; left: -24px; right: -24px; bottom: 0; height: 40%;
+  background: linear-gradient(180deg, #6d6a9a 0%, #42507e 35%, #263457 100%);
+  box-shadow: 0 -1px 0 rgba(255, 226, 190, 0.6);
+}
+.t-sun {
+  position: absolute; left: 50%; top: 0; width: 240px; height: 240px; transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255, 232, 178, 0.95) 0 12%, rgba(255, 196, 140, 0.55) 26%, rgba(255, 170, 130, 0) 62%);
+  -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent 50%); mask-image: linear-gradient(180deg, #000 50%, transparent 50%);
+  pointer-events: none;
+}
+/* The sun's path on the water: broken gold strokes that shimmer. */
+.t-path {
+  position: absolute; left: 50%; top: 2px; bottom: 0; width: 40%; transform: translateX(-50%);
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 224, 170, 0.55) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(90deg, transparent 0 9px, rgba(38, 52, 87, 0.9) 9px 14px, transparent 14px 23px);
+  filter: blur(0.5px);
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%); mask-image: linear-gradient(180deg, #000, transparent 85%);
+  animation: t-shimmer 2.8s linear infinite;
+  opacity: 0.7;
+}
+@keyframes t-shimmer { to { background-position: 0 7px, 23px 0; } }
+.t-light { position: absolute; right: 2%; bottom: calc(40% - 2px); width: clamp(30px, 9vw, 44px); height: auto; overflow: visible; pointer-events: none; }
+.t-beamray { transform-origin: 31px 18px; animation: t-sweep 6s ease-in-out infinite; }
+@keyframes t-sweep { 0%, 100% { opacity: 0; transform: scaleX(0.2); } 40%, 60% { opacity: 1; transform: scaleX(1); } }
+.t-gulls { position: absolute; left: 10%; top: 6%; width: clamp(70px, 26vw, 120px); fill: none; stroke: rgba(255, 240, 220, 0.75); stroke-width: 1.6; stroke-linecap: round; animation: t-gulls 18s ease-in-out infinite; pointer-events: none; }
+@keyframes t-gulls { 50% { transform: translate(24px, -6px); } }
+/* The windowsill row: the hero perfume in front, the four others beside it. */
+.t-row { position: relative; z-index: 1; align-self: end; display: flex; align-items: flex-end; justify-content: center; gap: clamp(0px, 1vw, 6px); margin-bottom: -6px; }
+.t-stage { margin: 0 clamp(-6px, -1vw, -2px); }
+.t-flacon { height: min(36vh, 270px, 62vw); animation: none; filter: drop-shadow(0 10px 14px rgba(20, 10, 20, 0.5)); }
+.t-mini { width: clamp(34px, 11vw, 54px); }
+.t-mini svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 6px 6px rgba(20, 10, 20, 0.45)); }
+.t-mini.done svg { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--c) 60%, transparent)) drop-shadow(0 6px 6px rgba(20, 10, 20, 0.45)); }
+.t-mini:nth-child(2), .t-mini:nth-child(4) { margin-bottom: 2px; }
+/* The sill: warm wood from the bottles down to the button. */
+.t-ground {
+  position: relative; z-index: 2;
+  width: calc(100% + 48px); margin: 0 -24px; padding: 22px 24px calc(30px + var(--safe-bottom));
+  display: flex; justify-content: center;
+  background:
+    linear-gradient(180deg, #a66f45 0 3px, #7c4b2c 3px 12px, #4a2a1a 12px 16px, transparent 16px),
+    linear-gradient(180deg, #5a3420, #2c170e 70%);
+  box-shadow: 0 -8px 18px rgba(20, 8, 4, 0.45);
+}
+.t-ground .t-sub { color: #f7e3bb; }
+@media (prefers-reduced-motion: reduce) { .t-sky i, .t-path, .t-beamray, .t-gulls { animation: none; } }
+.t-town { position: absolute; left: -24px; bottom: calc(40% - 1px); width: 58%; height: auto; pointer-events: none; }
+.t-town .win { fill: #ffd98a; animation: twinkle 5s ease-in-out infinite; }
+.t-town .win:nth-of-type(3n) { animation-delay: 1.6s; }
+.t-town .win:nth-of-type(3n+1) { animation-delay: 3.1s; }
+@media (prefers-reduced-motion: reduce) { .t-town .win { animation: none; } }
+@media (max-width: 380px) { .t-kicker { letter-spacing: 0.17em; font-size: 11px; } }
+
+/* ---------- Quality pass, 13 Dec: the essence flow on a win ---------- */
+.flow { position: absolute; inset: 0; z-index: 9; background: radial-gradient(70% 45% at 50% 30%, rgba(40, 20, 10, 0.15), rgba(25, 12, 6, 0.45)); animation: fade 0.2s ease; }
+.flow.out { animation: flow-out 0.26s ease forwards; }
+@keyframes flow-out { to { opacity: 0; } }
+.flow-streams { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.flow-streams path {
+  fill: none; stroke-width: 7; stroke-linecap: round;
+  stroke-dasharray: 1 1; stroke-dashoffset: 1;
+  filter: drop-shadow(0 0 5px rgba(255, 240, 210, 0.6));
+  animation: flow-run 0.85s calc(0.08s + var(--k) * 0.05s) cubic-bezier(0.45, 0, 0.55, 1) both;
+}
+@keyframes flow-run { 0% { stroke-dashoffset: 1; } 55% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+.flow-fl { position: absolute; width: 80px; transform: translate(-50%, -50%); animation: flow-fl-in 0.34s cubic-bezier(0.2, 1.4, 0.4, 1) both; filter: drop-shadow(0 0 16px rgba(255, 228, 170, 0.9)); }
+.flow-fl svg { display: block; width: 80px; height: auto; }
+.flow-fl .cf-liquid { animation: flow-rise 0.45s 0.6s ease-out both; }
+@keyframes flow-fl-in { from { transform: translate(-50%, -30%) scale(0.5); opacity: 0; } }
+@keyframes flow-rise { from { transform: translateY(6px); } }
+.flow-note {
+  position: absolute; transform: translateX(-50%); white-space: nowrap;
+  font-family: 'Caveat', cursive; font-weight: 700; font-size: 28px; color: #4a2716;
+  padding: 0 12px; border-radius: 999px; background: rgba(255, 248, 236, 0.92); box-shadow: 0 4px 12px rgba(60, 30, 10, 0.25);
+  animation: flow-note 0.4s 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+@keyframes flow-note { from { transform: translate(-50%, 8px); opacity: 0; } }
 
 </style>
   </head>
@@ -3260,7 +3388,10 @@ class Board {
       return;
     }
     const from = this.selected;
-    const n = pourAmount(this.tubes, from, i, this.rules);
+    // A frosted flacon may look like one scent and hide another: refusing to move it
+    // into an empty flacon would tell the player what is under the frost (two
+    // personas found it on Levels 15 and 20).
+    const n = pourAmount(this.tubes, from, i, this.rules, { frosted: this.hidden[from] > 0 });
     if (n === 0) {
       this.shake[i] = 1;
       sfx.sfxInvalid();
@@ -3280,7 +3411,7 @@ class Board {
 
   startPour(from, to, n) {
     const color = this.tubes[from][this.tubes[from].length - 1];
-    const res = pour(this.tubes, from, to, this.rules);
+    const res = pour(this.tubes, from, to, this.rules, { frosted: this.hidden[from] > 0 });
     this.history.push(this.snapshot());
     // A pour played from queued taps runs quicker: the player is already ahead.
     const chain = this.draining ? 0.6 : 1;
@@ -3314,6 +3445,26 @@ class Board {
     this.streak = 0;
     sfx.sfxUndo();
     return true;
+  }
+
+  // Put back a board saved mid-level (the player closed the app): its flacons,
+  // frost and undo history, including spare flacons added before the close.
+  restore({ tubes, hidden, history }) {
+    while (this.tubes.length < tubes.length) {
+      this.tubes.push([]);
+      this.hidden.push(0);
+      if (this.rules.seals) this.rules.seals.push(null);
+      for (const k of ['lift', 'shake', 'bubbles', 'reveal', 'corkT', 'sealBreak']) this[k].push(0);
+      this.flash.push(0);
+      this.wasSealed.push(false);
+    }
+    this.tubes = cloneTubes(tubes);
+    this.hidden = hidden.slice();
+    this.history = history.map((h) => ({ tubes: cloneTubes(h.tubes), hidden: h.hidden.slice() }));
+    this.corkT = this.tubes.map((t, i) => (this.done(i) ? 1 : 0));
+    this.wasSealed = this.tubes.map((_, i) => isSealed(this.tubes, i, this.rules));
+    this.selected = -1;
+    this.layout();
   }
 
   addBottle() {
@@ -3668,7 +3819,9 @@ class Board {
         ctx.font = `700 ${Math.round(lh * 0.62)}px "Cormorant Garamond", Georgia, serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        if (Math.abs(angle) < 0.2) ctx.fillText('?', 0, cy);
+        // With essence symbols on, the faint symbol drawn below takes the place of the
+        // question mark, so the two never overlap.
+        if (Math.abs(angle) < 0.2 && !(this.symbols || this.autoSymbols)) ctx.fillText('?', 0, cy);
       } else {
         const hex = this.theme.colors[b.c];
         const g = ctx.createLinearGradient(-ri, 0, ri, 0);
@@ -3723,9 +3876,14 @@ class Board {
     // Essence symbols: an etched mark per layer so colors never rely on hue alone.
     if ((this.symbols || this.autoSymbols) && Math.abs(angle) < 0.2) {
       for (const b of bands) {
-        if (b.hidden || b.to - b.from < 0.6) continue;
+        if (b.to - b.from < 0.6) continue;
         const cy = surfaceFor((b.from + b.to) / 2);
+        // A frosted layer shows its mark faintly, as its color shows as a faint tint:
+        // with symbols on, frost must tell a color-blind player as much as the tint
+        // tells everyone else (a persona found frost unreadable without hue).
+        if (b.hidden) ctx.globalAlpha = 0.32;
         drawGlyph(ctx, b.c, 0, cy, Math.min(lh * 0.3, ri * 0.55));
+        ctx.globalAlpha = 1;
       }
     }
     // Rising bubbles after a pour.
@@ -4131,15 +4289,20 @@ class Board {
       ctx.save();
       // A soft niche behind the row: the room dims a little where the flacons
       // stand, so glass and colors read against a bright window or busy shelf.
+      // Drawn as a soft pool of shade that fades out on every side: a box with
+      // straight edges here read as a web panel behind the shelf.
       const nh = this.bh * 1.25;
-      const niche = ctx.createLinearGradient(0, y - nh, 0, y);
-      niche.addColorStop(0, 'rgba(30,12,8,0)');
-      niche.addColorStop(0.55, 'rgba(30,12,8,0.14)');
-      niche.addColorStop(1, 'rgba(30,12,8,0.3)');
+      const rx = (x1 - x0) / 2 + this.bw * 0.5;
+      ctx.save();
+      ctx.translate((x0 + x1) / 2, y);
+      ctx.scale(rx / nh, 1);
+      const niche = ctx.createRadialGradient(0, 0, 0, 0, 0, nh);
+      niche.addColorStop(0, 'rgba(30,12,8,0.32)');
+      niche.addColorStop(0.5, 'rgba(30,12,8,0.2)');
+      niche.addColorStop(1, 'rgba(30,12,8,0)');
       ctx.fillStyle = niche;
-      ctx.beginPath();
-      ctx.roundRect(x0 - 2, y - nh, x1 - x0 + 4, nh, 18);
-      ctx.fill();
+      ctx.fillRect(-nh, -nh, nh * 2, nh);
+      ctx.restore();
       ctx.fillStyle = 'rgba(20,8,6,0.35)';
       ctx.beginPath();
       ctx.roundRect(x0 + 4, y + th * 0.6, x1 - x0 - 8, th * 1.1, 6);
@@ -4278,7 +4441,7 @@ class Board {
   // Where the lifted flacon can go: a small gold chevron bobs over each valid mouth.
   drawTargets(ctx) {
     for (let i = 0; i < this.tubes.length; i++) {
-      if (i === this.selected || pourAmount(this.tubes, this.selected, i, this.rules) === 0) continue;
+      if (i === this.selected || pourAmount(this.tubes, this.selected, i, this.rules, { frosted: this.hidden[this.selected] > 0 }) === 0) continue;
       const s = this.slots[i];
       const bob = Math.sin(this.time * 6 + i) * 3;
       const y = s.y - this.bh - this.bw * 0.5 + bob;
@@ -4442,13 +4605,22 @@ class Board {
     const P = a.phases;
     const s0 = this.slots[a.from];
     const s1 = this.slots[a.to];
-    const side = s1.x >= s0.x ? 1 : -1;
     // A full flacon needs less tilt to reach its mouth than a nearly empty one.
-    const maxAngle = side * (1.0 + (1 - a.fromLevel / this.capacity) * 0.45);
-    const endAngle = maxAngle + side * 0.2;
-    const mouthX = s1.x - side * this.bw * 0.08;
+    const tilt = 1.0 + (1 - a.fromLevel / this.capacity) * 0.45;
     const mouthY = s1.y - this.bh - this.bw * 1.1;
-    const holdX = mouthX - Math.sin(endAngle) * this.bh;
+    const holdFor = (sd) => s1.x - sd * this.bw * 0.08 - Math.sin(sd * (tilt + 0.2)) * this.bh;
+    if (a.side == null) {
+      // Pour from the side the flacon comes from, unless the tilted flacon would
+      // leave the screen there: then pour from the other side (a pour into the
+      // left column cut the flacon off at the screen edge).
+      a.side = s1.x >= s0.x ? 1 : -1;
+      const room = (sd) => (sd > 0 ? holdFor(sd) - this.bw * 0.7 : this.w - holdFor(sd) - this.bw * 0.7);
+      if (room(a.side) < 4 && room(-a.side) > room(a.side)) a.side = -a.side;
+    }
+    const side = a.side;
+    const maxAngle = side * tilt;
+    const endAngle = maxAngle + side * 0.2;
+    const holdX = holdFor(side);
     const holdY = mouthY + Math.cos(endAngle) * this.bh;
     let x;
     let y;
@@ -4467,13 +4639,29 @@ class Board {
       y = lerp(holdY - this.bw * 0.3, holdY, kt);
       ang = lerp(maxAngle * 0.3, maxAngle, kt) + side * 0.2 * ease.inOutCubic(ft);
       level = a.fromLevel - a.n * ease.inOutCubic(ft);
-      if (ft > 0 && ft < 1) this.drawStream(ctx, x, y, ang, s1, a, ft);
     } else {
       const k = ease.inOutCubic(clamp01((t - P.move - P.tilt - P.flow) / P.back));
       x = lerp(holdX, s0.x, k);
       y = lerp(holdY, s0.y, k);
       ang = lerp(endAngle, 0, k);
       level = a.fromLevel - a.n;
+    }
+    // Keep the whole tilted flacon on screen: on boards with few, big flacons a pour
+    // into the middle reached past the edge. The stream starts from the mouth
+    // wherever it ends up, so it still lands in the target.
+    const cs = Math.cos(ang);
+    const sn = Math.sin(ang);
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const [px, py] of [[-this.bw / 2, 0], [this.bw / 2, 0], [-this.bw / 2, -this.bh], [this.bw / 2, -this.bh]]) {
+      const X = px * cs - py * sn;
+      lo = Math.min(lo, X);
+      hi = Math.max(hi, X);
+    }
+    x = Math.min(Math.max(x, 3 - lo), this.w - 3 - hi);
+    if (a.t >= P.move && a.t < P.move + P.tilt + P.flow) {
+      const ft = clamp01((a.t - P.move - P.tilt) / P.flow);
+      if (ft > 0 && ft < 1) this.drawStream(ctx, x, y, ang, s1, a, ft);
     }
     this.drawFlacon(ctx, a.from, x, y, ang, {
       layers: a.layers,
@@ -4785,7 +4973,9 @@ function isSealed(tubes, i, rules) {
 }
 
 // How many layers would move from tube a to tube b (0 means the pour is not legal).
-function pourAmount(tubes, a, b, rules) {
+// opts.frosted: the source has frosted layers, so the player cannot know it is one
+// color all the way down; the 'changes nothing' refusal would tell them.
+function pourAmount(tubes, a, b, rules, opts = {}) {
   const { capacity } = rulesOf(rules);
   if (a === b) return 0;
   const from = tubes[a];
@@ -4801,12 +4991,12 @@ function pourAmount(tubes, a, b, rules) {
   }
   if (to.length > 0 && to[to.length - 1] !== color) return 0;
   // Pouring a whole single-color bottle into an empty one changes nothing.
-  if (to.length === 0 && count === from.length) return 0;
+  if (to.length === 0 && count === from.length && !opts.frosted) return 0;
   return Math.min(count, capacity - to.length);
 }
 
-function pour(tubes, a, b, rules) {
-  const n = pourAmount(tubes, a, b, rules);
+function pour(tubes, a, b, rules, opts = {}) {
+  const n = pourAmount(tubes, a, b, rules, opts);
   if (n === 0) return null;
   const next = cloneTubes(tubes);
   const moved = next[a].splice(next[a].length - n, n);
@@ -4919,7 +5109,9 @@ const ICON = {
   race: `<svg viewBox="0 0 24 24"><path d="M3 9h18l-1.5-4h-15z" fill="#c2415b"/><path d="M5 9c0 1.5 1 2.5 2.3 2.5S9.6 10.5 9.6 9c0 1.5 1 2.5 2.4 2.5s2.4-1 2.4-2.5c0 1.5 1 2.5 2.3 2.5S19 10.5 19 9" fill="#f6d6a8"/><path d="M5 11.5V20h14v-8.5" fill="none" stroke="#6b4226" stroke-width="1.8"/><rect x="9.5" y="14" width="5" height="6" fill="#6b4226"/></svg>`,
   night: `<svg viewBox="0 0 24 24"><path d="M2.5 16.5h19l-3 4h-13z" fill="#2f4d6b"/><path d="M12 4v12" stroke="#6b4226" stroke-width="1.6"/><path d="M12 5l6 9h-6z" fill="#f4ead4"/><circle cx="7.5" cy="11" r="2.6" fill="#ffd36b"/><circle cx="7.5" cy="11" r="4.5" fill="#ffd36b" opacity=".25"/></svg>`,
   drop: `<svg viewBox="0 0 24 24"><path d="M12 3c2 3 2 5 0 7-2-2-2-4 0-7zM12 21c-2-3-2-5 0-7 2 2 2 4 0 7zM3 12c3-2 5-2 7 0-2 2-4 2-7 0zM21 12c-3 2-5 2-7 0 2-2 4-2 7 0z" fill="#f7c9d4"/><circle cx="12" cy="12" r="2.3" fill="#e9a23b"/></svg>`,
-  album: `<svg viewBox="0 0 24 24"><rect x="4" y="3" width="15" height="18" rx="2" fill="#7b55d4"/><rect x="6.5" y="5.5" width="10" height="13" rx="1" fill="#f4ead4"/><path d="M9 9h5M9 12h5M9 15h3" stroke="#7b55d4" stroke-width="1.5" stroke-linecap="round"/><path d="M19 5h1.5v14H19" fill="#d9b26a"/></svg>`,
+  // A leather-bound album with gold tooling and a pressed flower, in the shop's
+  // own materials (the first icon was a generic purple document).
+  album: `<svg viewBox="0 0 24 24"><path d="M5 3.5h12.5a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H5z" fill="#8a4f2c"/><path d="M5 3.5h2.2v17H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5z" fill="#6b3a1f"/><rect x="9" y="6" width="8" height="12" rx="1" fill="none" stroke="#e2bd73" stroke-width="1"/><path d="M13 8.4c1 1 1 2.2 0 3.2-1-1-1-2.2 0-3.2zM13 15.2c-1-1-1-2.2 0-3.2 1 1 1 2.2 0 3.2zM10.6 11.8c1-1 2.2-1 3.2 0-1 1-2.2 1-3.2 0zM12.2 11.8c1-1 2.2-1 3.2 0-1 1-2.2 1-3.2 0z" fill="#f2c7d0"/><circle cx="13" cy="11.8" r="0.9" fill="#e2bd73"/><path d="M7.2 3.5v17" stroke="#e2bd73" stroke-width="0.6" opacity=".7"/></svg>`,
   post: `<svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2" fill="#f4ead4" stroke="#a07a40" stroke-width="1.4"/><path d="M3 6.5l9 6.5 9-6.5" fill="none" stroke="#a07a40" stroke-width="1.4"/><circle cx="12" cy="13" r="2.6" fill="#c2415b"/></svg>`,
   petal: `<svg viewBox="0 0 24 24"><path d="M12 3c4 3 6 7 4 11-1 2-3 3-4 3s-3-1-4-3C6 10 8 6 12 3z" fill="#f7c9d4" stroke="#d8435f" stroke-width="1.2"/></svg>`,
   bay: `<svg viewBox="0 0 24 24"><path d="M2 17.5c2.5-1.6 4.5-1.6 7 0s4.5 1.6 7 0 4.5-1.6 6 0V21H2z" fill="#4f86b0"/><path d="M5 15V9l3-2.5L11 9v6z" fill="#f4ead4" stroke="#a07a40" stroke-width="1.2"/><path d="M12 15V7.5l3.5-3 3.5 3V15z" fill="#f7c9d4" stroke="#c2415b" stroke-width="1.2"/><rect x="14.5" y="10" width="2" height="3" fill="#c2415b"/></svg>`,
@@ -5598,7 +5790,7 @@ function postCard(save, { claim }) {
     title: due ? 'A letter from the island' : 'Tomorrow’s letter is on its way',
     body: `<div class="post-row">${dots}</div>
       ${due ? `<div class="post-letter">${p.text}</div><div class="ev-reward">${prizeText(p)}</div>` : `<p class="ev-small">Missing a day never resets the letters. They wait for you.</p>`}`,
-    cta: due ? 'Open the letter' : 'Back',
+    cta: due ? 'Keep the gift' : 'Back', // the letter is already open on the card; the button takes its gift
     onOk: due ? claim : null,
   };
 }
@@ -5784,7 +5976,7 @@ const LEVELS = [
   {"tubes":[[0,0,5,1],[6,2,1,9],[0,2,2,9],[5,9,6,1],[1,6,5,5],[0,9,2,6],[],[],[]],"tip":"More flacons, more room. Finish one scent at a time.","stats":{"moves":19,"stuck":0,"casual":0.9,"good":1,"target":90}},
   {"tubes":[[0,6,5,1],[6,1,9,2],[2,9,9,6],[0,9,2,6],[2,1,1,5],[0,0,5,5],[],[]],"tag":"hard","tip":"Out of room? A spare flacon adds an empty one.","stats":{"moves":17,"stuck":0.35,"casual":0.72,"good":1,"target":70}},
   {"tubes":[[1,9,5,9],[6,5,9,6],[5,6,5,6],[],[6,1,1,9],[9,1,1,5],[],[]],"recipe":{"at":3,"notes":[9,6,5,1]},"intro":"recipe","finale":true,"stats":{"moves":17,"stuck":0,"casual":1,"good":1,"target":94}},
-  {"tubes":[[10,4,4,2],[4,1,10,2],[1,4,1,2],[1,10,2,10],[],[]],"hidden":1,"tip":"Frosted layers stay hidden until you pour off what sits above.","stats":{"moves":13,"stuck":0.02,"casual":1,"good":1,"target":100}},
+  {"tubes":[[10,4,4,2],[4,1,10,2],[1,4,1,2],[1,10,2,10],[],[]],"hidden":1,"tip":"Frost keeps a faint tint of the color underneath. Pour off the top to see it.","stats":{"moves":13,"stuck":0.02,"casual":1,"good":1,"target":100}},
   {"tubes":[[8,10,1,1],[1,2,10,8],[4,8,4,8],[1,2,2,10],[4,2,4,10],[],[]],"hidden":1,"stats":{"moves":16,"stuck":0,"casual":1,"good":1,"target":98}},
   {"tubes":[[4,8,8,10],[1,2,10,0],[1,2,8,10],[4,4,1,0],[0,0,2,1],[4,10,2,8],[],[]],"hidden":1,"stats":{"moves":19,"stuck":0.28,"casual":0.93,"good":1,"target":93}},
   {"tubes":[[1,10,10,4],[4,8,2,10],[1,1,10,0],[8,2,8,2],[4,0,2,8],[4,0,0,1],[],[],[]],"hidden":2,"stats":{"moves":20,"stuck":0.02,"casual":0.99,"good":1,"target":94}},
@@ -5796,13 +5988,13 @@ const LEVELS = [
   {"tubes":[[10,10,2,2],[6,10,8,1],[2,0,1,4],[2,2,4,0],[0,8,6,8],[],[10,0,4,4],[1,8,6,1],[10,1,4,6],[],[]],"recipe":{"at":5,"notes":[10,1,4,2]},"hidden":1,"finale":true,"stats":{"moves":25,"stuck":0.01,"casual":0.89,"good":1,"target":91}},
   {"tubes":[[7,5,3,7],[7,9,9,5],[3,5,3,9],[7,5,9,3],[],[]],"seals":[9,null,null,null,null,null],"intro":"seal","stats":{"moves":14,"stuck":0,"casual":1,"good":1,"target":98}},
   {"tubes":[[3,7,5,5],[9,3,0,3],[5,3,7,9],[9,0,9,0],[7,0,7,5],[],[]],"seals":[null,7,null,null,null,null,null],"stats":{"moves":18,"stuck":0.52,"casual":0.96,"good":1,"target":93}},
-  {"tubes":[[2,5,2,0],[7,3,2,2],[9,5,9,0],[7,3,0,0],[9,5,7,3],[5,3,7,9],[],[]],"seals":[null,null,null,null,2,null,null,null],"hidden":1,"stats":{"moves":19,"stuck":0.52,"casual":0.94,"good":1,"target":91}},
+  {"tubes":[[2,3,3,5],[3,9,3,7],[9,0,7,5],[7,5,2,0],[0,2,5,9],[2,7,0,9],[],[]],"seals":[null,null,null,null,null,5,null,null],"hidden":1,"stats":{"moves":19,"stuck":0.58,"casual":0.89,"good":1,"target":91}},
   {"tubes":[[3,3,0,5],[5,1,9,0],[2,2,7,1],[0,7,9,9],[2,2,5,7],[3,1,3,1],[9,7,5,0],[],[],[]],"seals":[null,null,null,1,null,null,3,null,null,null],"stats":{"moves":22,"stuck":0.63,"casual":0.88,"good":1,"target":85}},
   {"tubes":[[0,2,5,5],[0,7,6,2],[0,2,6,3],[0,5,6,2],[3,9,3,9],[1,1,9,6],[7,7,1,7],[9,5,1,3],[],[]],"seals":[9,null,null,null,null,null,null,null,null,null],"tag":"hard","stats":{"moves":26,"stuck":0.67,"casual":0.57,"good":0.9,"target":56}},
   {"tubes":[[2,9,3,9],[2,5,5,0],[7,5,3,0],[3,7,0,9],[2,0,9,2],[3,5,7,7],[],[],[]],"seals":[7,null,null,null,null,null,null,null,null],"stats":{"moves":20,"stuck":0.02,"casual":0.97,"good":1,"target":98}},
-  {"tubes":[[3,0,1,1],[3,5,5,0],[7,1,9,2],[0,0,6,7],[2,9,6,3],[9,7,7,6],[6,9,2,5],[1,5,3,2],[],[],[]],"seals":[9,null,null,null,null,null,null,6,null,null,null],"hidden":1,"stats":{"moves":23,"stuck":0.52,"casual":0.88,"good":0.93,"target":88}},
+  {"tubes":[[7,3,7,2],[2,5,6,5],[1,5,2,3],[1,0,0,9],[9,6,0,6],[1,5,9,0],[7,9,3,3],[7,2,6,1],[],[],[]],"seals":[5,null,null,null,null,null,null,0,null,null,null],"hidden":1,"stats":{"moves":26,"stuck":0.31,"casual":0.86,"good":1,"target":88}},
   {"tubes":[[0,5,0,3],[3,5,9,1],[3,0,1,2],[1,2,3,9],[2,7,9,9],[1,0,7,5],[7,7,5,2],[],[]],"seals":[null,null,null,null,null,null,9,null,null],"stats":{"moves":22,"stuck":0.34,"casual":0.82,"good":1,"target":82}},
-  {"tubes":[[5,6,6,5],[3,4,3,4],[6,9,1,2],[2,7,0,9],[0,4,7,3],[2,1,6,1],[5,9,0,2],[4,7,7,9],[1,3,0,5],[],[]],"seals":[null,null,null,null,9,null,null,5,null,null,null],"hidden":1,"tag":"super","stats":{"moves":31,"stuck":0.93,"casual":0.31,"good":0.97,"target":39}},
+  {"tubes":[[6,3,6,7],[2,9,3,2],[2,0,1,7],[0,1,4,9],[5,5,6,7],[1,3,1,4],[0,3,2,7],[9,6,0,9],[4,5,5,4],[],[]],"seals":[null,null,null,null,null,null,null,3,7,null,null],"hidden":1,"tag":"super","stats":{"moves":29,"stuck":0.88,"casual":0.36,"good":1,"target":39}},
   {"tubes":[[0,0,7,9],[5,0,5,9],[9,1,6,1],[2,7,6,3],[3,2,3,3],[],[0,2,1,7],[6,3,9,7],[9,5,1,5],[2,6,5,7],[],[]],"seals":[null,null,null,null,0,null,null,null,null,null,null,null],"recipe":{"at":5,"notes":[5,9,7,3]},"finale":true,"stats":{"moves":31,"stuck":0.14,"casual":0.93,"good":1,"target":90}},
   {"tubes":[[10,1,10,4,1],[8,4,4,8,8],[10,4,4,1,10],[8,8,10,1,1],[],[]],"capacity":5,"intro":"grand","stats":{"moves":13,"stuck":0.06,"casual":0.99,"good":1,"target":97}},
   {"tubes":[[2,1,8,10,10],[8,4,8,2,10],[10,2,2,1,8],[8,4,10,1,2],[4,1,4,1,4],[],[]],"capacity":5,"stats":{"moves":21,"stuck":0.2,"casual":0.94,"good":1,"target":92}},
@@ -5815,14 +6007,14 @@ const LEVELS = [
   {"tubes":[[6,8,10,10,0],[1,5,0,1,10],[4,3,10,2,9],[8,5,0,9,0],[4,9,6,2,0],[2,1,10,3,5],[2,3,1,6,6],[9,8,2,3,4],[8,9,4,6,3],[5,8,1,4,5],[],[],[]],"capacity":5,"seals":[null,null,null,1,null,null,null,10,null,null,null,null,null],"tag":"super","stats":{"moves":43,"stuck":0.97,"casual":0.33,"good":0.57,"target":30}},
   {"tubes":[[8,10,2,0,1],[4,4,10,0,2],[8,1,3,4,2],[1,4,10,10,1],[8,8,2,10,4],[],[1,2,4,3,3],[10,8,8,0,3],[1,0,0,3,2],[],[],[]],"capacity":5,"recipe":{"at":5,"notes":[8,1,4,2,10]},"finale":true,"stats":{"moves":32,"stuck":0,"casual":0.93,"good":1,"target":90}},
   {"tubes":[[0,4,1,7],[4,10,10,4],[4,10,10,7],[0,9,1,0],[],[9,1,9,4],[0,9,9,7],[0,10,7,1],[],[]],"recipe":{"at":4,"notes":[10,9,4,0]},"hidden":1,"stats":{"moves":24,"stuck":0.02,"casual":1,"good":1,"target":98}},
-  {"tubes":[[0,2,3,3],[3,9,1,2],[4,7,9,4],[9,4,0,3],[10,0,10,1],[7,2,2,7],[10,1,1,9],[10,7,0,4],[],[],[]],"seals":[null,10,null,7,null,null,null,null,null,null,null],"hidden":1,"stats":{"moves":27,"stuck":0.49,"casual":0.94,"good":1,"target":91}},
+  {"tubes":[[2,3,7,7],[10,4,4,1],[0,0,10,4],[2,10,9,2],[7,4,3,1],[3,3,0,9],[9,2,0,10],[7,1,9,1],[],[],[]],"seals":[4,null,1,null,null,null,null,null,null,null,null],"hidden":1,"stats":{"moves":25,"stuck":0.39,"casual":0.99,"good":1,"target":91}},
   {"tubes":[[2,2,3,2],[1,5,10,7],[5,0,3,1],[0,3,7,4],[10,9,1,9],[9,7,4,10],[3,5,2,9],[4,10,5,7],[1,0,0,4],[],[]],"hidden":1,"stats":{"moves":28,"stuck":0.63,"casual":0.82,"good":1,"target":87}},
   {"tubes":[[7,4,3,10],[2,9,10,1],[4,10,4,1],[3,0,9,0],[1,10,4,0],[],[9,2,9,3],[7,10,4,3],[2,7,0,0],[9,2,7,1],[],[]],"seals":[null,null,null,null,null,null,null,null,null,3,null,null],"recipe":{"at":5,"notes":[10,9,4,0]},"hidden":1,"stats":{"moves":31,"stuck":0.29,"casual":0.85,"good":1,"target":83}},
   {"tubes":[[2,9,7,0],[9,7,1,6],[7,10,10,0],[4,2,4,5],[9,4,3,6],[10,4,0,1],[10,2,5,3],[0,9,5,2],[3,7,5,6],[1,1,6,3],[],[]],"seals":[null,null,null,null,null,6,null,null,null,null,null,null],"hidden":1,"tag":"hard","stats":{"moves":32,"stuck":0.89,"casual":0.46,"good":0.88,"target":50}},
   {"tubes":[[4,1,9,3],[10,1,10,9],[2,0,1,3],[1,3,7,3],[0,7,2,10],[9,10,7,0],[4,9,4,4],[7,0,2,2],[],[],[]],"stats":{"moves":26,"stuck":0.07,"casual":0.99,"good":1,"target":96}},
   {"tubes":[[4,7,3,0,5],[9,4,1,1,5],[5,9,10,3,9],[5,5,4,7,4],[7,10,10,9,3],[10,2,2,0,2],[7,0,3,2,3],[0,2,10,1,0],[1,9,1,7,4],[],[],[]],"capacity":5,"seals":[null,null,null,null,null,9,null,null,null,null,null,null],"hidden":1,"stats":{"moves":37,"stuck":0.36,"casual":0.86,"good":0.97,"target":85}},
   {"tubes":[[5,10,0,4],[2,1,7,3],[9,5,0,6],[6,0,6,10],[1,4,10,3],[7,2,4,9],[4,7,3,10],[9,5,1,1],[0,2,2,5],[7,6,9,3],[],[]],"hidden":1,"stats":{"moves":32,"stuck":0.47,"casual":0.86,"good":1,"target":87}},
-  {"tubes":[[10,0,2,2],[0,9,4,5],[4,0,1,3],[6,4,0,8],[8,2,7,3],[7,10,6,6],[2,10,9,7],[7,3,4,1],[1,5,5,10],[1,6,3,8],[9,8,9,5],[],[]],"seals":[8,null,null,null,4,null,null,null,null,null,null,null,null],"hidden":2,"tag":"super","stats":{"moves":35,"stuck":0.95,"casual":0.38,"good":0.53,"target":31}},
+  {"tubes":[[4,5,1,8],[7,7,0,10],[0,0,6,6],[8,8,1,9],[3,6,3,5],[3,6,9,8],[7,10,4,10],[2,2,5,9],[2,2,7,9],[3,10,4,0],[4,1,5,1],[],[]],"seals":[null,null,9,null,1,null,null,null,null,null,null,null,null],"hidden":2,"tag":"super","stats":{"moves":34,"stuck":0.88,"casual":0.35,"good":0.68,"target":31}},
   {"tubes":[[2,0,9,9],[2,7,3,3],[3,5,7,1],[4,4,0,1],[4,5,4,0],[10,7,9,3],[],[4,9,10,10],[10,7,2,5],[1,5,0,10],[9,2,1,0],[],[]],"seals":[null,null,null,null,3,null,null,null,null,null,null,null,null],"recipe":{"at":6,"notes":[10,9,4,0]},"hidden":1,"finale":true,"stats":{"moves":34,"stuck":0.13,"casual":0.94,"good":1,"target":91}},
 ];
 
@@ -5839,7 +6031,7 @@ const { isSolvedTube, pourAmount, pour, cloneTubes, legalMoves } = __r('engine')
 const { solve } = __r('solver');
 const { stepsToSafe } = __r('rewind');
 const sfx = __r('audio');
-const { sceneBefore, sceneAfter, playScene, showShelf, bottleCeremony, showEpilogue, PERFUMES, CHATTER, NOTES } = __r('story');
+const { sceneBefore, sceneAfter, playScene, showShelf, bottleCeremony, showEpilogue, PERFUMES, CHATTER, NOTES, collectionFlacon } = __r('story');
 const { portrait } = __r('portraits');
 const { showTitle } = __r('title');
 const EV = __r('events');
@@ -5856,7 +6048,7 @@ const INTROS = {
   frost: {
     kicker: 'New in the shop',
     title: 'Frosted glass',
-    text: 'Some layers hide behind frosted glass. Pour off what sits above to see them.',
+    text: 'Some layers sit behind frosted glass. Each keeps a faint tint of its color: pour off what sits above to see it clearly.',
     line: ['thinking', 'Celeste kept her secrets well. What is under there?'],
   },
   seal: {
@@ -5919,7 +6111,10 @@ if (!save.ev.hintStock) {
   save.ev.bonusHints += 3;
 }
 initDecor(save);
-if (save.attempt != null) {
+// A board saved mid-level is resumed, so a reload is not a restart. Only an attempt
+// with nothing to resume (an older save) still counts as starting over.
+const canResume = (i) => save.resume && save.resume.level === i;
+if (save.attempt != null && !canResume(save.attempt)) {
   EV.onFail(save);
   save.attempt = null;
   persist();
@@ -5942,11 +6137,25 @@ let usedBottle = false;
 const board = new Board($('board'), {
   theme: THEME,
   reducedMotion,
-  onWin: () => win(),
+  // After the board's own celebration, the essences flow into the perfume; the win
+  // card waits for the flow to finish (or for a tap that skips it).
+  onWin: () => {
+    const f = daily ? null : essenceFlow();
+    if (f) f.then(win);
+    else win();
+  },
   onStuck: () => stuck(),
   // A pour that cannot happen says why, the first few times (a tester saw the
   // selection jump with no reason given).
-  onInvalid: () => {
+  onInvalid: ({ from, to } = {}) => {
+    // Moving a flacon that is one scent all the way down into an empty one changes
+    // nothing, so it is refused; the generic rule text was wrong for it (the target
+    // was empty), a puzzle-expert persona found on Level 15.
+    const src = board.tubes[from];
+    if (src && board.tubes[to] && board.tubes[to].length === 0 && src.length && src.every((c) => c === src[0])) {
+      showTip('That flacon is one scent all the way down: moving it changes nothing.', 2800);
+      return;
+    }
     save.seen.invalid = (save.seen.invalid || 0) + 1;
     if (save.seen.invalid <= 3) showTip('Pour onto the same color, or into an empty flacon.', 2600);
   },
@@ -6035,11 +6244,14 @@ const STAR_ART = (() => {
 
 function startLevel(i, { skipIntro = false } = {}) {
   daily = null;
-  // Leaving an attempt for another level counts as starting over.
-  if (save.attempt != null) {
+  // Leaving an attempt for another level counts as starting over; coming back to
+  // the same level after closing the app picks the board up where it was.
+  const resume = canResume(i) ? save.resume : null;
+  if (save.attempt != null && !(resume && save.attempt === i)) {
     EV.onFail(save);
     save.attempt = null;
   }
+  if (!resume) save.resume = null;
   current = Math.max(0, Math.min(i, LEVELS.length - 1));
   const lv = LEVELS[current];
   setHud();
@@ -6078,9 +6290,19 @@ function startLevel(i, { skipIntro = false } = {}) {
     board.addBottle();
     board.history = [];
   }
+  if (resume) {
+    board.restore(resume);
+    pours = resume.pours;
+    undoLeft = resume.undoLeft;
+    hintsLeft = resume.hintsLeft;
+    usedBottle = resume.usedBottle;
+    order = null;
+  }
   // Customer order: the scent asked for is the first one the solver finishes,
   // so it can always be done first.
-  if (order && order.level === current) order.done = null;
+  if (resume) {
+    /* no order on a resumed board: it may already be past the first finished scent */
+  } else if (order && order.level === current) order.done = null;
   else order = null;
   if (!order && EV.orderDue(save, current, lv)) {
     const res = solve(board.tubes, { rules: board.rules, limit: 60000 });
@@ -6107,7 +6329,8 @@ function startLevel(i, { skipIntro = false } = {}) {
   fitBoard(lv);
   if (order) showTip(`${order.name}: ${order.ask}`, 5200);
   showPill();
-  if (gift) showTip("Third try: Celeste left a spare flacon on the shelf for this blend.", 5200);
+  if (resume) showTip('Your blend is just as you left it.', 3200);
+  else if (gift) showTip("Third try: Celeste left a spare flacon on the shelf for this blend.", 5200);
   else showTip(lv.tip, 6000);
   updateGuide();
   $('overlay').hidden = true;
@@ -6187,6 +6410,7 @@ async function failAndRestart() {
   // A spare flacon used in this attempt comes back: restart should not cost it.
   if (usedBottle) save.bottle += 1;
   save.attempt = null;
+  save.resume = null;
   if (pours > 0) {
     attemptFailed = true;
     retry = retry.level === current ? { level: current, n: retry.n + 1 } : { level: current, n: 1 };
@@ -6248,7 +6472,16 @@ function checkDeadEnd() {
   }, 450);
 }
 
+// The board is saved after every pour, undo and spare flacon, so closing the app
+// mid-level loses nothing (a commuter persona lost 140 pours of a Hard level).
+function saveResume() {
+  if (daily || levelDone || !board.tubes.length) return;
+  save.resume = { level: current, tubes: board.tubes, hidden: board.hidden, history: board.history.slice(-UNDO_PER_LEVEL), pours, undoLeft, hintsLeft, usedBottle };
+  persist();
+}
+
 function afterMove() {
+  saveResume();
   renderEssences();
   updateTools();
   checkDeadEnd();
@@ -6464,6 +6697,50 @@ function pyramidHtml(lv) {
     : '';
 }
 
+// The signature moment of a win: each sorted essence rises from its flacon in a
+// stream of its own color into the chapter's perfume, which fills by one note while
+// the note's name is written under it. About 1.2 s; a tap skips it.
+function essenceFlow() {
+  if (reducedMotion) return null;
+  const ch = chapterOf(current);
+  const inCh = current % 10;
+  const app = $('app').getBoundingClientRect();
+  const cr = board.canvas.getBoundingClientRect();
+  const hdr = document.querySelector('header')?.getBoundingClientRect();
+  const fx = app.width / 2;
+  const fy = (hdr ? hdr.bottom - app.top : 90) + 46;
+  const streams = board.tubes
+    .map((t, i) => ({ t, i }))
+    .filter(({ t }) => t.length)
+    .map(({ t, i }, k) => {
+      const s = board.slots[i];
+      const sx = cr.left - app.left + s.x;
+      const sy = cr.top - app.top + s.y - board.bh;
+      const cy = Math.min(sy, fy) - 50;
+      return `<path d="M${sx.toFixed(1)} ${sy.toFixed(1)} Q${((sx + fx) / 2).toFixed(1)} ${cy.toFixed(1)} ${fx.toFixed(1)} ${(fy - 36).toFixed(1)}" pathLength="1" stroke="${THEME.colors[t[0]]}" style="--k:${k}"/>`;
+    })
+    .join('');
+  const layer = document.createElement('div');
+  layer.className = 'flow';
+  layer.innerHTML = `<svg class="flow-streams" width="${app.width}" height="${app.height}">${streams}</svg>
+    <div class="flow-fl" style="left:${fx}px;top:${fy}px">${collectionFlacon(PERFUMES[ch], 'now', { fill: (inCh + 1) / 10, size: 80 })}</div>
+    <div class="flow-note" style="left:${fx}px;top:${fy + 64}px">+ ${NOTES[ch][inCh]}</div>`;
+  $('app').appendChild(layer);
+  setTimeout(() => sfx.sfxNote(inCh), 560);
+  return new Promise((resolve) => {
+    let done = false;
+    const end = () => {
+      if (done) return;
+      done = true;
+      layer.classList.add('out');
+      setTimeout(() => layer.remove(), 260);
+      resolve();
+    };
+    layer.addEventListener('pointerdown', end);
+    setTimeout(end, 1300);
+  });
+}
+
 function win() {
   if (daily) return dailyDone();
   sfx.sfxWin();
@@ -6483,6 +6760,7 @@ function win() {
   const best = Math.max(stars, save.stars[current] || 0);
   save.stars[current] = best;
   save.attempt = null;
+  save.resume = null;
   // Replays from the Recipe book give stars only: events, petals and streaks move
   // on first clears, so replaying Level 1 cannot farm them (a tester did, 41 petals).
   const evr = firstClear ? EV.onWin(save, { firstTry: !attemptFailed, stars, tag: lv.tag || null }) : { chips: '', card: null };
@@ -6575,6 +6853,7 @@ function win() {
         last ? epilogue() : startLevel(won + 1);
       };
       showShelf($('overlay'), {
+        cleared: LEVELS.map((_, i) => save.stars[i] != null),
         done: save.perfumes,
         fresh: k,
         continueLabel: last ? 'Read the epilogue' : 'Next perfume',
@@ -6698,11 +6977,16 @@ function introCard(kind, done) {
   };
 }
 
+// The toolbar does nothing once the blend is finished: the win card sits over a
+// solved board (a persona spent an undo under the card on a finished level).
+const toolsLocked = () => levelDone || board.locked || !board.tubes.length;
 $('btn-undo').onclick = () => {
+  if (toolsLocked()) return;
   if (undoLeft > 0 && board.undo()) undoLeft--;
   afterMove();
 };
 $('btn-bottle').onclick = () => {
+  if (toolsLocked()) return;
   if (save.bottle > 0 && board.addBottle()) {
     save.bottle--;
     usedBottle = true;
@@ -6715,12 +6999,18 @@ $('btn-bottle').onclick = () => {
 // If no solution exists any more, it says so early instead of letting the
 // player wander into a dead end.
 $('btn-hint').onclick = () => {
-  if ((hintsLeft <= 0 && save.ev.bonusHints <= 0) || board.anim) return;
+  if ((hintsLeft <= 0 && save.ev.bonusHints <= 0) || board.anim || toolsLocked()) return;
+  // A hint already showing is shown again for free: a quick double tap charged two.
+  if (board.hint && board.time < board.hint.until) {
+    board.hint.until = board.time + 4;
+    return;
+  }
   sfx.sfxTap();
   const res = solve(board.tubes, { rules: board.rules, limit: 120000 });
   if (res.solvable && res.moves.length) {
     if (hintsLeft > 0) hintsLeft--;
     else save.ev.bonusHints--;
+    saveResume();
     persist();
     const [from, to] = res.moves[0];
     board.selected = -1;
@@ -6737,6 +7027,7 @@ $('btn-hint').onclick = () => {
   updateTools();
 };
 $('btn-restart').onclick = () => {
+  if (toolsLocked()) return;
   sfx.sfxTap();
   if (daily) return playDaily();
   const at = EV.stakes(save);
@@ -7021,6 +7312,7 @@ function dailyDone() {
 function openHome() {
   const finished = save.perfumes >= 5 && levelDone && current === LEVELS.length - 1;
   showShelf($('overlay'), {
+        cleared: LEVELS.map((_, i) => save.stars[i] != null),
     done: save.perfumes,
     continueLabel: finished ? 'Read the epilogue' : `Continue Level ${(levelDone ? save.level : current) + 1}`,
     onContinue: () => {
@@ -7115,6 +7407,7 @@ window.addEventListener('resize', repaint);
 document.fonts?.ready.then(() => board.draw());
 repaint();
 applySettings();
+updateTools(); // the toolbar shows the real stock from the first frame (it showed defaults)
 const q = new URLSearchParams(location.search).get('level');
 if (q) startLevel(Number(q) - 1);
 else
@@ -8832,27 +9125,66 @@ function playScene(root, id) {
   });
 }
 
-function flaconSvg(p, done, size = 64) {
-  const fill = done ? p.color : 'rgba(80,50,40,0.25)';
-  return `<svg width="${size}" height="${size * 1.45}" viewBox="0 0 64 92">
-    <defs><linearGradient id="g${p.title.length}${done}" x1="0" x2="1"><stop offset="0" stop-color="${fill}" stop-opacity=".8"/><stop offset=".4" stop-color="#fff" stop-opacity="${done ? 0.5 : 0}"/><stop offset="1" stop-color="${fill}"/></linearGradient></defs>
-    ${done ? `<path d="M24 2 L40 2 L44 10 L32 16 L20 10 Z" fill="${p.color}" stroke="#fff" stroke-width="1.5" opacity=".95"/>` : ''}
-    <rect x="22" y="14" width="20" height="6" rx="2" fill="${done ? '#d9b26a' : 'rgba(80,50,40,0.3)'}"/>
-    <path d="M25 20h14v6l9 4c4 2 6 5 6 10v40a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8V40c0-5 2-8 6-10l9-4z" fill="url(#g${p.title.length}${done})" stroke="${done ? '#8c6427' : 'rgba(80,50,40,0.35)'}" stroke-width="2"/>
-    <path d="M17 42v34" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="${done ? 0.7 : 0.2}"/>
-    ${done ? '' : '<text x="32" y="66" text-anchor="middle" font-size="20" font-weight="700" fill="rgba(80,50,40,0.45)">?</text>'}
+// One perfume in the collection, in one of three states:
+//   done    full, in its own color, crystal stopper on
+//   now     the perfume being made: glass with its color filled to the share of
+//           notes collected so far
+//   future  a dim silhouette: the player sees there is more to find
+// 'tone' picks the silhouette for a light card or a dark scene.
+let flaconId = 0;
+function collectionFlacon(p, state, { fill = 0, size = 64, tone = 'light' } = {}) {
+  const id = `cf${++flaconId}`;
+  const body = 'M25 20h14v6l9 4c4 2 6 5 6 10v40a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8V40c0-5 2-8 6-10l9-4z';
+  const h = Math.round(size * 1.4375);
+  if (state === 'future') {
+    const shade = tone === 'dark' ? 'rgba(255,232,205,0.1)' : 'rgba(80,50,40,0.16)';
+    const edge = tone === 'dark' ? 'rgba(255,232,205,0.55)' : 'rgba(80,50,40,0.32)';
+    return `<svg class="cf future" width="${size}" height="${h}" viewBox="0 0 64 92" aria-hidden="true">
+      <rect x="22" y="13" width="20" height="7" rx="2" fill="${shade}" stroke="${edge}" stroke-width="1.2"/>
+      <path d="${body}" fill="${shade}" stroke="${edge}" stroke-width="1.6" stroke-dasharray="3 3"/>
+    </svg>`;
+  }
+  const f = state === 'done' ? 1 : Math.max(0, Math.min(1, fill));
+  const top = 88 - f * 60;
+  return `<svg class="cf ${state}" style="--c:${p.color}" width="${size}" height="${h}" viewBox="0 0 64 92" aria-hidden="true">
+    <defs>
+      <clipPath id="${id}b"><path d="${body}"/></clipPath>
+      <linearGradient id="${id}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.color}" stop-opacity=".75"/><stop offset="1" stop-color="${p.color}"/></linearGradient>
+    </defs>
+    ${state === 'done' ? `<path d="M24 1 L40 1 L45 9 L32 15 L19 9 Z" fill="${p.color}" stroke="#fff" stroke-width="1.5" opacity=".95"/><path d="M24 1 L32 15 L40 1" stroke="#fff" stroke-width=".8" fill="none" opacity=".6"/>` : ''}
+    <rect x="22" y="13" width="20" height="7" rx="2" fill="#d9b26a" stroke="#8c6427" stroke-width=".8"/>
+    <path d="${body}" fill="rgba(255,255,255,0.22)"/>
+    <g clip-path="url(#${id}b)">
+      <rect class="cf-liquid" x="0" y="${top}" width="64" height="${92 - top}" fill="url(#${id}l)"/>
+      ${f > 0 && f < 1 ? `<path d="M8 ${top} Q20 ${top - 2.5} 32 ${top} T56 ${top}" stroke="#fff" stroke-width="1.4" fill="none" opacity=".55"/>` : ''}
+    </g>
+    <path d="${body}" fill="none" stroke="${state === 'done' ? '#8c6427' : 'rgba(140,100,39,0.85)'}" stroke-width="2"/>
+    <path d="M17 42v34" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>
   </svg>`;
 }
 
-// The shelf: the five perfumes, finished ones labeled, the next one locked.
-function showShelf(root, { done, fresh = -1, continueLabel, onContinue }) {
+// The state of perfume k when 'done' perfumes are finished and 'notes' notes of
+// the current one are collected.
+function perfumeState(k, done, notes) {
+  if (k < done) return { state: 'done', fill: 1 };
+  if (k === done) return { state: 'now', fill: notes / 10 };
+  return { state: 'future', fill: 0 };
+}
+
+// The shelf: the perfume collection. Finished perfumes stand full and named, the
+// one being made fills note by note, the rest are silhouettes. Tapping a started
+// perfume opens its page in Madame Celeste's notebook.
+function showShelf(root, { done, fresh = -1, cleared = [], continueLabel, onContinue }) {
   sfx.sfxCardIn();
+  const notesOf = (k) => Array.from({ length: 10 }, (_, i) => !!cleared[k * 10 + i]);
   const slots = PERFUMES.map((p, k) => {
-    const isDone = k < done;
-    return `<div class="shelf-slot ${isDone ? 'done' : ''} ${k === fresh ? 'fresh' : ''}">
-      ${flaconSvg(p, isDone)}
-      <div class="shelf-label">${isDone ? `<b>${p.title}</b><span>for ${p.for}</span>` : ''}</div>
-    </div>`;
+    const got = notesOf(k).filter(Boolean).length;
+    const { state, fill } = perfumeState(k, done, got);
+    const open = state !== 'future' || got > 0;
+    return `<${open ? 'button type="button"' : 'div'} class="shelf-slot ${state} ${k === fresh ? 'fresh' : ''}" data-k="${k}" ${open ? `aria-label="${p.title}: open the notebook page"` : ''}>
+      ${collectionFlacon(p, state, { fill }).replace('<svg ', '<svg preserveAspectRatio="xMidYMax meet" ')}
+      <div class="shelf-label">${state === 'done' ? `<b>${p.title}</b><span>for ${p.for}</span>` : state === 'now' ? `<b>${p.title}</b><span>${got} of 10 notes</span>` : ''}</div>
+    </${open ? 'button' : 'div'}>`;
   }).join('');
   root.innerHTML = `<div class="card shelf-card">
       <div class="kicker">Maison Celeste shelf</div>
@@ -8870,6 +9202,44 @@ function showShelf(root, { done, fresh = -1, continueLabel, onContinue }) {
   root.querySelector('#shelf-go').onclick = () => {
     sfx.sfxTap();
     onContinue();
+  };
+  root.querySelectorAll('button.shelf-slot').forEach((el) => {
+    el.onclick = () => {
+      sfx.sfxTap();
+      notebookPage(root, +el.dataset.k, { done, notes: notesOf(+el.dataset.k) });
+    };
+  });
+}
+
+// Madame Celeste's notebook: one page per perfume, its ten notes written in as
+// the player collects them, so a cleared level reads as a line of the recipe.
+// It opens over the shelf and closes back to it.
+function notebookPage(root, k, { done, notes }) {
+  const p = PERFUMES[k];
+  const finished = k < done;
+  const lines = NOTES[k]
+    .map((n, i) => (notes[i]
+      ? `<li class="nb-line on" style="--i:${i}"><i style="--c:${p.color}"></i><span>${n}</span></li>`
+      : `<li class="nb-line"><i></i><span class="nb-blank">Level ${k * 10 + i + 1}</span></li>`))
+    .join('');
+  const got = notes.filter(Boolean).length;
+  const layer = document.createElement('div');
+  layer.className = 'nb-layer';
+  layer.innerHTML = `<div class="card nb-card" role="dialog" aria-label="Notebook page: ${p.title}">
+      <div class="kicker">Madame Celeste's notebook</div>
+      <h2 class="nb-title">${p.title}</h2>
+      <div class="nb-for">for ${p.for}, ${p.who}</div>
+      <div class="nb-page">
+        <ol class="nb-notes">${lines}</ol>
+        <div class="nb-flacon">${collectionFlacon(p, finished ? 'done' : got ? 'now' : 'future', { fill: got / 10, size: 70 })}</div>
+      </div>
+      <p class="nb-foot">${finished ? `${p.notes}. <b>Clue:</b> ${CLUES[k]}` : got ? `${10 - got} notes still to find. Each level you finish writes one in.` : 'Not started yet. Each level of this chapter writes one note in.'}</p>
+      <button class="btn" type="button">Back to the shelf</button>
+    </div>`;
+  root.appendChild(layer);
+  layer.querySelector('.btn').onclick = () => {
+    sfx.sfxTap();
+    layer.remove();
   };
 }
 
@@ -8914,7 +9284,7 @@ function bottleCeremony(root, k) {
 // The epilogue after Level 50: all five perfumes on one shelf, the people they
 // were made for, and the player's star total. Tap the button to go back.
 function showEpilogue(root, { stars, maxStars, onDone }) {
-  const row = PERFUMES.map((p, k) => `<div class="epi-fl" style="--d:${0.3 + k * 0.18}s">${flaconSvg(p, true, 58)}</div>`).join('');
+  const row = PERFUMES.map((p, k) => `<div class="epi-fl" style="--d:${0.3 + k * 0.18}s">${collectionFlacon(p, 'done', { size: 58 })}</div>`).join('');
   const cast = ['marin', 'fia', 'vito', 'ambrose', 'elodie']
     .map((id, k) => `<div class="epi-who" style="--d:${1.4 + k * 0.15}s">${portrait(id, 'joy', 52)}<span>${castName(id)}</span></div>`)
     .join('');
@@ -8936,7 +9306,7 @@ function showEpilogue(root, { stars, maxStars, onDone }) {
   };
 }
 
-Object.assign(exports, { PERFUMES, CHATTER, NOTES, CLUES, SCENES, sceneBefore, sceneAfter, playScene, showShelf, bottleCeremony, showEpilogue });
+Object.assign(exports, { PERFUMES, CHATTER, NOTES, CLUES, SCENES, sceneBefore, sceneAfter, playScene, collectionFlacon, perfumeState, showShelf, notebookPage, bottleCeremony, showEpilogue });
 };
 
 __m['theme'] = function (exports) {
@@ -8978,10 +9348,13 @@ Object.assign(exports, { ESSENCES, THEME });
 
 __m['title'] = function (exports) {
 'use strict';
-// Title screen: the first thing a player sees. A glowing flacon, neroli blossoms
-// drifting down, the game's name in gold, and one big button that continues
-// where the player left off. Its tap also unlocks sound on phones.
-const { PERFUMES } = __r('story');
+// Title screen: the first thing a player sees. Rose Bay at dusk through the shop
+// window: the sea, the lighthouse turning, gulls, and the five perfumes of the
+// story on the windowsill. The one being made stands in front in its own color;
+// the others show how far the player has come (finished, filling, or still a
+// silhouette). One big button continues where the player left off; its tap also
+// unlocks sound on phones.
+const { PERFUMES, collectionFlacon, perfumeState } = __r('story');
 const sfx = __r('audio');
 
 function blossom(x, s, d) {
@@ -9049,21 +9422,42 @@ function hero(perfume) {
 
 function showTitle(root, { level, perfumes, onPlay }) {
   const blooms = [
-    [8, 0, 1], [22, 3.5, 0.7], [38, 1.6, 0.9], [61, 5, 0.75], [76, 2.4, 1.1], [90, 6.2, 0.8], [50, 8, 0.65],
+    [8, 0, 0.8], [30, 3.5, 0.6], [72, 1.6, 0.75], [90, 6.2, 0.65],
   ].map(([x, d, s]) => blossom(x, s, d)).join('');
   const done = Math.min(perfumes, PERFUMES.length);
+  const notes = Math.max(0, Math.min(10, level - done * 10));
+  // The four other perfumes flank the hero, two each side, in story order.
+  const others = PERFUMES.map((p, k) => k).filter((k) => k !== Math.min(done, PERFUMES.length - 1));
+  const mini = (k) => {
+    const { state, fill } = perfumeState(k, done, notes);
+    return `<div class="t-mini ${state}">${collectionFlacon(PERFUMES[k], state, { fill, size: 60, tone: 'dark' })}</div>`;
+  };
   root.innerHTML = `<div class="title">
+      <div class="t-sky"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="t-blooms">${blooms}</div>
       <div class="t-top">
-        <div class="t-kicker">A perfume shop story</div>
+        <div class="t-kicker">A perfume shop by the sea</div>
         <h1 class="t-logo">Scent Sort</h1>
         <div class="t-rule"><span></span><i></i><span></span></div>
       </div>
-      <div class="t-hero"><div class="t-beam"></div><div class="t-stage">${hero(PERFUMES[done] || null)}<div class="t-plinth"><i></i></div></div><div class="t-sparkles"><i></i><i></i><i></i><i></i><i></i></div></div>
-      <div class="t-bottom">
-        <button class="btn t-play" type="button">${level > 0 ? `Continue <small>Level ${level + 1}</small>` : 'Open the shop'}</button>
-        <div class="t-progress">${PERFUMES.map((p, k) => `<span class="${k < done ? 'on' : ''}" style="--c:${p.color}"></span>`).join('')}</div>
-        <div class="t-sub">${done} of 5 perfumes finished</div>
+      <div class="t-hero">
+        <div class="t-sea"><div class="t-sun"></div><div class="t-path"></div></div>
+        <svg class="t-town" viewBox="0 0 220 44" aria-hidden="true"><path fill="#3a2a4a" d="M0 44 V30 h10 v-8 l7 -6 l7 6 v8 h8 v-12 h12 v12 h6 v-16 l8 -7 l8 7 v16 h10 v-10 l6 -5 l6 5 v10 h12 v-6 h10 v6 h8 v-14 h3 v-6 h3 v6 h3 v14 h12 v-8 l9 -6 l9 6 v8 h14 v-4 q20 -3 40 4 V44 Z"/><rect class="win" x="13" y="27" width="2" height="3"/><rect class="win" x="36" y="24" width="2" height="3"/><rect class="win" x="58" y="21" width="2" height="3"/><rect class="win" x="63" y="28" width="2" height="3"/><rect class="win" x="84" y="30" width="2" height="2"/><rect class="win" x="120" y="27" width="2" height="3"/><rect class="win" x="146" y="31" width="2" height="2"/><rect class="win" x="152" y="31" width="2" height="2"/></svg>
+        <svg class="t-light" viewBox="0 0 60 90" aria-hidden="true"><defs><linearGradient id="tray" x1="1" x2="0"><stop offset="0" stop-color="#fff0c8" stop-opacity=".55"/><stop offset="1" stop-color="#fff0c8" stop-opacity="0"/></linearGradient></defs><path class="t-beamray" d="M31 18 L-110 4 L-110 30 Z" fill="url(#tray)"/><path d="M24 90 L27 22 L35 22 L38 90 Z" fill="#f3ead9"/><path d="M25.2 62 h11.6 l.5 9 h-12.6 Z M26 40 h10 l.4 8 h-10.8 Z" fill="#b8433f"/><rect x="25" y="14" width="12" height="9" rx="1.5" fill="#ffe7a8"/><path d="M23 14 L31 6 L39 14 Z" fill="#3b2a3e"/><path d="M8 90 Q30 74 54 90 Z" fill="#2b2238"/></svg>
+        <svg class="t-gulls" viewBox="0 0 120 40" aria-hidden="true"><path d="M10 20 q6 -6 12 0 q6 -6 12 0" /><path d="M60 8 q4 -4 8 0 q4 -4 8 0" /><path d="M88 26 q3 -3 6 0 q3 -3 6 0" /></svg>
+        <div class="t-row">
+          ${mini(others[0])}${mini(others[1])}
+          <div class="t-stage">${hero(PERFUMES[done] || null)}</div>
+          ${mini(others[2])}${mini(others[3])}
+        </div>
+        <div class="t-sparkles"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="t-ground">
+        <div class="t-bottom">
+          <button class="btn t-play" type="button">${level > 0 ? `Continue <small>Level ${level + 1}</small>` : 'Open the shop'}</button>
+          <div class="t-progress">${PERFUMES.map((p, k) => `<span class="${k < done ? 'on' : ''}" style="--c:${p.color}"></span>`).join('')}</div>
+          <div class="t-sub">${done} of 5 perfumes finished</div>
+        </div>
       </div>
     </div>`;
   root.hidden = false;
