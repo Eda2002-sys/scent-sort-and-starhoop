@@ -357,6 +357,8 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
   background: rgba(127, 246, 255, .16); border: 1px solid rgba(127, 246, 255, .6); color: #bffaff; font-size: 13px; font-weight: 800; letter-spacing: .08em;
   text-transform: uppercase; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; }
 .finechip.on { opacity: 1; transform: translateX(-50%) scale(1); }
+.finechip { white-space: nowrap; }
+.finechip small { margin-left: 8px; font-size: 11px; font-weight: 700; letter-spacing: .02em; text-transform: none; color: #9fe9f2; }
 /* 568 px tall phones: a win with every reward row (gift, shower, run, streak) fits without scrolling */
 @media (max-height: 600px) {
   .wsky canvas { width: 80px; height: 80px; } .stars { margin: 2px 0 4px; } .stars i { width: 32px; height: 32px; } .stars i:nth-child(2) { width: 40px; height: 40px; }
@@ -465,6 +467,79 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
 /* 568 px phones: the sky map gives back height so the footer keeps 12 px above the screen edge */
 @media (max-height: 600px) { .skycard { width: min(72vw, 300px, 31vh); } }
 
+.starwhy { margin: -2px 0 6px; font-size: 12px; color: var(--muted, #b9b3e0); text-align: center; }
+
+/* ---------- home: campaign strip, captions, play button comet, wide screens */
+.campaign { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; max-width: 440px; margin: 2.2vh 0 0; }
+.cst { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 7px 2px 8px; border-radius: 12px;
+  background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .06); color: var(--muted); transition: background .2s, border-color .2s, transform .08s; }
+.cst b { font-size: 11px; font-weight: 800; letter-spacing: .03em; }
+.cst .cbar { width: 74%; height: 4px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.cst .cbar i { display: block; height: 100%; background: linear-gradient(90deg, #7ff6ff, #c9fbff); border-radius: 3px; }
+.cst.cur { background: rgba(127, 246, 255, .09); border-color: rgba(127, 246, 255, .45); color: #fff; }
+.cst.done .cbar i { background: linear-gradient(90deg, #ff8fd0, #ffd66e); }
+.cst.done b::after { content: ' ✦'; color: #ffd66e; }
+.cst.locked { opacity: .38; }
+.cst:active { transform: scale(.96); }
+.pill { color: var(--text); }
+.pill small { font-size: 11px; font-weight: 700; color: var(--muted); margin-left: -1px; }
+.pill:active { transform: scale(.96); }
+@media (max-width: 374px) { .pill small { display: none; } }
+.play { position: relative; overflow: hidden; }
+.play-comet { position: absolute; left: 18px; top: 50%; width: 46px; height: 14px; transform: translateY(-50%) rotate(-24deg); pointer-events: none; }
+.play-comet::before { content: ''; position: absolute; right: 0; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 10px #fff, 0 0 18px rgba(255, 255, 255, .8); }
+.play-comet::after { content: ''; position: absolute; right: 5px; top: 50%; width: 40px; height: 3px; margin-top: -1.5px; border-radius: 3px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .9)); }
+.play::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .22) 48%, transparent 62%);
+  transform: translateX(-120%); animation: playsheen 4.5s ease-in-out 1.5s infinite; pointer-events: none; }
+@keyframes playsheen { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { .play::after { animation: none; } }
+
+/* the two groups only matter on wide screens; on a phone they do not exist for layout */
+.lhs, .act { display: contents; }
+/* wide screens: the map on the left, everything to act on to its right; the phone layout is untouched */
+@media (min-width: 900px) and (min-height: 620px) {
+  #home.on { flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: center; column-gap: 7vw; }
+  .topbar { position: absolute; top: calc(var(--safe-t) + 12px); left: 50%; transform: translateX(-50%); max-width: min(1100px, 92vw); }
+  .lhs, .act { display: flex; flex-direction: column; align-items: center; }
+  .lhs { width: min(46vh, 480px); }
+  .act { width: 400px; }
+  .wordmark { margin: 0 0 2vh; }
+  .skycard { width: min(46vh, 480px); margin: 0 0 3vh; }
+  .campaign { margin: 0 0 2.4vh; }
+  .events { margin: 0 0 2.4vh; }
+  .play { max-width: none; padding: 18px 10px; }
+  .nextline { margin: 1.6vh 0 0; }
+  .skyname b { font-size: 20px; }
+}
+.cst b { white-space: nowrap; }
+@media (min-width: 381px) { .ev-txt b { white-space: nowrap; } }
+@media (max-width: 340px) { .cst b { font-size: 9px; letter-spacing: -.01em; } }
+.cst b { overflow: hidden; text-overflow: clip; max-width: 100%; }
+@media (max-height: 700px) and (max-width: 899px) {
+  .skycard { width: min(80vw, 300px, 32vh); }
+  .wordmark { font-size: clamp(26px, 8.4vw, 34px); margin-bottom: .6vh; }
+  .campaign { margin-top: 1.6vh; gap: 4px; }
+  .cst { padding: 5px 1px 6px; gap: 4px; }
+  .cst b { font-size: 10px; letter-spacing: 0; }
+  .events { margin: 1.2vh 0; gap: 6px; }
+  .play { padding: 10px 10px; }
+  .play-l { font-size: 21px; }
+  .nextline { margin-top: 1vh; }
+}
+/* the pills and constellation chips reach a 44 px tap area without growing visibly */
+.pill, .cst { position: relative; }
+.pill::after { content: ''; position: absolute; inset: -8px -2px; }
+.cst::after { content: ''; position: absolute; inset: -8px -2px; }
+@media (max-width: 340px) { .campaign { gap: 3px; } .cst { padding-left: 4px; padding-right: 4px; } .cst b { font-size: 9px; letter-spacing: -.02em; } .cst.done b::after { content: ''; } }
+/* the comet on the play button keeps clear of the label; on narrow phones it gets smaller */
+.play { padding-left: 58px; padding-right: 58px; }
+.play-s { white-space: nowrap; }
+@media (max-width: 380px) { .play { padding-left: 36px; padding-right: 36px; } .play-s { font-size: 12px; } .play-comet { left: 10px; transform: translateY(-50%) rotate(-24deg) scale(.75); } }
+.play, .campaign, .events { flex-shrink: 0; }
+.row small.why { font-size: 11px; color: var(--muted); font-weight: 600; margin-left: 4px; }
+
 </style>
 </head>
 <body>
@@ -473,11 +548,12 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
 <!-- home: the sky map -->
 <section id="home" class="screen">
   <header class="topbar">
-    <div class="pill" id="h-dust" title="Stardust"><i class="ic-dust"></i><b>0</b></div>
-    <div class="pill" id="h-sight" title="Long Sight"><i class="ic-eye"></i><b>0</b></div>
+    <button class="pill" id="h-dust" aria-label="Stardust"><i class="ic-dust"></i><b>0</b><small>Stardust</small></button>
+    <button class="pill" id="h-sight" aria-label="Long Sight"><i class="ic-eye"></i><b>0</b><small>Long Sight</small></button>
     <button class="icon-btn" id="h-mute" aria-label="Sound on" aria-pressed="false"><i class="ic-snd"></i></button>
     <button class="icon-btn" id="h-settings" aria-label="Settings"><i class="ic-gear"></i></button>
   </header>
+  <div class="lhs">
   <h1 class="wordmark" id="wordmark">STAR<span>H<i class="o">O</i><i class="o">O</i>P</span><canvas id="hero" aria-hidden="true"></canvas></h1>
   <div class="skycard">
     <button class="nav prev" id="c-prev" aria-label="Previous constellation">&lsaquo;</button>
@@ -485,6 +561,9 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
     <button class="nav next" id="c-next" aria-label="Next constellation">&rsaquo;</button>
     <div class="skyname"><b id="c-name">The Kite</b><span id="c-count">0 / 10</span></div>
   </div>
+  </div>
+  <div class="act">
+  <nav class="campaign" id="h-camp" aria-label="Five constellations, 50 levels"></nav>
   <div class="events">
     <button class="event" id="ev-shower">
       <span class="ev-ic shower"></span>
@@ -502,8 +581,9 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
       <span class="meter gold"><i id="ev-catch-bar"></i></span>
     </button>
   </div>
-  <button class="play" id="h-play"><span class="play-l" id="h-play-l">Level 1</span><span class="play-s" id="h-play-s">First Light</span></button>
+  <button class="play" id="h-play"><i class="play-comet" aria-hidden="true"></i><span class="play-l" id="h-play-l">Level 1</span><span class="play-s" id="h-play-s">First Light</span></button>
   <p class="nextline" id="h-next"></p>
+  </div>
 </section>
 
 <!-- in level HUD -->
@@ -515,7 +595,7 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
   </header>
   <div class="hoopbar" id="g-hoops"></div>
   <div class="tip" id="g-tip"></div>
-  <div class="finechip" id="g-fine" aria-live="polite">Fine aim</div>
+  <div class="finechip" id="g-fine" aria-live="polite">Fine aim<small>slower, steadier</small></div>
   <div class="toast" id="g-toast"></div>
   <div class="runtag" id="g-run"></div>
   <button class="sight" id="g-sight" aria-label="Long Sight"><i class="ic-eye"></i><span>Long Sight</span><b id="g-sight-n">0</b></button>
@@ -852,9 +932,67 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
 
 </script>
 <script>
+/* Advice after a miss, worked out from the player's own shot.
+   The miss is replayed with small changes: a stronger or softer pull, the aim a little
+   left or right. A change counts only when it does strictly better (wins, or lights
+   more hoops). If some changes win, only those count. Advice is given only when every
+   change that counts points the same way; when the cause is unclear the game says
+   nothing rather than guess.
+   Pure and deterministic, so the tests run the same code. */
+(function (root, factory) {
+  const api = factory(typeof module === 'object' && module.exports ? require('./sim.js') : root.SH.Sim);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else { root.SH = root.SH || {}; root.SH.Diagnose = api; }
+})(typeof self !== 'undefined' ? self : this, function (Sim) {
+  'use strict';
+
+  const POWER_STEPS = [0.12, 0.25];
+  const ANGLE_STEPS = [1.5, 3, 5];
+
+  function score(level, angle, power) {
+    const r = Sim.simulate(level, angle, Math.max(0, Math.min(1, power)));
+    return r.status === 'won' ? 100 : (r.lit || 0);
+  }
+
+  // returns { kind: 'stronger' | 'softer' | 'left' | 'right', text } or null
+  function diagnose(level, angle, power) {
+    const L = level.__n ? level : Sim.prepare(level);
+    const base = score(L, angle, power);
+    if (base >= 100) return null;
+    const better = [];
+    for (const d of POWER_STEPS) {
+      if (power + d <= 1.0001) { const s = score(L, angle, power + d); if (s > base) better.push({ kind: 'stronger', s, d }); }
+      if (power - d >= -0.0001) { const s = score(L, angle, power - d); if (s > base) better.push({ kind: 'softer', s, d }); }
+    }
+    // screen left and right only mean something for a shot that goes up the screen
+    const up = Math.sin(angle * Math.PI / 180) < -0.3;
+    for (const d of ANGLE_STEPS) {
+      // a smaller angle turns the shot anticlockwise on screen: to the left when it flies up
+      const sl = score(L, angle - d, power); if (sl > base) better.push({ kind: up ? 'left' : 'turn', s: sl, d });
+      const sr = score(L, angle + d, power); if (sr > base) better.push({ kind: up ? 'right' : 'turn', s: sr, d });
+    }
+    if (!better.length) return null;
+    // changes that win decide first; only when none wins do the ones that light more count
+    const wins = better.filter((b) => b.s >= 100);
+    const pool = wins.length ? wins : better;
+    const kinds = new Set(pool.map((b) => b.kind));
+    if (kinds.size !== 1 || kinds.has('turn')) return null;
+    const kind = pool[0].kind;
+    const text = { stronger: 'Try a stronger pull', softer: 'Try a softer pull',
+      left: 'Aim a little to the left', right: 'Aim a little to the right' }[kind];
+    return { kind, text };
+  }
+
+  function advise(level, angle, power) { const d = diagnose(level, angle, power); return d ? d.text : ''; }
+
+  return { diagnose, advise, score, POWER_STEPS, ANGLE_STEPS };
+});
+
+</script>
+<script>
 /* Starhoop levels. Generated by tools/design.js from tools/drafts.js: edit the drafts, not this file. */
 (function (root) {
-  const LEVELS = [{"id":1,"name":"First Light","tip":"Pull down, let go. Thread the hoop to the beacon.","start":{"x":180,"y":585},"portal":{"x":180,"y":130,"r":38},"hoops":[{"x":180,"y":403,"a":0,"w":120}],"dust":[{"x":180,"y":475.8},{"x":180,"y":312},{"x":180,"y":239.2}],"witness":{"angle":-90,"power":0},"target":9},{"id":2,"name":"The Pull","tip":"Planets pull your comet off the dotted line.","start":{"x":180,"y":585},"portal":{"x":322.2,"y":247.4,"r":36},"hoops":[{"x":193.5,"y":435.4,"a":7.2,"w":110}],"planets":[{"x":255,"y":330,"r":26,"m":2.2,"look":1}],"dust":[{"x":187.5,"y":490.9},{"x":210.1,"y":350.8},{"x":253.4,"y":287.1}],"witness":{"angle":-93.625,"power":0},"target":8.72},{"id":3,"name":"Two Rings","tip":"Light every hoop to open the beacon.","start":{"x":180,"y":585},"portal":{"x":83,"y":189.7,"r":34},"hoops":[{"x":167.2,"y":482.4,"a":-7.3,"w":110},{"x":149.2,"y":350.5,"a":-8.7,"w":110}],"planets":[{"x":95,"y":250,"r":22,"m":1.6,"look":2}],"dust":[{"x":159.4,"y":422.6},{"x":137.6,"y":287.2}],"witness":{"angle":-90.875,"power":0},"target":8.45},{"id":4,"name":"Swing By","start":{"x":180,"y":585},"portal":{"x":84,"y":145.3,"r":34},"hoops":[{"x":216.8,"y":444.5,"a":12.6,"w":110},{"x":246.8,"y":250.4,"a":-28.4,"w":110}],"planets":[{"x":185,"y":300,"r":30,"m":3.2,"look":3}],"dust":[{"x":230.3,"y":366.8},{"x":153.6,"y":199}],"witness":{"angle":-61.375,"power":0},"target":8.19},{"id":5,"name":"Twin Moons","start":{"x":180,"y":585},"portal":{"x":68.5,"y":225.4,"r":31},"hoops":[{"x":137.5,"y":512.6,"a":-29.8,"w":92},{"x":73,"y":389,"a":-23.8,"w":92}],"planets":[{"x":80,"y":330,"r":20,"m":1.6,"look":4},{"x":285,"y":250,"r":20,"m":1.6,"look":5}],"dust":[{"x":106.5,"y":456.7},{"x":54.6,"y":312.2}],"witness":{"angle":-130,"power":0.0286},"target":7.94},{"id":6,"name":"The Push","tip":"Blue planets push your comet away. Pull harder to fly past them.","start":{"x":180,"y":585},"portal":{"x":48.9,"y":122.6,"r":23},"hoops":[{"x":183.6,"y":411,"a":-1,"w":48},{"x":134.4,"y":255.8,"a":-31.2,"w":48}],"planets":[{"x":245,"y":320,"r":24,"m":-2.4,"kind":"repel"}],"dust":[{"x":170.3,"y":324},{"x":88.3,"y":182.9}],"witness":{"angle":-88.125,"power":0.5714},"target":7.69},{"id":7,"name":"Push and Pull","start":{"x":180,"y":585},"portal":{"x":105.1,"y":206.8,"r":32},"hoops":[{"x":224.4,"y":430.8,"a":14.6,"w":96},{"x":220.9,"y":261.5,"a":-2.9,"w":96}],"planets":[{"x":90,"y":300,"r":26,"m":2.6,"look":6},{"x":275,"y":230,"r":22,"m":-2.2,"kind":"repel"}],"dust":[{"x":244.8,"y":341.5},{"x":200.6,"y":224.6}],"witness":{"angle":-76.5,"power":0.3143},"target":7.46},{"id":8,"name":"Stones","tip":"Rocks break comets. Fly around them.","start":{"x":180,"y":585},"portal":{"x":49.7,"y":115.9,"r":30},"hoops":[{"x":139.3,"y":478.7,"a":-20.9,"w":92},{"x":83.2,"y":329.5,"a":-20.1,"w":92}],"planets":[{"x":70,"y":180,"r":22,"m":2.2,"look":7}],"rocks":[{"x":150,"y":430,"r":14},{"x":235,"y":410,"r":16},{"x":205,"y":250,"r":18},{"x":120,"y":200,"r":12}],"dust":[{"x":112.5,"y":408.1},{"x":49.7,"y":230.2}],"witness":{"angle":-116.75,"power":0.0286},"target":7.23},{"id":9,"name":"Half Orbit","start":{"x":180,"y":585},"portal":{"x":101.5,"y":106.5,"r":32},"hoops":[{"x":251.2,"y":443.5,"a":19.4,"w":101},{"x":238.6,"y":238.3,"a":-30.9,"w":101}],"planets":[{"x":180,"y":320,"r":40,"m":5.2,"look":8}],"dust":[{"x":269.5,"y":344.6},{"x":176,"y":164.6}],"witness":{"angle":-46.75,"power":0.0571},"target":7},{"id":10,"name":"Hairpin","hard":"hard","start":{"x":180,"y":585},"portal":{"x":92.9,"y":93.6,"r":26},"hoops":[{"x":100.6,"y":499.8,"a":-39,"w":72},{"x":37.9,"y":335.4,"a":0.4,"w":72},{"x":55,"y":208.8,"a":13.2,"w":72}],"planets":[{"x":262,"y":205,"r":26,"m":4.4,"look":9},{"x":100,"y":390,"r":24,"m":2.8,"look":10}],"rocks":[{"x":180,"y":120,"r":14}],"dust":[{"x":54.2,"y":426.9},{"x":46.1,"y":252.8},{"x":92.9,"y":93.6}],"witness":{"angle":-140.875,"power":0.2286},"target":3.73},{"id":11,"name":"Easy Breeze","start":{"x":180,"y":585},"portal":{"x":297.5,"y":179.6,"r":32},"hoops":[{"x":234.8,"y":490.3,"a":27.9,"w":100},{"x":295.8,"y":355.9,"a":20.7,"w":100}],"planets":[{"x":70,"y":380,"r":22,"m":1.8,"look":11},{"x":290,"y":260,"r":22,"m":1.8,"look":12}],"dust":[{"x":266.5,"y":425.9},{"x":318.4,"y":269.8}],"witness":{"angle":-46.75,"power":0.0286},"target":8.22},{"id":12,"name":"One Way","guide":4,"tip":"Arrow hoops light only when crossed the way they point.","start":{"x":180,"y":585},"portal":{"x":180,"y":130,"r":36},"hoops":[{"x":180,"y":190,"a":90,"w":120,"dir":1}],"planets":[{"x":180,"y":360,"r":24,"m":8,"look":13}],"dust":[{"x":321.3,"y":490.7},{"x":347.8,"y":293.5}],"target":6.38,"witness":{"angle":-72,"power":0.95}},{"id":13,"name":"Return Trip","guide":4,"start":{"x":180,"y":585},"portal":{"x":316.2,"y":92.9,"r":29},"hoops":[{"x":176.8,"y":471,"a":0.9,"w":77,"tilt":2},{"x":181.9,"y":263.3,"a":4.3,"w":77,"dir":-1,"tilt":-2}],"planets":[{"x":250,"y":180,"r":28,"m":4.4,"look":14}],"rocks":[{"x":110,"y":330,"r":16}],"dust":[{"x":176.8,"y":345.5},{"x":281.2,"y":107.5}],"witness":{"angle":-96.25,"power":0.0571},"target":6.18},{"id":14,"name":"Figure Eight","guide":2,"start":{"x":180,"y":585},"portal":{"x":47.5,"y":142.7,"r":24},"hoops":[{"x":193.5,"y":425.7,"a":-1.2,"w":64},{"x":143.5,"y":260.8,"a":-32.9,"w":64,"dir":-1}],"planets":[{"x":110,"y":400,"r":24,"m":3,"look":15},{"x":250,"y":250,"r":22,"m":-2.4,"kind":"repel"}],"dust":[{"x":179.9,"y":337.9},{"x":100.7,"y":203.9}],"witness":{"angle":-82.5,"power":0.5714},"target":5.99},{"id":15,"name":"The Loop","hard":"hard","guide":4,"start":{"x":180,"y":585},"portal":{"x":34.8,"y":92.1,"r":23},"hoops":[{"x":229.2,"y":492.7,"a":24.6,"w":66},{"x":270.9,"y":335.6,"a":1.3,"w":66,"dir":-1},{"x":180.1,"y":164.1,"a":-53.3,"w":66,"dir":-1}],"planets":[{"x":180,"y":290,"r":34,"m":5.6,"look":16}],"rocks":[{"x":60,"y":160,"r":14},{"x":300,"y":160,"r":14}],"dust":[{"x":258,"y":415.8},{"x":241.2,"y":227},{"x":104.4,"y":120.1}],"witness":{"angle":-58.5,"power":0.1143},"target":3.19},{"id":16,"name":"Wormhole","tip":"Fly into a wormhole, come out of its twin, same speed.","start":{"x":180,"y":585},"portal":{"x":111,"y":149.3,"r":36},"hoops":[{"x":141,"y":338.7,"a":-9,"w":117}],"worms":[{"ax":180,"ay":400,"bx":95,"by":230,"r":28}],"dust":[{"x":165,"y":490.3},{"x":126,"y":244}],"witness":{"angle":-104.375,"power":0},"target":7.03},{"id":17,"name":"Shortcut","guide":4,"start":{"x":180,"y":585},"portal":{"x":314.2,"y":116.2,"r":30},"hoops":[{"x":41.2,"y":293,"a":26.1,"w":92},{"x":134.2,"y":156.6,"a":47.1,"w":92}],"planets":[{"x":200,"y":190,"r":26,"m":3.2,"look":17}],"rocks":[{"x":180,"y":330,"r":18},{"x":120,"y":360,"r":14}],"worms":[{"ax":290,"ay":420,"bx":70,"by":300,"r":22}],"dust":[{"x":208.4,"y":535.1},{"x":81.6,"y":238.4}],"witness":{"angle":-57.625,"power":0.2857},"target":5.45},{"id":18,"name":"Behind the Wall","guide":4,"start":{"x":180,"y":585},"portal":{"x":325.6,"y":97.2,"r":22},"hoops":[{"x":126.8,"y":206,"a":33.7,"w":48},{"x":201.5,"y":117.5,"a":54.5,"w":48,"dir":-1}],"planets":[{"x":260,"y":150,"r":24,"m":2.8,"look":18}],"rocks":[{"x":60,"y":300,"r":16},{"x":100,"y":300,"r":16},{"x":140,"y":300,"r":16},{"x":180,"y":300,"r":16},{"x":220,"y":300,"r":16},{"x":260,"y":300,"r":16},{"x":300,"y":300,"r":16}],"worms":[{"ax":250,"ay":450,"bx":110,"by":200,"r":22}],"dust":[{"x":213.9,"y":534.1},{"x":192.2,"y":127}],"witness":{"angle":-57,"power":0.0571},"target":5.28},{"id":19,"name":"Drift","guide":2,"start":{"x":180,"y":585},"portal":{"x":69.9,"y":95.4,"r":34},"hoops":[{"x":167.3,"y":525,"a":-9.6,"w":117},{"x":166.1,"y":372,"a":8.1,"w":117},{"x":167.6,"y":198.6,"a":-24.6,"w":117}],"planets":[{"x":110,"y":250,"r":26,"m":3,"look":19},{"x":260,"y":420,"r":22,"m":2,"look":20}],"dust":[{"x":160.3,"y":454.9},{"x":175.9,"y":299.6}],"witness":{"angle":-100.125,"power":0.4286},"target":5.12},{"id":20,"name":"Long Way Round","hard":"hard","guide":4,"start":{"x":180,"y":585},"portal":{"x":219.2,"y":92.8,"r":26},"hoops":[{"x":118.1,"y":492.3,"a":-28.6,"w":72,"dir":-1},{"x":75,"y":348.2,"a":-1.6,"w":72},{"x":124.1,"y":196.6,"a":34,"w":72,"dir":-1}],"planets":[{"x":180,"y":330,"r":30,"m":4.2,"look":21}],"rocks":[{"x":180,"y":180,"r":16}],"worms":[{"ax":80,"ay":470,"bx":280,"by":200,"r":20}],"dust":[{"x":142.3,"y":532.6},{"x":87.2,"y":420.4},{"x":91.1,"y":258.5}],"witness":{"angle":-126.5,"power":0.1143},"target":2.73},{"id":21,"name":"Asteroid Belt","guide":4,"start":{"x":180,"y":585},"portal":{"x":297.1,"y":120.5,"r":29},"hoops":[{"x":199.1,"y":451.5,"a":8.3,"w":83},{"x":227.1,"y":278.1,"a":10.9,"w":83}],"planets":[{"x":300,"y":190,"r":22,"m":2.2,"look":22}],"rocks":[{"x":40,"y":330,"r":14},{"x":85,"y":340,"r":15},{"x":130,"y":325,"r":13},{"x":235,"y":335,"r":15},{"x":280,"y":320,"r":13},{"x":325,"y":335,"r":15}],"dust":[{"x":210.7,"y":374.9},{"x":244.5,"y":206.8}],"witness":{"angle":-86.25,"power":0.0286},"target":6.01},{"id":22,"name":"Bank Shot","tip":"Bars bounce your comet like a mirror. Use them to turn corners.","start":{"x":180,"y":585},"portal":{"x":57.3,"y":100.3,"r":24},"hoops":[{"x":92,"y":249,"a":-3.4,"w":52}],"rocks":[{"x":200,"y":260,"r":18},{"x":240,"y":260,"r":18},{"x":160,"y":260,"r":18}],"bumpers":[{"x":48,"y":300,"a":75,"len":110}],"dust":[{"x":119.2,"y":465.7},{"x":62.1,"y":183.7}],"witness":{"angle":-104.375,"power":0.1429},"target":4.66},{"id":23,"name":"Zigzag","guide":2,"start":{"x":180,"y":585},"portal":{"x":316.7,"y":176.2,"r":30},"hoops":[{"x":87.6,"y":449.3,"a":41.1,"w":94},{"x":204.6,"y":304.6,"a":41.1,"w":94}],"bumpers":[{"x":42,"y":420,"a":85,"len":110},{"x":318,"y":250,"a":95,"len":110}],"dust":[{"x":80.7,"y":507.4},{"x":143.4,"y":374.7}],"witness":{"angle":-140.375,"power":0.0286},"target":4.52},{"id":24,"name":"Pinball","guide":1.25,"start":{"x":180,"y":585},"portal":{"x":225.3,"y":106.6,"r":30},"hoops":[{"x":264.6,"y":455.9,"a":32.3,"w":90},{"x":275.8,"y":269.6,"a":-12.7,"w":90,"dir":-1}],"planets":[{"x":110,"y":180,"r":24,"m":2.6,"look":23}],"bumpers":[{"x":318,"y":330,"a":100,"len":110}],"dust":[{"x":231,"y":508.2},{"x":292.3,"y":348.8}],"witness":{"angle":-55.75,"power":0.0571},"target":4.38},{"id":25,"name":"Ricochet","hard":"hard","guide":0.8,"start":{"x":180,"y":585},"portal":{"x":150,"y":93.5,"r":20},"hoops":[{"x":284.2,"y":486.3,"a":90,"w":48,"tilt":44},{"x":246.1,"y":352.6,"a":-71.8,"w":48,"tilt":-44},{"x":185,"y":226,"a":21.6,"w":48,"tilt":44}],"planets":[{"x":250,"y":140,"r":20,"m":2,"look":24}],"rocks":[{"x":180,"y":330,"r":16}],"bumpers":[{"x":318,"y":400,"a":98,"len":110},{"x":42,"y":250,"a":82,"len":110}],"dust":[{"x":243.6,"y":525.2},{"x":274.5,"y":405.6},{"x":210.8,"y":283.2}],"witness":{"angle":-44.125,"power":0.3714},"target":2.33},{"id":26,"name":"Quiet Orbit","guide":4,"start":{"x":180,"y":585},"portal":{"x":183.4,"y":131,"r":29},"hoops":[{"x":234.1,"y":476,"a":23.1,"w":75},{"x":269.8,"y":297.3,"a":-6.3,"w":75}],"planets":[{"x":180,"y":300,"r":32,"m":4.2,"look":25}],"dust":[{"x":261.8,"y":395.7},{"x":236.1,"y":201.7}],"witness":{"angle":-54.75,"power":0.0571},"target":5.14},{"id":27,"name":"In Order","tip":"Numbered hoops light in order: 1, then 2.","start":{"x":180,"y":585},"portal":{"x":208,"y":560.8,"r":30},"hoops":[{"x":144.6,"y":248,"a":-6,"w":100,"order":1},{"x":185.3,"y":432.6,"a":169.9,"w":100,"order":2}],"bumpers":[{"x":200,"y":120,"a":-8,"len":150}],"dust":[{"x":160,"y":394.3},{"x":160.9,"y":295.2}],"witness":{"angle":-96.125,"power":0},"target":3.98},{"id":28,"name":"Count Three","guide":4,"start":{"x":180,"y":585},"portal":{"x":89,"y":92.8,"r":23},"hoops":[{"x":132.8,"y":506.6,"a":-28.9,"w":58,"order":1},{"x":76.3,"y":381.3,"a":-19.1,"w":58,"order":2},{"x":46.4,"y":246.2,"a":-5,"w":58,"order":3}],"planets":[{"x":250,"y":300,"r":26,"m":3.4,"look":27},{"x":100,"y":180,"r":22,"m":2.2,"look":28}],"dust":[{"x":100.2,"y":441.6},{"x":57.5,"y":315.7}],"witness":{"angle":-126,"power":0.1429},"target":3.86},{"id":29,"name":"Rebound Order","guide":2,"start":{"x":180,"y":585},"portal":{"x":232.4,"y":118.5,"r":28},"hoops":[{"x":232.1,"y":505.9,"a":32.7,"w":90,"order":1},{"x":303.9,"y":387.4,"a":29.5,"w":90,"order":2},{"x":271.7,"y":234.9,"a":-14.1,"w":90}],"planets":[{"x":110,"y":200,"r":22,"m":2.6,"look":29}],"bumpers":[{"x":318,"y":320,"a":100,"len":110}],"dust":[{"x":268.6,"y":447.6},{"x":287.4,"y":307}],"witness":{"angle":-55.75,"power":0.0286},"target":3.74},{"id":30,"name":"Clockwork","hard":"hard","guide":4,"start":{"x":180,"y":585},"portal":{"x":45.4,"y":100.9,"r":22},"hoops":[{"x":233.2,"y":482.6,"a":23,"w":53,"order":1},{"x":254,"y":300.1,"a":-17.3,"w":53,"order":2},{"x":141.1,"y":183.5,"a":-51.9,"w":53,"order":3}],"planets":[{"x":180,"y":330,"r":30,"m":5,"look":30}],"rocks":[{"x":60,"y":150,"r":14},{"x":300,"y":150,"r":14},{"x":180,"y":140,"r":14}],"dust":[{"x":262.1,"y":375.1},{"x":185.4,"y":199.1},{"x":76,"y":118.8}],"witness":{"angle":-63.375,"power":0.2286},"target":2},{"id":31,"name":"Soft Landing","guide":4,"start":{"x":180,"y":585},"portal":{"x":263.7,"y":175.9,"r":27},"hoops":[{"x":233.5,"y":482.2,"a":25.7,"w":63},{"x":288.8,"y":344.3,"a":16.6,"w":63}],"planets":[{"x":90,"y":260,"r":24,"m":2.4,"look":31},{"x":270,"y":260,"r":24,"m":2.4,"look":32}],"dust":[{"x":262.2,"y":418},{"x":301.3,"y":268.4}],"witness":{"angle":-56.75,"power":0.1143},"target":4.39},{"id":32,"name":"Nebula","tip":"Nebulae slow your comet down. Slow comets bend more.","guide":2,"start":{"x":180,"y":585},"portal":{"x":323.2,"y":99.8,"r":27},"hoops":[{"x":160.6,"y":360.6,"a":-2.4,"w":73,"tilt":0},{"x":185.6,"y":203.9,"a":26,"w":73,"tilt":0}],"planets":[{"x":280,"y":220,"r":26,"m":3.4,"look":33}],"nebulae":[{"x":180,"y":380,"r":70,"k":1.4}],"dust":[{"x":167.4,"y":456.9},{"x":163.5,"y":277.8}],"witness":{"angle":-93,"power":0.5714},"target":3.41},{"id":33,"name":"Mist Bend","guide":4,"start":{"x":180,"y":585},"portal":{"x":228.4,"y":92.6,"r":20},"hoops":[{"x":157.5,"y":452.6,"a":20.8,"w":48,"tilt":30},{"x":134.5,"y":282.6,"a":-35.1,"w":48,"tilt":-30},{"x":146,"y":163.5,"a":53.6,"w":48,"tilt":30}],"planets":[{"x":240,"y":160,"r":24,"m":3,"look":34}],"rocks":[{"x":260,"y":380,"r":16}],"nebulae":[{"x":120,"y":260,"r":60,"k":1.6}],"dust":[{"x":143.6,"y":360.5},{"x":133.4,"y":211.9}],"witness":{"angle":-100.5,"power":0.2857},"target":3.3},{"id":34,"name":"Fog Gate","guide":4,"start":{"x":180,"y":585},"portal":{"x":144.5,"y":92.9,"r":20},"hoops":[{"x":210.2,"y":404.7,"a":48.8,"w":48,"tilt":40},{"x":226.5,"y":230.2,"a":-44.2,"w":48,"dir":-1,"tilt":-40}],"planets":[{"x":130,"y":170,"r":26,"m":3.2,"look":35}],"worms":[{"ax":100,"ay":450,"bx":260,"by":300,"r":20}],"nebulae":[{"x":260,"y":300,"r":60,"k":1.8}],"dust":[{"x":191.2,"y":520.5},{"x":223.8,"y":304.2}],"witness":{"angle":-79.625,"power":0.3429},"target":3.2},{"id":35,"name":"Deep Fog","hard":"hard","guide":0.8,"start":{"x":180,"y":585},"portal":{"x":188.9,"y":94.5,"r":23},"hoops":[{"x":186.6,"y":429.2,"a":6.4,"w":52,"tilt":0},{"x":222.4,"y":252.9,"a":11.6,"w":52,"dir":-1,"tilt":0},{"x":206.5,"y":166.6,"a":-11.5,"w":52,"tilt":0}],"planets":[{"x":70,"y":190,"r":24,"m":3.2,"look":36},{"x":290,"y":420,"r":22,"m":2.6,"look":37}],"rocks":[{"x":260,"y":150,"r":14}],"nebulae":[{"x":180,"y":300,"r":80,"k":1.5}],"dust":[{"x":207.8,"y":315.2},{"x":228.6,"y":201.4},{"x":210,"y":122}],"witness":{"angle":-90.75,"power":0.5143},"target":1.71},{"id":36,"name":"Calm Water","guide":2,"start":{"x":180,"y":585},"portal":{"x":271.8,"y":135.2,"r":36},"hoops":[{"x":222.5,"y":484.1,"a":21.5,"w":117},{"x":276.4,"y":318.8,"a":14.1,"w":117}],"planets":[{"x":95,"y":330,"r":24,"m":1.8,"look":38},{"x":265,"y":210,"r":22,"m":1.6,"look":39}],"dust":[{"x":251.9,"y":403.1},{"x":292.6,"y":228.3}],"witness":{"angle":-54.125,"power":0.0286},"target":8.27},{"id":37,"name":"Switchboard","start":{"x":180,"y":585},"portal":{"x":73.7,"y":280.9,"r":28},"hoops":[{"x":110.9,"y":342.4,"a":-6.2,"w":88},{"x":108,"y":133.2,"a":1.2,"w":88}],"planets":[{"x":190,"y":360,"r":22,"m":2,"look":39}],"bumpers":[{"x":170,"y":110,"a":8,"len":110}],"worms":[{"ax":70,"ay":440,"bx":290,"by":230,"r":20}],"dust":[{"x":143.1,"y":479.5},{"x":106.7,"y":225.2}],"witness":{"angle":-103.375,"power":0.9714},"target":2.91},{"id":38,"name":"Event Horizon","tip":"Black holes pull hard. Touch the core and the comet is gone.","guide":3,"start":{"x":180,"y":585},"portal":{"x":35.5,"y":99.9,"r":24},"hoops":[{"x":228.5,"y":448.3,"a":16.1,"w":56},{"x":211.4,"y":232.9,"a":-36.9,"w":56}],"planets":[{"x":180,"y":300,"r":9,"m":6.5,"kind":"hole"}],"dust":[{"x":246.8,"y":349.5},{"x":119.8,"y":152}],"witness":{"angle":-64.375,"power":0.2571},"target":2.82},{"id":39,"name":"Gravity Well","guide":4,"start":{"x":180,"y":585},"portal":{"x":39.7,"y":101.3,"r":42},"hoops":[{"x":222.1,"y":480.8,"a":19.1,"w":140},{"x":213.6,"y":388.7,"a":-62.7,"w":140,"dir":-1},{"x":62.6,"y":293.6,"a":-32.6,"w":140}],"planets":[{"x":120,"y":260,"r":9,"m":6,"kind":"hole"},{"x":270,"y":380,"r":22,"m":-2.4,"kind":"repel"}],"dust":[{"x":237,"y":422.9},{"x":157.1,"y":361.3}],"witness":{"angle":-63,"power":0},"target":2.74},{"id":40,"name":"Singularity","hard":"hard","guide":2.5,"start":{"x":180,"y":585},"portal":{"x":77.6,"y":99.6,"r":20},"hoops":[{"x":234.5,"y":485.9,"a":70.5,"w":48,"tilt":46},{"x":276.7,"y":339.8,"a":-40.5,"w":48,"order":1,"tilt":-46},{"x":230,"y":175.3,"a":8,"w":48,"order":2,"tilt":46},{"x":151.6,"y":116.1,"a":-112.7,"w":48,"order":3,"tilt":-46}],"planets":[{"x":180,"y":280,"r":9,"m":8,"kind":"hole"},{"x":60,"y":470,"r":18,"m":1.4,"look":40}],"rocks":[{"x":300,"y":420,"r":14},{"x":60,"y":150,"r":14}],"nebulae":[{"x":270,"y":170,"r":50,"k":1.4}],"dust":[{"x":265.6,"y":400.3},{"x":251.2,"y":207.8},{"x":140.4,"y":111.7}],"witness":{"angle":-56.5,"power":0.3429},"target":1.46},{"id":41,"name":"Old Friends","guide":2,"start":{"x":180,"y":585},"portal":{"x":37.1,"y":155.4,"r":22},"hoops":[{"x":180,"y":514.3,"a":1.7,"w":48,"tilt":2},{"x":167.7,"y":322.8,"a":-14.1,"w":48,"tilt":-2}],"planets":[{"x":110,"y":300,"r":26,"m":3,"look":41}],"bumpers":[{"x":318,"y":220,"a":100,"len":110}],"dust":[{"x":178.6,"y":434.5},{"x":117.9,"y":229.4}],"witness":{"angle":-88.625,"power":0.2857},"target":3.21},{"id":42,"name":"Crossroads","guide":2,"start":{"x":180,"y":585},"portal":{"x":104.2,"y":334.9,"r":20},"hoops":[{"x":130.3,"y":384.9,"a":21.7,"w":48,"order":1,"tilt":40},{"x":254.5,"y":413.8,"a":-64.5,"w":48,"order":2,"tilt":-40}],"planets":[{"x":235,"y":330,"r":22,"m":-2.4,"kind":"repel"},{"x":90,"y":170,"r":22,"m":2.6,"look":42}],"worms":[{"ax":280,"ay":470,"bx":80,"by":260,"r":22}],"dust":[{"x":155.1,"y":473.9},{"x":95.4,"y":296.3}],"witness":{"angle":-100.375,"power":0.4286},"target":2.49},{"id":43,"name":"Lantern Walk","guide":2.5,"start":{"x":180,"y":585},"portal":{"x":315,"y":96,"r":20},"hoops":[{"x":140.5,"y":432.3,"a":33.6,"w":48,"tilt":46},{"x":127,"y":280.5,"a":-38.3,"w":48,"dir":-1,"tilt":-46},{"x":201.1,"y":147,"a":96.7,"w":48,"tilt":46}],"planets":[{"x":250,"y":250,"r":9,"m":5.5,"kind":"hole"}],"nebulae":[{"x":100,"y":380,"r":60,"k":1.4}],"dust":[{"x":126.4,"y":350.5},{"x":150.5,"y":207.7}],"witness":{"angle":-106.375,"power":0.4286},"target":2.41},{"id":44,"name":"Slalom","guide":2.5,"start":{"x":180,"y":585},"portal":{"x":320.5,"y":130.7,"r":27},"hoops":[{"x":198.7,"y":487.9,"a":10.9,"w":77},{"x":223.3,"y":366.8,"a":13,"w":77},{"x":291.3,"y":251.1,"a":24.1,"w":77}],"planets":[{"x":330,"y":330,"r":20,"m":2,"look":43},{"x":30,"y":280,"r":20,"m":2,"look":44}],"rocks":[{"x":120,"y":470,"r":14},{"x":240,"y":400,"r":14},{"x":120,"y":320,"r":14},{"x":240,"y":240,"r":14},{"x":120,"y":160,"r":14}],"dust":[{"x":210.1,"y":429.1},{"x":241.2,"y":302}],"witness":{"angle":-77.875,"power":0.2857},"target":2.34},{"id":45,"name":"Grand Tour","hard":"hard","guide":2.5,"start":{"x":180,"y":585},"portal":{"x":139,"y":362.4,"r":23},"hoops":[{"x":133.6,"y":396.9,"a":-11.8,"w":56,"order":1},{"x":123.3,"y":213.4,"a":18.7,"w":56,"dir":-1,"order":2},{"x":211.5,"y":164.3,"a":170.1,"w":56,"order":3}],"planets":[{"x":180,"y":250,"r":28,"m":3.8,"look":45}],"rocks":[{"x":180,"y":420,"r":16}],"bumpers":[{"x":250,"y":105,"a":12,"len":100}],"worms":[{"ax":300,"ay":470,"bx":60,"by":330,"r":18}],"dust":[{"x":156.4,"y":494.4},{"x":119.5,"y":303.4},{"x":179.2,"y":126.6}],"witness":{"angle":-107.375,"power":0.2571},"target":1.25},{"id":46,"name":"Breathe","guide":3,"start":{"x":180,"y":585},"portal":{"x":318.5,"y":129.5,"r":21},"hoops":[{"x":139.4,"y":451.9,"a":-3.8,"w":48,"tilt":10},{"x":182.6,"y":240.2,"a":33.8,"w":48,"tilt":-10}],"planets":[{"x":180,"y":330,"r":30,"m":3.6,"look":46}],"dust":[{"x":127.4,"y":346},{"x":253.2,"y":178.2}],"witness":{"angle":-108.625,"power":0.2286},"target":2.75},{"id":47,"name":"Undertow","guide":1.25,"start":{"x":180,"y":585},"portal":{"x":47.7,"y":92.6,"r":20},"hoops":[{"x":211.6,"y":449,"a":56.2,"w":48,"tilt":46},{"x":211.1,"y":306.5,"a":-63.3,"w":48,"dir":-1,"tilt":-46},{"x":149.4,"y":197.8,"a":7.8,"w":48,"tilt":46},{"x":92.2,"y":134.1,"a":-91.3,"w":48,"tilt":-46}],"planets":[{"x":80,"y":380,"r":24,"m":3,"look":47},{"x":280,"y":300,"r":22,"m":-2.6,"kind":"repel"}],"nebulae":[{"x":180,"y":200,"r":70,"k":1.5}],"dust":[{"x":220.4,"y":337.6},{"x":141.6,"y":188}],"witness":{"angle":-75.5,"power":0.5714},"target":2.13},{"id":48,"name":"Two Doors","guide":4,"start":{"x":180,"y":585},"portal":{"x":175.3,"y":92.3,"r":20},"hoops":[{"x":195.8,"y":431.2,"a":5.7,"w":48,"order":1},{"x":235.2,"y":283.1,"a":4.2,"w":48,"order":2}],"planets":[{"x":180,"y":150,"r":22,"m":2.4,"look":48}],"rocks":[{"x":180,"y":300,"r":18}],"worms":[{"ax":80,"ay":450,"bx":280,"by":160,"r":20},{"ax":280,"ay":450,"bx":80,"by":300,"r":20}],"dust":[{"x":188.6,"y":501.9},{"x":202.8,"y":358.3}],"witness":{"angle":-79.75,"power":0.0857},"target":2.06},{"id":49,"name":"Dark Garden","guide":3,"start":{"x":180,"y":585},"portal":{"x":320.2,"y":95.2,"r":20},"hoops":[{"x":97.3,"y":436.1,"a":-5.1,"w":48,"tilt":20},{"x":52.8,"y":278.1,"a":-23.8,"w":48,"order":1,"tilt":-20},{"x":167.8,"y":110.6,"a":92.5,"w":48,"order":2,"tilt":20}],"planets":[{"x":120,"y":200,"r":9,"m":6,"kind":"hole"},{"x":260,"y":340,"r":24,"m":3,"look":49}],"nebulae":[{"x":110,"y":420,"r":50,"k":1.4}],"dust":[{"x":68.3,"y":361.8},{"x":76.5,"y":171.1}],"witness":{"angle":-121.5,"power":0.5143},"target":2},{"id":50,"name":"The Last Hoop","hard":"super","guide":2.5,"start":{"x":180,"y":585},"portal":{"x":264.2,"y":462.4,"r":21},"hoops":[{"x":59.8,"y":412.7,"a":78.6,"w":55,"order":1,"tilt":42},{"x":228.9,"y":299.5,"a":62,"w":55,"dir":-1,"order":2,"tilt":-42},{"x":319.1,"y":370.2,"a":200,"w":55,"order":3,"tilt":42},{"x":315.7,"y":430.9,"a":168.9,"w":55,"tilt":-42}],"planets":[{"x":180,"y":330,"r":9,"m":7,"kind":"hole"},{"x":70,"y":160,"r":20,"m":2,"look":50},{"x":300,"y":180,"r":20,"m":-2,"kind":"repel"}],"bumpers":[{"x":180,"y":100,"a":0,"len":90}],"worms":[{"ax":300,"ay":480,"bx":60,"by":420,"r":18}],"nebulae":[{"x":260,"y":300,"r":45,"k":1.3}],"dust":[{"x":248,"y":518.4},{"x":119,"y":327.2},{"x":298.5,"y":338.6},{"x":324.1,"y":406.5}],"witness":{"angle":-39.375,"power":0.3143},"target":0.87}];
+  const LEVELS = [{"id":1,"name":"First Light","tip":"Pull down, let go. Thread the hoop to the beacon.","start":{"x":180,"y":585},"portal":{"x":180,"y":130,"r":38},"hoops":[{"x":180,"y":403,"a":0,"w":120}],"dust":[{"x":180,"y":475.8},{"x":180,"y":312},{"x":180,"y":239.2}],"witness":{"angle":-90,"power":0},"target":9},{"id":2,"name":"The Pull","tip":"Planets pull your comet off the dotted line.","start":{"x":180,"y":585},"portal":{"x":322.2,"y":247.4,"r":36},"hoops":[{"x":193.5,"y":435.4,"a":7.2,"w":110}],"planets":[{"x":255,"y":330,"r":26,"m":2.2,"look":1}],"dust":[{"x":187.5,"y":490.9},{"x":210.1,"y":350.8},{"x":253.4,"y":287.1}],"witness":{"angle":-93.625,"power":0},"target":8.72},{"id":3,"name":"Two Rings","tip":"Light every hoop to open the beacon.","start":{"x":180,"y":585},"portal":{"x":83,"y":189.7,"r":34},"hoops":[{"x":167.2,"y":482.4,"a":-7.3,"w":110},{"x":149.2,"y":350.5,"a":-8.7,"w":110}],"planets":[{"x":95,"y":250,"r":22,"m":1.6,"look":2}],"dust":[{"x":159.4,"y":422.6},{"x":137.6,"y":287.2}],"witness":{"angle":-90.875,"power":0},"target":8.45},{"id":4,"name":"Swing By","start":{"x":180,"y":585},"portal":{"x":84,"y":145.3,"r":34},"hoops":[{"x":216.8,"y":444.5,"a":12.6,"w":110},{"x":246.8,"y":250.4,"a":-28.4,"w":110}],"planets":[{"x":185,"y":300,"r":30,"m":3.2,"look":3}],"dust":[{"x":230.3,"y":366.8},{"x":153.6,"y":199}],"witness":{"angle":-61.375,"power":0},"target":8.19},{"id":5,"name":"Twin Moons","start":{"x":180,"y":585},"portal":{"x":68.5,"y":225.4,"r":31},"hoops":[{"x":137.5,"y":512.6,"a":-29.8,"w":92},{"x":73,"y":389,"a":-23.8,"w":92}],"planets":[{"x":80,"y":330,"r":20,"m":1.6,"look":4},{"x":285,"y":250,"r":20,"m":1.6,"look":5}],"dust":[{"x":106.5,"y":456.7},{"x":54.6,"y":312.2}],"witness":{"angle":-130,"power":0.0286},"target":7.94},{"id":6,"name":"The Push","tip":"Blue planets push your comet away. Pull further for a faster comet: it flies straight past them.","start":{"x":180,"y":585},"portal":{"x":152,"y":120,"r":32},"hoops":[{"x":170,"y":440,"a":0,"w":96},{"x":160,"y":250,"a":0,"w":96}],"planets":[{"x":280,"y":340,"r":24,"m":-1.6,"kind":"repel"}],"dust":[{"x":182,"y":345},{"x":163.5,"y":185}],"witness":{"angle":-88.125,"power":0.7},"target":7.69},{"id":7,"name":"Push and Pull","start":{"x":180,"y":585},"portal":{"x":105.1,"y":206.8,"r":32},"hoops":[{"x":224.4,"y":430.8,"a":14.6,"w":96},{"x":220.9,"y":261.5,"a":-2.9,"w":96}],"planets":[{"x":90,"y":300,"r":26,"m":2.6,"look":6},{"x":275,"y":230,"r":22,"m":-2.2,"kind":"repel"}],"dust":[{"x":244.8,"y":341.5},{"x":200.6,"y":224.6}],"witness":{"angle":-76.5,"power":0.3143},"target":7.46},{"id":8,"name":"Stones","tip":"Rocks break comets. Fly around them.","start":{"x":180,"y":585},"portal":{"x":49.7,"y":115.9,"r":30},"hoops":[{"x":139.3,"y":478.7,"a":-20.9,"w":92},{"x":83.2,"y":329.5,"a":-20.1,"w":92}],"planets":[{"x":70,"y":180,"r":22,"m":2.2,"look":7}],"rocks":[{"x":150,"y":430,"r":14},{"x":235,"y":410,"r":16},{"x":205,"y":250,"r":18},{"x":120,"y":200,"r":12}],"dust":[{"x":112.5,"y":408.1},{"x":49.7,"y":230.2}],"witness":{"angle":-116.75,"power":0.0286},"target":7.23},{"id":9,"name":"Half Orbit","tip":"A big planet can swing your comet halfway round. Fly past its side and let it bend you back.","start":{"x":180,"y":585},"portal":{"x":101.5,"y":106.5,"r":32},"hoops":[{"x":251.2,"y":443.5,"a":19.4,"w":101},{"x":238.6,"y":238.3,"a":-30.9,"w":101}],"planets":[{"x":180,"y":320,"r":40,"m":5.2,"look":8}],"dust":[{"x":269.5,"y":344.6},{"x":176,"y":164.6}],"witness":{"angle":-46.75,"power":0.0571},"target":7},{"id":10,"name":"Hairpin","hard":"hard","start":{"x":180,"y":585},"portal":{"x":92.9,"y":93.6,"r":26},"hoops":[{"x":100.6,"y":499.8,"a":-39,"w":72},{"x":37.9,"y":335.4,"a":0.4,"w":72},{"x":55,"y":208.8,"a":13.2,"w":72}],"planets":[{"x":262,"y":205,"r":26,"m":4.4,"look":9},{"x":100,"y":390,"r":24,"m":2.8,"look":10}],"rocks":[{"x":180,"y":120,"r":14}],"dust":[{"x":54.2,"y":426.9},{"x":46.1,"y":252.8},{"x":92.9,"y":93.6}],"witness":{"angle":-140.875,"power":0.2286},"target":3.73},{"id":11,"name":"Easy Breeze","start":{"x":180,"y":585},"portal":{"x":297.5,"y":179.6,"r":32},"hoops":[{"x":234.8,"y":490.3,"a":27.9,"w":100},{"x":295.8,"y":355.9,"a":20.7,"w":100}],"planets":[{"x":70,"y":380,"r":22,"m":1.8,"look":11},{"x":290,"y":260,"r":22,"m":1.8,"look":12}],"dust":[{"x":266.5,"y":425.9},{"x":318.4,"y":269.8}],"witness":{"angle":-46.75,"power":0.0286},"target":8.22},{"id":12,"name":"One Way","guide":4,"tip":"Arrow hoops light only when crossed the way they point.","start":{"x":180,"y":585},"portal":{"x":180,"y":130,"r":36},"hoops":[{"x":180,"y":190,"a":90,"w":120,"dir":1}],"planets":[{"x":180,"y":360,"r":24,"m":8,"look":13}],"dust":[{"x":321.3,"y":490.7},{"x":347.8,"y":293.5}],"target":6.38,"witness":{"angle":-72,"power":0.95}},{"id":13,"name":"Return Trip","guide":4,"start":{"x":180,"y":585},"portal":{"x":316.2,"y":92.9,"r":29},"hoops":[{"x":176.8,"y":471,"a":0.9,"w":77,"tilt":2},{"x":181.9,"y":263.3,"a":4.3,"w":77,"dir":-1,"tilt":-2}],"planets":[{"x":250,"y":180,"r":28,"m":4.4,"look":14}],"rocks":[{"x":110,"y":330,"r":16}],"dust":[{"x":176.8,"y":345.5},{"x":281.2,"y":107.5}],"witness":{"angle":-96.25,"power":0.0571},"target":6.18},{"id":14,"name":"Figure Eight","guide":2,"start":{"x":180,"y":585},"portal":{"x":47.5,"y":142.7,"r":24},"hoops":[{"x":193.5,"y":425.7,"a":-1.2,"w":64},{"x":143.5,"y":260.8,"a":-32.9,"w":64,"dir":-1}],"planets":[{"x":110,"y":400,"r":24,"m":3,"look":15},{"x":250,"y":250,"r":22,"m":-2.4,"kind":"repel"}],"dust":[{"x":179.9,"y":337.9},{"x":100.7,"y":203.9}],"witness":{"angle":-82.5,"power":0.5714},"target":5.99},{"id":15,"name":"The Loop","hard":"hard","guide":4,"start":{"x":180,"y":585},"portal":{"x":34.8,"y":92.1,"r":23},"hoops":[{"x":229.2,"y":492.7,"a":24.6,"w":66},{"x":270.9,"y":335.6,"a":1.3,"w":66,"dir":-1},{"x":180.1,"y":164.1,"a":-53.3,"w":66,"dir":-1}],"planets":[{"x":180,"y":290,"r":34,"m":5.6,"look":16}],"rocks":[{"x":60,"y":160,"r":14},{"x":300,"y":160,"r":14}],"dust":[{"x":258,"y":415.8},{"x":241.2,"y":227},{"x":104.4,"y":120.1}],"witness":{"angle":-58.5,"power":0.1143},"target":3.19},{"id":16,"name":"Wormhole","tip":"Fly into a wormhole, come out of its twin, same speed.","start":{"x":180,"y":585},"portal":{"x":111,"y":149.3,"r":36},"hoops":[{"x":141,"y":338.7,"a":-9,"w":117}],"worms":[{"ax":180,"ay":400,"bx":95,"by":230,"r":28}],"dust":[{"x":165,"y":490.3},{"x":126,"y":244}],"witness":{"angle":-104.375,"power":0},"target":7.03},{"id":17,"name":"Shortcut","guide":4,"start":{"x":180,"y":585},"portal":{"x":314.2,"y":116.2,"r":30},"hoops":[{"x":41.2,"y":293,"a":26.1,"w":92},{"x":134.2,"y":156.6,"a":47.1,"w":92}],"planets":[{"x":200,"y":190,"r":26,"m":3.2,"look":17}],"rocks":[{"x":180,"y":330,"r":18},{"x":120,"y":360,"r":14}],"worms":[{"ax":290,"ay":420,"bx":70,"by":300,"r":22}],"dust":[{"x":208.4,"y":535.1},{"x":81.6,"y":238.4}],"witness":{"angle":-57.625,"power":0.2857},"target":5.45},{"id":18,"name":"Behind the Wall","guide":4,"start":{"x":180,"y":585},"portal":{"x":325.6,"y":97.2,"r":22},"hoops":[{"x":126.8,"y":206,"a":33.7,"w":48},{"x":201.5,"y":117.5,"a":54.5,"w":48,"dir":-1}],"planets":[{"x":260,"y":150,"r":24,"m":2.8,"look":18}],"rocks":[{"x":60,"y":300,"r":16},{"x":100,"y":300,"r":16},{"x":140,"y":300,"r":16},{"x":180,"y":300,"r":16},{"x":220,"y":300,"r":16},{"x":260,"y":300,"r":16},{"x":300,"y":300,"r":16}],"worms":[{"ax":250,"ay":450,"bx":110,"by":200,"r":22}],"dust":[{"x":213.9,"y":534.1},{"x":192.2,"y":127}],"witness":{"angle":-57,"power":0.0571},"target":5.28},{"id":19,"name":"Drift","guide":2,"start":{"x":180,"y":585},"portal":{"x":69.9,"y":95.4,"r":34},"hoops":[{"x":167.3,"y":525,"a":-9.6,"w":117},{"x":166.1,"y":372,"a":8.1,"w":117},{"x":167.6,"y":198.6,"a":-24.6,"w":117}],"planets":[{"x":110,"y":250,"r":26,"m":3,"look":19},{"x":260,"y":420,"r":22,"m":2,"look":20}],"dust":[{"x":160.3,"y":454.9},{"x":175.9,"y":299.6}],"witness":{"angle":-100.125,"power":0.4286},"target":5.12},{"id":20,"name":"Long Way Round","hard":"hard","guide":4,"start":{"x":180,"y":585},"portal":{"x":219.2,"y":92.8,"r":26},"hoops":[{"x":118.1,"y":492.3,"a":-28.6,"w":72,"dir":-1},{"x":75,"y":348.2,"a":-1.6,"w":72},{"x":124.1,"y":196.6,"a":34,"w":72,"dir":-1}],"planets":[{"x":180,"y":330,"r":30,"m":4.2,"look":21}],"rocks":[{"x":180,"y":180,"r":16}],"worms":[{"ax":80,"ay":470,"bx":280,"by":200,"r":20}],"dust":[{"x":142.3,"y":532.6},{"x":87.2,"y":420.4},{"x":91.1,"y":258.5}],"witness":{"angle":-126.5,"power":0.1143},"target":2.73},{"id":21,"name":"Asteroid Belt","guide":4,"start":{"x":180,"y":585},"portal":{"x":297.1,"y":120.5,"r":29},"hoops":[{"x":199.1,"y":451.5,"a":8.3,"w":83},{"x":227.1,"y":278.1,"a":10.9,"w":83}],"planets":[{"x":300,"y":190,"r":22,"m":2.2,"look":22}],"rocks":[{"x":40,"y":330,"r":14},{"x":85,"y":340,"r":15},{"x":130,"y":325,"r":13},{"x":235,"y":335,"r":15},{"x":280,"y":320,"r":13},{"x":325,"y":335,"r":15}],"dust":[{"x":210.7,"y":374.9},{"x":244.5,"y":206.8}],"witness":{"angle":-86.25,"power":0.0286},"target":6.01},{"id":22,"name":"Bank Shot","tip":"Bars bounce your comet like a mirror. Use them to turn corners.","start":{"x":180,"y":585},"portal":{"x":57.3,"y":100.3,"r":24},"hoops":[{"x":92,"y":249,"a":-3.4,"w":52}],"rocks":[{"x":200,"y":260,"r":18},{"x":240,"y":260,"r":18},{"x":160,"y":260,"r":18}],"bumpers":[{"x":48,"y":300,"a":75,"len":110}],"dust":[{"x":119.2,"y":465.7},{"x":62.1,"y":183.7}],"witness":{"angle":-104.375,"power":0.1429},"target":4.66},{"id":23,"name":"Zigzag","guide":2,"start":{"x":180,"y":585},"portal":{"x":316.7,"y":176.2,"r":30},"hoops":[{"x":87.6,"y":449.3,"a":41.1,"w":94},{"x":204.6,"y":304.6,"a":41.1,"w":94}],"bumpers":[{"x":42,"y":420,"a":85,"len":110},{"x":318,"y":250,"a":95,"len":110}],"dust":[{"x":80.7,"y":507.4},{"x":143.4,"y":374.7}],"witness":{"angle":-140.375,"power":0.0286},"target":4.52},{"id":24,"name":"Pinball","guide":1.25,"start":{"x":180,"y":585},"portal":{"x":225.3,"y":106.6,"r":30},"hoops":[{"x":264.6,"y":455.9,"a":32.3,"w":90},{"x":275.8,"y":269.6,"a":-12.7,"w":90,"dir":-1}],"planets":[{"x":110,"y":180,"r":24,"m":2.6,"look":23}],"bumpers":[{"x":318,"y":330,"a":100,"len":110}],"dust":[{"x":231,"y":508.2},{"x":292.3,"y":348.8}],"witness":{"angle":-55.75,"power":0.0571},"target":4.38},{"id":25,"name":"Ricochet","hard":"hard","guide":0.8,"start":{"x":180,"y":585},"portal":{"x":150,"y":93.5,"r":20},"hoops":[{"x":284.2,"y":486.3,"a":90,"w":48,"tilt":44},{"x":246.1,"y":352.6,"a":-71.8,"w":48,"tilt":-44},{"x":185,"y":226,"a":21.6,"w":48,"tilt":44}],"planets":[{"x":250,"y":140,"r":20,"m":2,"look":24}],"rocks":[{"x":180,"y":330,"r":16}],"bumpers":[{"x":318,"y":400,"a":98,"len":110},{"x":42,"y":250,"a":82,"len":110}],"dust":[{"x":243.6,"y":525.2},{"x":274.5,"y":405.6},{"x":210.8,"y":283.2}],"witness":{"angle":-44.125,"power":0.3714},"target":2.33},{"id":26,"name":"Quiet Orbit","guide":4,"start":{"x":180,"y":585},"portal":{"x":183.4,"y":131,"r":29},"hoops":[{"x":234.1,"y":476,"a":23.1,"w":75},{"x":269.8,"y":297.3,"a":-6.3,"w":75}],"planets":[{"x":180,"y":300,"r":32,"m":4.2,"look":25}],"dust":[{"x":261.8,"y":395.7},{"x":236.1,"y":201.7}],"witness":{"angle":-54.75,"power":0.0571},"target":5.14},{"id":27,"name":"In Order","tip":"Numbered hoops light in order: 1, then 2.","start":{"x":180,"y":585},"portal":{"x":208,"y":560.8,"r":30},"hoops":[{"x":144.6,"y":248,"a":-6,"w":100,"order":1},{"x":185.3,"y":432.6,"a":169.9,"w":100,"order":2}],"bumpers":[{"x":200,"y":120,"a":-8,"len":150}],"dust":[{"x":160,"y":394.3},{"x":160.9,"y":295.2}],"witness":{"angle":-96.125,"power":0},"target":3.98},{"id":28,"name":"Count Three","guide":4,"start":{"x":180,"y":585},"portal":{"x":89,"y":92.8,"r":23},"hoops":[{"x":132.8,"y":506.6,"a":-28.9,"w":58,"order":1},{"x":76.3,"y":381.3,"a":-19.1,"w":58,"order":2},{"x":46.4,"y":246.2,"a":-5,"w":58,"order":3}],"planets":[{"x":250,"y":300,"r":26,"m":3.4,"look":27},{"x":100,"y":180,"r":22,"m":2.2,"look":28}],"dust":[{"x":100.2,"y":441.6},{"x":57.5,"y":315.7}],"witness":{"angle":-126,"power":0.1429},"target":3.86},{"id":29,"name":"Rebound Order","guide":2,"start":{"x":180,"y":585},"portal":{"x":232.4,"y":118.5,"r":28},"hoops":[{"x":232.1,"y":505.9,"a":32.7,"w":90,"order":1},{"x":303.9,"y":387.4,"a":29.5,"w":90,"order":2},{"x":271.7,"y":234.9,"a":-14.1,"w":90}],"planets":[{"x":110,"y":200,"r":22,"m":2.6,"look":29}],"bumpers":[{"x":318,"y":320,"a":100,"len":110}],"dust":[{"x":268.6,"y":447.6},{"x":287.4,"y":307}],"witness":{"angle":-55.75,"power":0.0286},"target":3.74},{"id":30,"name":"Clockwork","hard":"hard","guide":4,"start":{"x":180,"y":585},"portal":{"x":45.4,"y":100.9,"r":22},"hoops":[{"x":233.2,"y":482.6,"a":23,"w":53,"order":1},{"x":254,"y":300.1,"a":-17.3,"w":53,"order":2},{"x":141.1,"y":183.5,"a":-51.9,"w":53,"order":3}],"planets":[{"x":180,"y":330,"r":30,"m":5,"look":30}],"rocks":[{"x":60,"y":150,"r":14},{"x":300,"y":150,"r":14},{"x":180,"y":140,"r":14}],"dust":[{"x":262.1,"y":375.1},{"x":185.4,"y":199.1},{"x":76,"y":118.8}],"witness":{"angle":-63.375,"power":0.2286},"target":2},{"id":31,"name":"Soft Landing","guide":4,"start":{"x":180,"y":585},"portal":{"x":263.7,"y":175.9,"r":27},"hoops":[{"x":233.5,"y":482.2,"a":25.7,"w":63},{"x":288.8,"y":344.3,"a":16.6,"w":63}],"planets":[{"x":90,"y":260,"r":24,"m":2.4,"look":31},{"x":270,"y":260,"r":24,"m":2.4,"look":32}],"dust":[{"x":262.2,"y":418},{"x":301.3,"y":268.4}],"witness":{"angle":-56.75,"power":0.1143},"target":4.39},{"id":32,"name":"Nebula","tip":"Nebulae slow your comet down. Slow comets bend more.","guide":2,"start":{"x":180,"y":585},"portal":{"x":323.2,"y":99.8,"r":27},"hoops":[{"x":160.6,"y":360.6,"a":-2.4,"w":73,"tilt":0},{"x":185.6,"y":203.9,"a":26,"w":73,"tilt":0}],"planets":[{"x":280,"y":220,"r":26,"m":3.4,"look":33}],"nebulae":[{"x":180,"y":380,"r":70,"k":1.4}],"dust":[{"x":167.4,"y":456.9},{"x":163.5,"y":277.8}],"witness":{"angle":-93,"power":0.5714},"target":3.41},{"id":33,"name":"Mist Bend","guide":4,"start":{"x":180,"y":585},"portal":{"x":228.4,"y":92.6,"r":20},"hoops":[{"x":157.5,"y":452.6,"a":20.8,"w":48,"tilt":30},{"x":134.5,"y":282.6,"a":-35.1,"w":48,"tilt":-30},{"x":146,"y":163.5,"a":53.6,"w":48,"tilt":30}],"planets":[{"x":240,"y":160,"r":24,"m":3,"look":34}],"rocks":[{"x":260,"y":380,"r":16}],"nebulae":[{"x":120,"y":260,"r":60,"k":1.6}],"dust":[{"x":143.6,"y":360.5},{"x":133.4,"y":211.9}],"witness":{"angle":-100.5,"power":0.2857},"target":3.3},{"id":34,"name":"Fog Gate","guide":4,"start":{"x":180,"y":585},"portal":{"x":144.5,"y":92.9,"r":20},"hoops":[{"x":210.2,"y":404.7,"a":48.8,"w":48,"tilt":40},{"x":226.5,"y":230.2,"a":-44.2,"w":48,"dir":-1,"tilt":-40}],"planets":[{"x":130,"y":170,"r":26,"m":3.2,"look":35}],"worms":[{"ax":100,"ay":450,"bx":260,"by":300,"r":20}],"nebulae":[{"x":260,"y":300,"r":60,"k":1.8}],"dust":[{"x":191.2,"y":520.5},{"x":223.8,"y":304.2}],"witness":{"angle":-79.625,"power":0.3429},"target":3.2},{"id":35,"name":"Deep Fog","hard":"hard","guide":0.8,"start":{"x":180,"y":585},"portal":{"x":188.9,"y":94.5,"r":23},"hoops":[{"x":186.6,"y":429.2,"a":6.4,"w":52,"tilt":0},{"x":222.4,"y":252.9,"a":11.6,"w":52,"dir":-1,"tilt":0},{"x":206.5,"y":166.6,"a":-11.5,"w":52,"tilt":0}],"planets":[{"x":70,"y":190,"r":24,"m":3.2,"look":36},{"x":290,"y":420,"r":22,"m":2.6,"look":37}],"rocks":[{"x":260,"y":150,"r":14}],"nebulae":[{"x":180,"y":300,"r":80,"k":1.5}],"dust":[{"x":207.8,"y":315.2},{"x":228.6,"y":201.4},{"x":210,"y":122}],"witness":{"angle":-90.75,"power":0.5143},"target":1.71},{"id":36,"name":"Calm Water","guide":2,"start":{"x":180,"y":585},"portal":{"x":271.8,"y":135.2,"r":36},"hoops":[{"x":222.5,"y":484.1,"a":21.5,"w":117},{"x":276.4,"y":318.8,"a":14.1,"w":117}],"planets":[{"x":95,"y":330,"r":24,"m":1.8,"look":38},{"x":265,"y":210,"r":22,"m":1.6,"look":39}],"dust":[{"x":251.9,"y":403.1},{"x":292.6,"y":228.3}],"witness":{"angle":-54.125,"power":0.0286},"target":8.27},{"id":37,"name":"Switchboard","start":{"x":180,"y":585},"portal":{"x":73.7,"y":280.9,"r":28},"hoops":[{"x":110.9,"y":342.4,"a":-6.2,"w":88},{"x":108,"y":133.2,"a":1.2,"w":88}],"planets":[{"x":190,"y":360,"r":22,"m":2,"look":39}],"bumpers":[{"x":170,"y":110,"a":8,"len":110}],"worms":[{"ax":70,"ay":440,"bx":290,"by":230,"r":20}],"dust":[{"x":143.1,"y":479.5},{"x":106.7,"y":225.2}],"witness":{"angle":-103.375,"power":0.9714},"target":2.91},{"id":38,"name":"Event Horizon","tip":"Black holes pull hard. Touch the core and the comet is gone.","guide":3,"start":{"x":180,"y":585},"portal":{"x":35.5,"y":99.9,"r":24},"hoops":[{"x":228.5,"y":448.3,"a":16.1,"w":56},{"x":211.4,"y":232.9,"a":-36.9,"w":56}],"planets":[{"x":180,"y":300,"r":9,"m":6.5,"kind":"hole"}],"dust":[{"x":246.8,"y":349.5},{"x":119.8,"y":152}],"witness":{"angle":-64.375,"power":0.2571},"target":2.82},{"id":39,"name":"Gravity Well","guide":4,"start":{"x":180,"y":585},"portal":{"x":39.7,"y":101.3,"r":42},"hoops":[{"x":222.1,"y":480.8,"a":19.1,"w":140},{"x":213.6,"y":388.7,"a":-62.7,"w":140,"dir":-1},{"x":62.6,"y":293.6,"a":-32.6,"w":140}],"planets":[{"x":120,"y":260,"r":9,"m":6,"kind":"hole"},{"x":270,"y":380,"r":22,"m":-2.4,"kind":"repel"}],"dust":[{"x":237,"y":422.9},{"x":157.1,"y":361.3}],"witness":{"angle":-63,"power":0},"target":2.74},{"id":40,"name":"Singularity","hard":"hard","guide":2.5,"start":{"x":180,"y":585},"portal":{"x":77.6,"y":99.6,"r":20},"hoops":[{"x":234.5,"y":485.9,"a":70.5,"w":48,"tilt":46},{"x":276.7,"y":339.8,"a":-40.5,"w":48,"order":1,"tilt":-46},{"x":230,"y":175.3,"a":8,"w":48,"order":2,"tilt":46},{"x":151.6,"y":116.1,"a":-112.7,"w":48,"order":3,"tilt":-46}],"planets":[{"x":180,"y":280,"r":9,"m":8,"kind":"hole"},{"x":60,"y":470,"r":18,"m":1.4,"look":40}],"rocks":[{"x":300,"y":420,"r":14},{"x":60,"y":150,"r":14}],"nebulae":[{"x":270,"y":170,"r":50,"k":1.4}],"dust":[{"x":265.6,"y":400.3},{"x":251.2,"y":207.8},{"x":140.4,"y":111.7}],"witness":{"angle":-56.5,"power":0.3429},"target":1.46},{"id":41,"name":"Old Friends","guide":2,"start":{"x":180,"y":585},"portal":{"x":37.1,"y":155.4,"r":22},"hoops":[{"x":180,"y":514.3,"a":1.7,"w":48,"tilt":2},{"x":167.7,"y":322.8,"a":-14.1,"w":48,"tilt":-2}],"planets":[{"x":110,"y":300,"r":26,"m":3,"look":41}],"bumpers":[{"x":318,"y":220,"a":100,"len":110}],"dust":[{"x":178.6,"y":434.5},{"x":117.9,"y":229.4}],"witness":{"angle":-88.625,"power":0.2857},"target":3.21},{"id":42,"name":"Crossroads","guide":2,"start":{"x":180,"y":585},"portal":{"x":104.2,"y":334.9,"r":20},"hoops":[{"x":130.3,"y":384.9,"a":21.7,"w":48,"order":1,"tilt":40},{"x":254.5,"y":413.8,"a":-64.5,"w":48,"order":2,"tilt":-40}],"planets":[{"x":235,"y":330,"r":22,"m":-2.4,"kind":"repel"},{"x":90,"y":170,"r":22,"m":2.6,"look":42}],"worms":[{"ax":280,"ay":470,"bx":80,"by":260,"r":22}],"dust":[{"x":155.1,"y":473.9},{"x":95.4,"y":296.3}],"witness":{"angle":-100.375,"power":0.4286},"target":2.49},{"id":43,"name":"Lantern Walk","guide":2.5,"start":{"x":180,"y":585},"portal":{"x":315,"y":96,"r":20},"hoops":[{"x":140.5,"y":432.3,"a":33.6,"w":48,"tilt":46},{"x":127,"y":280.5,"a":-38.3,"w":48,"dir":-1,"tilt":-46},{"x":201.1,"y":147,"a":96.7,"w":48,"tilt":46}],"planets":[{"x":250,"y":250,"r":9,"m":5.5,"kind":"hole"}],"nebulae":[{"x":100,"y":380,"r":60,"k":1.4}],"dust":[{"x":126.4,"y":350.5},{"x":150.5,"y":207.7}],"witness":{"angle":-106.375,"power":0.4286},"target":2.41},{"id":44,"name":"Slalom","guide":2.5,"start":{"x":180,"y":585},"portal":{"x":320.5,"y":130.7,"r":27},"hoops":[{"x":198.7,"y":487.9,"a":10.9,"w":77},{"x":223.3,"y":366.8,"a":13,"w":77},{"x":291.3,"y":251.1,"a":24.1,"w":77}],"planets":[{"x":330,"y":330,"r":20,"m":2,"look":43},{"x":30,"y":280,"r":20,"m":2,"look":44}],"rocks":[{"x":120,"y":470,"r":14},{"x":240,"y":400,"r":14},{"x":120,"y":320,"r":14},{"x":240,"y":240,"r":14},{"x":120,"y":160,"r":14}],"dust":[{"x":210.1,"y":429.1},{"x":241.2,"y":302}],"witness":{"angle":-77.875,"power":0.2857},"target":2.34},{"id":45,"name":"Grand Tour","hard":"hard","guide":2.5,"start":{"x":180,"y":585},"portal":{"x":139,"y":362.4,"r":23},"hoops":[{"x":133.6,"y":396.9,"a":-11.8,"w":56,"order":1},{"x":123.3,"y":213.4,"a":18.7,"w":56,"dir":-1,"order":2},{"x":211.5,"y":164.3,"a":170.1,"w":56,"order":3}],"planets":[{"x":180,"y":250,"r":28,"m":3.8,"look":45}],"rocks":[{"x":180,"y":420,"r":16}],"bumpers":[{"x":250,"y":105,"a":12,"len":100}],"worms":[{"ax":300,"ay":470,"bx":60,"by":330,"r":18}],"dust":[{"x":156.4,"y":494.4},{"x":119.5,"y":303.4},{"x":179.2,"y":126.6}],"witness":{"angle":-107.375,"power":0.2571},"target":1.25},{"id":46,"name":"Breathe","guide":3,"start":{"x":180,"y":585},"portal":{"x":318.5,"y":129.5,"r":21},"hoops":[{"x":139.4,"y":451.9,"a":-3.8,"w":48,"tilt":10},{"x":182.6,"y":240.2,"a":33.8,"w":48,"tilt":-10}],"planets":[{"x":180,"y":330,"r":30,"m":3.6,"look":46}],"dust":[{"x":127.4,"y":346},{"x":253.2,"y":178.2}],"witness":{"angle":-108.625,"power":0.2286},"target":2.75},{"id":47,"name":"Undertow","guide":1.25,"start":{"x":180,"y":585},"portal":{"x":47.7,"y":92.6,"r":20},"hoops":[{"x":211.6,"y":449,"a":56.2,"w":48,"tilt":46},{"x":211.1,"y":306.5,"a":-63.3,"w":48,"dir":-1,"tilt":-46},{"x":149.4,"y":197.8,"a":7.8,"w":48,"tilt":46},{"x":92.2,"y":134.1,"a":-91.3,"w":48,"tilt":-46}],"planets":[{"x":80,"y":380,"r":24,"m":3,"look":47},{"x":280,"y":300,"r":22,"m":-2.6,"kind":"repel"}],"nebulae":[{"x":180,"y":200,"r":70,"k":1.5}],"dust":[{"x":220.4,"y":337.6},{"x":141.6,"y":188}],"witness":{"angle":-75.5,"power":0.5714},"target":2.13},{"id":48,"name":"Two Doors","guide":4,"start":{"x":180,"y":585},"portal":{"x":175.3,"y":92.3,"r":20},"hoops":[{"x":195.8,"y":431.2,"a":5.7,"w":48,"order":1},{"x":235.2,"y":283.1,"a":4.2,"w":48,"order":2}],"planets":[{"x":180,"y":150,"r":22,"m":2.4,"look":48}],"rocks":[{"x":180,"y":300,"r":18}],"worms":[{"ax":80,"ay":450,"bx":280,"by":160,"r":20},{"ax":280,"ay":450,"bx":80,"by":300,"r":20}],"dust":[{"x":188.6,"y":501.9},{"x":202.8,"y":358.3}],"witness":{"angle":-79.75,"power":0.0857},"target":2.06},{"id":49,"name":"Dark Garden","guide":3,"start":{"x":180,"y":585},"portal":{"x":320.2,"y":95.2,"r":20},"hoops":[{"x":97.3,"y":436.1,"a":-5.1,"w":48,"tilt":20},{"x":52.8,"y":278.1,"a":-23.8,"w":48,"order":1,"tilt":-20},{"x":167.8,"y":110.6,"a":92.5,"w":48,"order":2,"tilt":20}],"planets":[{"x":120,"y":200,"r":9,"m":6,"kind":"hole"},{"x":260,"y":340,"r":24,"m":3,"look":49}],"nebulae":[{"x":110,"y":420,"r":50,"k":1.4}],"dust":[{"x":68.3,"y":361.8},{"x":76.5,"y":171.1}],"witness":{"angle":-121.5,"power":0.5143},"target":2},{"id":50,"name":"The Last Hoop","hard":"super","guide":2.5,"start":{"x":180,"y":585},"portal":{"x":264.2,"y":462.4,"r":21},"hoops":[{"x":59.8,"y":412.7,"a":78.6,"w":55,"order":1,"tilt":42},{"x":228.9,"y":299.5,"a":62,"w":55,"dir":-1,"order":2,"tilt":-42},{"x":319.1,"y":370.2,"a":200,"w":55,"order":3,"tilt":42},{"x":315.7,"y":430.9,"a":168.9,"w":55,"tilt":-42}],"planets":[{"x":180,"y":330,"r":9,"m":7,"kind":"hole"},{"x":70,"y":160,"r":20,"m":2,"look":50},{"x":300,"y":180,"r":20,"m":-2,"kind":"repel"}],"bumpers":[{"x":180,"y":100,"a":0,"len":90}],"worms":[{"ax":300,"ay":480,"bx":60,"by":420,"r":18}],"nebulae":[{"x":260,"y":300,"r":45,"k":1.3}],"dust":[{"x":248,"y":518.4},{"x":119,"y":327.2},{"x":298.5,"y":338.6},{"x":324.1,"y":406.5}],"witness":{"angle":-39.375,"power":0.3143},"target":0.87}];
   if (typeof module === 'object' && module.exports) module.exports = LEVELS;
   else { root.SH = root.SH || {}; root.SH.LEVELS = LEVELS; }
 })(typeof self !== 'undefined' ? self : this);
@@ -1727,10 +1865,23 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
     }
   };
 
-  // gravity hint: thin rings that flow inward (pull) or outward (push)
+  // gravity hint: thin rings that flow inward (pull) or outward (push), and motes that
+  // drift the same way, so the force reads without a word
   R.prototype.drawFields = function (L, t) {
     const g = this.g;
     for (const p of L.planets) {
+      if (p.kind !== 'hole') {
+        const reach = p.r + 34 + Math.min(1, Math.abs(p.m) / 6) * 40, M = 10;
+        for (let k = 0; k < M; k++) {
+          let ph = ((t * 0.28 + k * 0.37) % 1);
+          if (p.m > 0) ph = 1 - ph;
+          const ang = k * TAU / M + 0.4 + (k % 2) * 0.2;
+          const rad = p.r + 5 + ph * (reach - p.r - 5);
+          const a = Math.sin(ph * Math.PI) * 0.55;
+          g.fillStyle = p.kind === 'repel' ? 'rgba(170,230,255,' + a + ')' : 'rgba(225,210,255,' + a + ')';
+          g.beginPath(); g.arc(p.x + Math.cos(ang) * rad, p.y + Math.sin(ang) * rad, 1.5, 0, TAU); g.fill();
+        }
+      }
       const strength = Math.min(1, Math.abs(p.m) / 6);
       const reach = p.r + 26 + strength * 44;
       const n = 3;
@@ -2078,12 +2229,22 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
     const nx = -Math.sin(a), ny = Math.cos(a);
     g.strokeStyle = 'rgba(255,120,200,0.85)'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(s.x + nx * 16, s.y + ny * 16); g.lineTo(cx, cy); g.lineTo(s.x - nx * 16, s.y - ny * 16); g.stroke();
-    // power arc
-    g.strokeStyle = 'rgba(255,255,255,0.15)'; g.lineWidth = 3;
-    g.beginPath(); g.arc(s.x, s.y, 24, 0, TAU); g.stroke();
-    g.strokeStyle = aim.power > 0.9 ? '#ff8fd0' : '#7ff6ff'; g.lineWidth = 3; g.lineCap = 'round';
-    g.beginPath(); g.arc(s.x, s.y, 24, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0.02, aim.power)); g.stroke();
+    // power arc: fills clockwise from the top as the pull gets stronger
+    const PR = 27;
+    g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 4;
+    g.beginPath(); g.arc(s.x, s.y, PR, 0, TAU); g.stroke();
+    g.strokeStyle = aim.power > 0.9 ? '#ff8fd0' : '#7ff6ff'; g.lineWidth = 4; g.lineCap = 'round';
+    g.beginPath(); g.arc(s.x, s.y, PR, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0.02, aim.power)); g.stroke();
     g.lineCap = 'butt';
+    // with a hint on, a gold mark shows how strong the hinted pull is
+    if (st.hintPower != null) {
+      const ha = -Math.PI / 2 + TAU * Math.max(0.02, st.hintPower);
+      const near = Math.abs(aim.power - st.hintPower) < 0.06;
+      g.strokeStyle = near ? '#fff3c4' : '#ffd66e'; g.lineWidth = near ? 4 : 3; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(s.x + Math.cos(ha) * (PR - 6), s.y + Math.sin(ha) * (PR - 6));
+      g.lineTo(s.x + Math.cos(ha) * (PR + 7), s.y + Math.sin(ha) * (PR + 7)); g.stroke();
+      g.lineCap = 'butt';
+    }
     // dotted preview
     // the dots march outward, so the line reads as a direction, not a drawing
     const pts = aim.preview || [];
@@ -2308,7 +2469,7 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
 /* Starhoop: screens, input, the play loop, meta and events. */
 (function (root) {
   'use strict';
-  const { Sim, LEVELS, Meta, Audio, Catch } = root.SH;
+  const { Sim, LEVELS, Meta, Audio, Catch, Diagnose } = root.SH;
   const $ = (id) => document.getElementById(id);
   const DEG = Math.PI / 180;
   const KEY = 'starhoop.v1';
@@ -2423,6 +2584,13 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
   ];
 
   let skyHit = [];
+  // stars that were lit when the map was last drawn, to celebrate the new ones once
+  let skySeen = null; const skyBorn = {};
+  function noteNewStars(t) {
+    const now = Object.keys(save.stars).filter((k) => save.stars[k]);
+    if (skySeen && !(R.reduced)) now.forEach((k) => { if (!skySeen.has(k)) skyBorn[k] = t + 0.35; });
+    skySeen = new Set(now);
+  }
   function drawSky(animT) {
     const cv = $('sky'), g = cv.getContext('2d');
     const dpr = Math.min(2, devicePixelRatio || 1);
@@ -2470,12 +2638,26 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
       g.moveTo(x, y - sp); g.quadraticCurveTo(x, y, x + sp, y); g.quadraticCurveTo(x, y, x, y + sp);
       g.quadraticCurveTo(x, y, x - sp, y); g.quadraticCurveTo(x, y, x, y - sp); g.fill();
       g.beginPath(); g.arc(x, y, core, 0, Math.PI * 2); g.fill();
+      // every star carries its level number; lit ones show their rating as three marks
+      g.textAlign = 'center';
+      g.fillStyle = isNext ? '#fff' : (on ? 'rgba(255,255,255,0.75)' : (id <= save.unlocked ? 'rgba(205,200,255,0.7)' : 'rgba(205,200,255,0.32)'));
+      g.font = (isNext ? '800 11px' : '700 9px') + ' system-ui'; g.fillText(id, x, y - (isNext ? 12 : 10));
       if (on) {
         const s = save.stars[id];
-        g.fillStyle = 'rgba(255,255,255,0.8)'; g.font = '700 9px system-ui'; g.textAlign = 'center';
-        g.fillText('★'.repeat(s), x, y + 16);
-      } else if (isNext) {
-        g.fillStyle = '#fff'; g.font = '800 10px system-ui'; g.textAlign = 'center'; g.fillText(id, x, y - 11);
+        for (let m = 0; m < 3; m++) {
+          const mx = x - 7 + m * 7, my = y + 14;
+          g.fillStyle = m < s ? '#ffd66e' : 'rgba(255,255,255,0.18)';
+          g.beginPath(); g.moveTo(mx, my - 3); g.lineTo(mx + 3, my); g.lineTo(mx, my + 3); g.lineTo(mx - 3, my); g.fill();
+        }
+      }
+      // a star lit since the map was last seen: one ring opens out from it
+      const born = skyBorn[id];
+      if (born != null) {
+        const k = (t - born) / 1.2;
+        if (k >= 0 && k < 1) {
+          g.strokeStyle = 'rgba(255,230,160,' + (1 - k) + ')'; g.lineWidth = 2;
+          g.beginPath(); g.arc(x, y, 8 + k * 30, 0, Math.PI * 2); g.stroke();
+        } else if (k >= 1) delete skyBorn[id];
       }
       if (id <= LEVELS.length && (on || id <= save.unlocked)) skyHit.push({ x, y, id });
     });
@@ -2536,7 +2718,20 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
     const C = Meta.CONSTELLATIONS[skyIndex];
     let n = 0; for (let i = 1; i <= 10; i++) if (save.stars[skyIndex * 10 + i]) n++;
     $('c-name').textContent = 'The ' + C.name;
-    $('c-count').textContent = n + ' / 10' + (save.constellations.includes(skyIndex) ? '  complete' : '');
+    $('c-count').textContent = save.constellations.includes(skyIndex) ? 'Complete · ' + Meta.TRAILS[C.trail].name + ' trail earned' : n + ' of 10 stars lit';
+    // the whole campaign at a glance: five constellations of ten levels, tap one to look at it
+    const camp = $('h-camp'); camp.innerHTML = '';
+    Meta.CONSTELLATIONS.forEach((K, ci) => {
+      let lit = 0; for (let i = 1; i <= 10; i++) if (save.stars[ci * 10 + i]) lit++;
+      const open = ci * 10 + 1 <= save.unlocked, done = save.constellations.includes(ci);
+      const b = document.createElement('button');
+      b.className = 'cst' + (ci === skyIndex ? ' cur' : '') + (done ? ' done' : '') + (open ? '' : ' locked');
+      b.setAttribute('aria-label', 'The ' + K.name + ', levels ' + (ci * 10 + 1) + ' to ' + (ci * 10 + 10) + (open ? ', ' + lit + ' of 10 lit' : ', locked'));
+      b.innerHTML = '<b>' + K.name + '</b><span class="cbar"><i style="width:' + lit * 10 + '%"></i></span>';
+      if (open) b.onclick = () => { if (skyIndex !== ci) { skyIndex = ci; Audio.soft(); renderHome(); } };
+      else b.onclick = () => toastHome('The ' + K.name + ' opens at level ' + (ci * 10 + 1));
+      camp.appendChild(b);
+    });
     $('c-prev').disabled = skyIndex === 0;
     $('c-next').disabled = skyIndex >= Meta.CONSTELLATIONS.length - 1 || (skyIndex + 1) * 10 + 1 > save.unlocked;
     const next = Math.min(save.unlocked, LEVELS.length);
@@ -2552,9 +2747,11 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
     // the next unlock, counted in wins
     const nc = Meta.constellationOf(next);
     let left = 0; for (let i = 1; i <= 10; i++) if (!save.stars[nc * 10 + i]) left++;
-    $('h-next').textContent = allDone ? 'Every constellation is lit.' :
-      (left === 1 ? '1 more win to finish the ' + Meta.CONSTELLATIONS[nc].name + ' and unlock a new trail' :
-        left + ' more wins to finish the ' + Meta.CONSTELLATIONS[nc].name);
+    // what the next wins are for: the constellation's comet trail (the count is on the map)
+    const trailName = Meta.TRAILS[Meta.CONSTELLATIONS[nc].trail].name;
+    $('h-next').textContent = allDone ? (chase ? 'All 50 lit. Last goal: three stars on every level' : 'Every constellation is lit.') :
+      (left === 1 ? 'One win left: the ' + Meta.CONSTELLATIONS[nc].name + ' and the ' + trailName + ' trail' :
+        'Light the ' + Meta.CONSTELLATIONS[nc].name + ' to earn the ' + trailName + ' trail');
     // events
     const sh = save.shower, showerOpen = save.unlocked > Meta.SHOWER_UNLOCK;
     const evS = $('ev-shower');
@@ -2578,6 +2775,7 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
     $('ev-catch-bar').style.width = (cOpen ? (cc.rounds > 0 ? 100 : cc.sparks / Catch.SPARKS * 100) : 0) + '%';
     const pips = $('ev-run-pips'); pips.innerHTML = '';
     for (let i = 0; i < Meta.RUN_LEN; i++) { const e = document.createElement('i'); if (save.run.active && i < save.run.stage) e.className = 'on'; pips.appendChild(e); }
+    noteNewStars(R.time);
     drawSky(R.time);
   }
 
@@ -2601,6 +2799,14 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
   $('h-mute').onclick = () => { Audio.init(); setSound(!save.settings.sound); if (save.settings.sound) Audio.tap(); };
   addEventListener('keydown', (e) => { if ((e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey) { setSound(!save.settings.sound); toast(save.settings.sound ? 'Sound on' : 'Sound off', 1000); } });
   $('h-sight').onclick = () => { Audio.init(); Audio.tap(); sightCard(); };
+  $('h-dust').onclick = () => { Audio.init(); Audio.tap(); dustCard(); };
+  function dustCard() {
+    openCard('<h2>Stardust</h2><p class="sub">You have ' + save.dust + '</p>' +
+      '<p>The green crystals in a level. Fly through them on a winning shot: each level pays for the most you ever caught there.</p>' +
+      '<p>Spend ' + Meta.LONGSIGHT_PRICE + ' on a <b>Long Sight</b>: one comet with a dotted line twice as long.</p>' +
+      '<div class="btns"><button class="btn cyan" id="b-ls">Long Sight</button><button class="btn" id="b-close">Close</button></div>');
+    on('b-ls', () => sightCard()); on('b-close', () => closeCard());
+  }
   $('ev-shower').onclick = () => {
     Audio.init();
     if (save.unlocked <= Meta.SHOWER_UNLOCK) return toastHome('Comet Shower opens after level ' + Meta.SHOWER_UNLOCK);
@@ -2622,7 +2828,7 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
     show('home', false); show('hud', true); closeCard();
     layout();
     R.setLevel(level);
-    cometsLeft = Meta.COMETS; cometsUsed = 0; ghosts = []; comet = null; aim = null; outcome = null; hintPath = null; missCount = 0;
+    cometsLeft = Meta.COMETS; cometsUsed = 0; ghosts = []; comet = null; aim = null; outcome = null; hintPath = null; missCount = 0; lastMiss = null;
     longSightOn = false; ready = true; endTimer = 0;
     $('g-num').textContent = id;
     $('g-name').textContent = level.name;
@@ -2643,10 +2849,18 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
     renderRunTag();
     fitBoard();
     showTip();
+    // the first Hard level hands over two Long Sights as it starts, when they can help,
+    // not after it is won
+    let gifted = false;
+    if (mode === 'play' && level.id === Meta.LONGSIGHT_GIFT_AT && !save.giftedLongSight) {
+      save.giftedLongSight = true; save.longSight += 2; persist(); gifted = true;
+      if (typeof renderSight === 'function') renderSight();
+    }
     // on a Hard level, point at the help the player already owns (suggest, never spend it for them)
     const suggest = level.hard && save.longSight > 0;
     $('g-sight').classList.toggle('suggest', !!suggest);
     if (level.id >= 40 && !save.tips.fine) { save.tips.fine = 1; persist(); toast('Tip: hold your finger still while aiming to fine-tune', 3600); }
+    else if (gifted) toast('First Hard level: 2 free Long Sights. Tap the eye to see the dotted line twice as far', 4200);
     else if (level.hard && !level.tip) toast((level.hard === 'super' ? 'Super Hard: the last hoop of the sky' : 'Hard level: use your misses as guides') + (suggest ? '. Long Sight can help: tap the eye' : ''), 2800);
   }
 
@@ -2666,6 +2880,7 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
       case 3: return at(L.portal, L.portal.r + 10);
       case 6: return at(pl.find((p) => p.m < 0), 32);
       case 8: return at((L.rocks || [])[0], 24);
+      case 9: return at(pl[0], (pl[0] || {}).r + 10);
       case 12: return at(L.hoops.find((h) => h.dir), L.hoops.find((h) => h.dir).w / 2 + 8);
       case 16: { const w = (L.worms || [])[0]; return w ? { x: w.ax, y: w.ay, r: w.r + 10 } : null; }
       case 22: { const b = (L.bumpers || [])[0]; return b ? { x: b.x, y: b.y, r: (b.len || 40) / 2 + 8 } : null; }
@@ -2808,7 +3023,10 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
   function enterFine(ra, rp) {
     if (!drag || !aim || drag.fine) return;
     drag.fine = { ra, rp, a: aim.angle, p: aim.power };
-    $('g-fine').classList.add('on');
+    // the chip sits under the tip when a tip is showing, so neither covers the other
+    const chip = $('g-fine'), tipEl = $('g-tip');
+    chip.style.top = tipEl.classList.contains('on') ? (tipEl.getBoundingClientRect().bottom + 8) + 'px' : '';
+    chip.classList.add('on');
     buzz(10); Audio.soft();
   }
   function leaveFine() { clearTimeout(fineTimer); $('g-fine').classList.remove('on'); }
@@ -2916,7 +3134,9 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
     Audio.duck(true);
     aimMemory = { angle: aim.angle, power: aim.power };
     comet = Sim.createShot(L, aim.angle, aim.power);
-    comet.power = aim.power;
+    comet.power = aim.power; comet.angle = aim.angle;
+    // the same shot as the last miss, again: say so once instead of repeating the advice
+    comet.repeat = !!(lastMiss && Math.abs(lastMiss.angle - aim.angle) < 0.6 && Math.abs(lastMiss.power - aim.power) < 0.04);
     comet.trail = []; flightPath = [comet.x, comet.y];
     Audio.launch(aim.power);
     buzz(12);
@@ -2990,7 +3210,7 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
       }
       if (endTimer <= 0) afterShot();
     }
-    const st = { comet, aim, ghosts, hint: hintPath, spot: mode === 'play' ? spot : null, ready: ready && !aim };
+    const st = { comet, aim, ghosts, hint: hintPath, hintPower: hintPath && level && level.witness ? level.witness.power : null, spot: mode === 'play' ? spot : null, ready: ready && !aim };
     // first launch ever: a ghost pull shows the gesture until the first drag
     if (mode === 'play' && level && level.id === 1 && save.plays === 0 && ready && !aim && !comet && !drag) {
       const ph = (R.time % 2.2) / 2.2;
@@ -3092,7 +3312,12 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
   }
 
   // early levels: after the second miss, the start of a winning path shows as gold dots
-  const HINT_UNTIL = 12;
+  const HINT_UNTIL = 14;
+  // a level that brings a new idea (it has a tip) is practice: up to nine comets, no fail
+  // card. Hard levels and every other level keep three comets.
+  const PRACTICE_MAX = 9;
+  function practiceLevel(l) { return !!(l && l.tip && !l.hard); }
+  let lastMiss = null;
   let hintPath = null, missCount = 0;
   function maybeHint() {
     missCount++;
@@ -3120,19 +3345,21 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
       return winCard(res);
     }
     const hinted = maybeHint();
+    lastMiss = { angle: c.angle, power: c.power };
     ghosts.push(flightPath.slice());
     if (ghosts.length > 3) ghosts.shift();
     const reason = missReason(c);
     comet = null;
     if (cometsLeft > 0) {
       ready = true; renderHoops(null);
-      if (hinted) { toast('Hint: follow the gold dots', 2600); Audio.soft(); }
+      if (hinted) { toast('Hint: follow the gold dots and pull to the gold mark', 3000); Audio.soft(); }
       // fine aim is taught when it is needed: the first near miss on a precise level
       else if (c.near && level.id >= 15 && !save.tips.fine) {
         save.tips.fine = 1; persist();
         toast('So close! Hold your finger still while aiming: the aim slows down for fine tuning', 3600);
       }
-      else toast((c.near && (c.litCount > 0 || c.nearPortal) ? 'So close! ' : '') + reason + (cometsLeft === 1 ? '  ·  last comet' : ''), 2200);
+      else if (c.repeat) toast('Same shot as last time. Change the aim or the pull', 2600);
+      else toast((c.near && (c.litCount > 0 || c.nearPortal) ? 'So close! ' : '') + reason + (cometsLeft === 1 ? '  ·  last comet' : ''), 2600);
       renderComets();
       // the last comet is announced three ways (text, a pulse on the counter, a
       // double tap on the hand), so a fail is never a surprise
@@ -3140,6 +3367,10 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
         const el = $('g-comets'); el.classList.remove('last'); void el.offsetWidth; el.classList.add('last');
         buzz([14, 70, 14]); Audio.lastOne();
       }
+    } else if (practiceLevel(level) && cometsUsed < PRACTICE_MAX) {
+      // a level that teaches a new idea is practice: the comets refill instead of a fail
+      cometsLeft = Meta.COMETS; ready = true; renderHoops(null); renderComets();
+      toast('Practice comets: three more tries' + (hintPath ? '. Follow the gold dots' : ''), 3000); Audio.soft();
     } else {
       const frontier = level.id >= save.unlocked;
       const res = Meta.finishLevel(save, level, false, cometsUsed, 0);
@@ -3150,12 +3381,13 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
     }
   }
 
-  // the winning shot is known: when a miss was far too hard or too soft a pull, say so
+  // advice from the player's own shot, not from the answer: the miss is replayed with
+  // small changes (a stronger or softer pull, a little left or right). Advice is given
+  // only when every change that does better points the same way; otherwise none.
   function powerAdvice(c) {
-    const w = level && level.witness; if (!w || c.power == null) return '';
-    if (c.power > w.power + 0.3) return '. Try a softer pull';
-    if (c.power < w.power - 0.3) return '. Try a stronger pull';
-    return '';
+    if (c.power == null || c.angle == null || !level) return '';
+    const tip = Diagnose.advise(level, c.angle, c.power);
+    return tip ? '. ' + tip : '';
   }
   function missReason(c) {
     const lit = c.litCount, of = level.hoops.length;
@@ -3250,7 +3482,10 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
     const rows = [];
     let d = 0.55;
     const row = (html) => { rows.push('<div class="row" style="animation-delay:' + d.toFixed(2) + 's">' + html + '</div>'); d += 0.12; };
-    if (res.dust) row('<i class="ic-dust"></i> Stardust <b class="cu" data-to="' + res.dust + '">+0</b>');
+    // the first stardust says what it is for, once
+    const dustWhy = res.dust && !save.tips.dust ? ' <small class="why">buys Long Sight</small>' : '';
+    if (dustWhy) { save.tips.dust = 1; persist(); }
+    if (res.dust) row('<i class="ic-dust"></i> Stardust' + dustWhy + ' <b class="cu" data-to="' + res.dust + '">+0</b>');
     else if (res.dustFound) row('<i class="ic-dust"></i> Stardust <b>already found</b>');
     if (res.gift) row('<i class="ic-eye"></i> First Hard level: Long Sight <b>+' + res.gift.longSight + '</b>');
     // a meter that did not move this win is noise: show it only when it filled or opened
@@ -3258,7 +3493,7 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
     if (res.catch) row('<span>Starcatch</span><span class="meter gold"><i style="width:' + (res.catch.rounds ? 100 : res.catch.sparks / Catch.SPARKS * 100) + '%"></i></span><b>' + (res.catch.rounds ? 'Ready!' : '+' + res.catch.added) + '</b>');
     if (res.run) row(res.run.done ? 'Meteor Run complete <b>+' + res.run.reward + ' dust</b>' : 'Meteor Run' + (res.run.polish ? ', new best star' : '') + ' <b>' + res.run.stage + ' / ' + Meta.RUN_LEN + '</b>');
     if (save.streak >= 3) row('Win streak <b>' + save.streak + '</b>');
-    const relief = cometsUsed === 3 || (save.fails > 0 && res.stars === 1);
+    const relief = cometsUsed >= 3 || (save.fails > 0 && res.stars === 1);
     const title = relief ? 'You did it!' : (res.stars === 3 ? 'Brilliant!' : 'Level clear');
     const myC = Meta.constellationOf(id), fresh = id - myC * 10 - 1;
     let litBefore = 0; for (let i = 1; i <= 10; i++) if (save.stars[myC * 10 + i] && (myC * 10 + i !== id || !res.firstWin)) litBefore++;
@@ -3267,7 +3502,7 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
     const nextLine = !nextL ? '' : (res.constellation ? '' : (left === 1 ? '1 more win to finish the ' + Meta.CONSTELLATIONS[nc].name : ''));
     openCard(
       '<h2>' + title + '</h2><p class="sub">Level ' + id + ' · ' + level.name + '</p>' +
-      '<div class="stars"><i></i><i></i><i></i></div>' +
+      '<div class="stars"><i></i><i></i><i></i></div>' + (res.stars < 3 ? '<p class="starwhy">Win with the first comet for 3 stars</p>' : '') +
       '<div class="wsky"><canvas id="w-sky"></canvas><div class="wsky-l"><b>The ' + Meta.CONSTELLATIONS[myC].name + '</b><span id="w-count">' + (litBefore) + ' / 10</span></div></div>' +
       '<div class="rows">' + rows.join('') + '</div>' +
       (nextLine ? '<p class="note">' + nextLine + '</p>' : '') +
