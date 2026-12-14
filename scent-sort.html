@@ -2460,9 +2460,7 @@ footer,
 #next {
   box-shadow: 0 5px 0 #8f3f1c, inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 24px 0 14px #f2e1c4;
 }
-@media (max-height: 640px) {
-  #next { box-shadow: 0 5px 0 #8f3f1c, inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 -22px 18px 10px #f2e1c4, 0 24px 0 14px #f2e1c4; }
-}
+.card.scrolls #next { box-shadow: 0 5px 0 #8f3f1c, inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 -22px 18px 10px #f2e1c4, 0 24px 0 14px #f2e1c4; }
 #bay-back {
   background-color: #f2e1c4;
   box-shadow: 0 -22px 18px 10px #f2e1c4, 0 24px 0 14px #f2e1c4;
@@ -2645,6 +2643,26 @@ button.shelf-slot:focus-visible { outline: 2px solid #c99a4a; outline-offset: 2p
   animation: flow-note 0.4s 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) both;
 }
 @keyframes flow-note { from { transform: translate(-50%, 8px); opacity: 0; } }
+
+/* ---------- The level's note, 14 Dec ----------
+   Each level's note is carried by one essence on its board: a dot in that color
+   beside the note's name, a gold ring on its chip in the essence row, its stream
+   drawn widest in the win flow, and one band of that color in the perfume. */
+.note-dot {
+  display: inline-block; width: 9px; height: 9px; margin: 0 5px 1px 1px; border-radius: 50%;
+  vertical-align: middle; background: radial-gradient(circle at 35% 30%, #fff 0 15%, var(--c) 55%);
+  box-shadow: 0 0 0 1.5px rgba(255, 246, 226, 0.85), 0 0 6px var(--c);
+}
+.essence.note { border-color: #f3d28c; box-shadow: 0 0 0 2px rgba(201, 154, 74, 0.55), inset 0 2px 5px rgba(0, 0, 0, 0.35); }
+.essence.note.done { box-shadow: 0 0 0 2px rgba(201, 154, 74, 0.8), 0 0 14px var(--c), inset 0 2px 5px rgba(0, 0, 0, 0.2); }
+.flow-streams path.note { stroke-width: 12; }
+.flow-note .note-dot { width: 12px; height: 12px; margin-right: 6px; }
+.nb-line em { margin-left: auto; font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: rgba(90, 58, 38, 0.72); white-space: nowrap; }
+/* The ten essence bands pour in, then marry into the perfume's own color. */
+.cer-marry { opacity: 0; animation: cer-fill 1.3s 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards, cer-marry 1.1s 1.9s ease-in-out forwards; }
+@keyframes cer-marry { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cer-marry { animation: none; opacity: 1; } }
+.win-txt span .note-dot { width: 8px; height: 8px; margin: 0 4px 1px 0; }
 
 </style>
   </head>
@@ -3228,6 +3246,8 @@ class Board {
       recipe: level.recipe ? { at: level.recipe.at, notes: level.recipe.notes.slice() } : null,
     };
     this.hidden = tubes.map((t) => (level.hidden && t.length ? Math.min(level.hidden, t.length - 1) : 0));
+    // The level's note: the essence that carries it, and its name (null in the daily).
+    this.note = level.note || null;
     this.history = [];
     this.selected = -1;
     this.anim = null;
@@ -3365,7 +3385,12 @@ class Board {
 
   canLift(i) {
     const t = this.tubes[i];
-    return t.length > 0 && !this.isRecipe(i) && !isSolvedTube(t, this.capacity) && !isSealed(this.tubes, i, this.rules);
+    if (t.length === 0 || this.isRecipe(i) || isSealed(this.tubes, i, this.rules)) return false;
+    if (!isSolvedTube(t, this.capacity)) return true;
+    // A finished flacon can still give the recipe flacon the note it waits for
+    // (the rules allow it; tapping it only shook, 14 Dec review on Level 40).
+    const r = this.rules.recipe;
+    return !!r && t[t.length - 1] === r.notes[this.tubes[r.at].length];
   }
 
   tap(i) {
@@ -3437,14 +3462,22 @@ class Board {
   undo() {
     if (this.anim || this.history.length === 0) return false;
     const snap = this.history.pop();
+    // Undoing a spare flacon takes it off the shelf again: every per-flacon array
+    // shrinks with it (a ghost slot used to stay tappable and threw on tap, 14 Dec).
+    const removed = this.tubes.length - snap.tubes.length;
+    if (removed > 0) {
+      for (const k of ['lift', 'shake', 'bubbles', 'reveal', 'corkT', 'sealBreak', 'flash', 'wasSealed']) this[k].length = snap.tubes.length;
+      if (this.rules.seals) this.rules.seals.length = snap.tubes.length;
+    }
     this.tubes = snap.tubes;
     this.hidden = snap.hidden;
     this.corkT = this.tubes.map((t, i) => (this.done(i) ? 1 : 0));
     this.wasSealed = this.tubes.map((_, i) => isSealed(this.tubes, i, this.rules));
     this.selected = -1;
     this.streak = 0;
+    if (removed > 0) this.layout();
     sfx.sfxUndo();
-    return true;
+    return removed > 0 ? 'bottle' : true;
   }
 
   // Put back a board saved mid-level (the player closed the app): its flacons,
@@ -3589,6 +3622,12 @@ class Board {
       }
       this.corkT[a.to] = 0;
       this.burst(a.to, a.color);
+      // Finishing the essence that carries the level's note writes the note in.
+      if (this.note && a.color === this.note.color) {
+        const s = this.slots[a.to];
+        const lift = this.streak >= 2 ? this.bw * 0.55 : 0;
+        this.callouts.push({ text: `+ ${this.note.name}`, x: s.x, y: s.y - this.bh - this.bw * 0.5 - lift, t: 0, color: this.theme.goldLight });
+      }
     }
     // Seals that open because a color was just finished.
     this.tubes.forEach((_, i) => {
@@ -5317,8 +5356,8 @@ function nightOutCard(n) {
 
 function introFor(k) {
   const it = {
-    touch: ['Celeste\'s Touch', 'Win on the first try for a golden drop: a free hint next level. Three add a spare flacon. A restart costs one.', ['elodie', 'joy', 'Her hands knew every bottle. Mine are learning.']],
-    drop: ['Petal Drop', 'Every win now gives petals, more for three stars and Hard levels. Drop them through the lattice to fill the bloom track.', ['fia', 'joy', 'From my garden. Catch the big jars!']],
+    touch: ['Celeste\'s Touch', 'Win on the first try for a golden drop: a free hint next level. Three drops add a spare flacon. A restart costs one drop.', ['elodie', 'joy', 'Her hands knew every bottle. Mine are learning.']],
+    drop: ['Petal Drop', 'Every win now gives petals, more for three stars and Hard levels. Drop them into the garden to fill the bloom track.', ['fia', 'joy', 'From my garden. Catch the big jars!']],
     race: ['Market Day', 'Race four perfumers to 5 wins. Sell out first for a spare flacon and petals.', ['vito', 'smile', 'Market day! Everyone is watching the square.']],
     night: ['The Night Crossing', 'Win 7 levels with three lanterns; each restart blows one out. The boats that arrive share 150 petals.', ['ambrose', 'smile', 'I will keep the lamp lit. Do not let yours go out.']],
   }[k];
@@ -6031,7 +6070,7 @@ const { isSolvedTube, pourAmount, pour, cloneTubes, legalMoves } = __r('engine')
 const { solve } = __r('solver');
 const { stepsToSafe } = __r('rewind');
 const sfx = __r('audio');
-const { sceneBefore, sceneAfter, playScene, showShelf, bottleCeremony, showEpilogue, PERFUMES, CHATTER, NOTES, collectionFlacon } = __r('story');
+const { sceneBefore, sceneAfter, playScene, showShelf, bottleCeremony, showEpilogue, PERFUMES, CHATTER, NOTES, collectionFlacon, noteEssence, noteLayers } = __r('story');
 const { portrait } = __r('portraits');
 const { showTitle } = __r('title');
 const EV = __r('events');
@@ -6132,7 +6171,8 @@ let daily = null;
 let retry = { level: -1, n: 0 };
 let pours = 0;
 let levelDone = false;
-let usedBottle = false;
+// spare flacons used on this attempt (a count: restart and undo give each back)
+let usedBottle = 0;
 
 const board = new Board($('board'), {
   theme: THEME,
@@ -6154,6 +6194,13 @@ const board = new Board($('board'), {
     const src = board.tubes[from];
     if (src && board.tubes[to] && board.tubes[to].length === 0 && src.length && src.every((c) => c === src[0])) {
       showTip('That flacon is one scent all the way down: moving it changes nothing.', 2800);
+      return;
+    }
+    // The crystal recipe flacon has its own rule: name the note it waits for.
+    const r = board.rules && board.rules.recipe;
+    if (r && to === r.at && src && src.length) {
+      const next = r.notes[board.tubes[to].length];
+      if (next != null) showTip(`The recipe takes its notes in order: ${THEME.names[next]} goes in next.`, 3000);
       return;
     }
     save.seen.invalid = (save.seen.invalid || 0) + 1;
@@ -6215,7 +6262,7 @@ function setHud() {
   const ch = CHAPTERS[chapterOf(current)];
   $('recipe-chapter').textContent = `Chapter ${chapterOf(current) + 1}`;
   $('recipe-title').textContent = ch.title;
-  $('level-label').textContent = `Level ${current + 1} · ${NOTES[chapterOf(current)][current % 10]}`;
+  $('level-label').innerHTML = `Level ${current + 1} · <i class="note-dot" style="--c:${THEME.colors[noteEssence(current)]}"></i>${NOTES[chapterOf(current)][current % 10]}`;
   // The tag is set with the rest of the header, so it is right behind any
   // intro card too (it used to show the previous level's tag until play began).
   const lv = LEVELS[current];
@@ -6242,6 +6289,21 @@ const STAR_ART = (() => {
   return `<path class="s-base" d="${outline}"/><g class="s-facets">${facets}</g><path class="s-edge" d="${outline}"/>`;
 })();
 
+// The cleared level whose follow-up never ran: the one before i, or the last
+// level itself (the epilogue). Null when nothing is owed.
+function owedAfter(i) {
+  const last = LEVELS.length - 1;
+  const cands = [i - 1];
+  if (i === last) cands.push(last);
+  for (const w of cands) {
+    if (w < 0 || save.stars[w] == null) continue;
+    const after = sceneAfter(w);
+    const sceneOwed = after && !save.scenes[after];
+    if (LEVELS[w].finale ? sceneOwed || save.perfumes < chapterOf(w) + 1 : sceneOwed) return w;
+  }
+  return null;
+}
+
 function startLevel(i, { skipIntro = false } = {}) {
   daily = null;
   // Leaving an attempt for another level counts as starting over; coming back to
@@ -6255,6 +6317,19 @@ function startLevel(i, { skipIntro = false } = {}) {
   current = Math.max(0, Math.min(i, LEVELS.length - 1));
   const lv = LEVELS[current];
   setHud();
+  // A reload between a win and what follows it (the scene after it, or the end
+  // of a chapter) used to lose that beat for good, clues included (QA, 14 Dec).
+  const owed = owedAfter(current);
+  if (owed != null) {
+    board.load({ tubes: [] });
+    if (LEVELS[owed].finale) return chapterEnd(owed);
+    const after = sceneAfter(owed);
+    return playScene($('overlay'), after).then(() => {
+      save.scenes[after] = true;
+      persist();
+      startLevel(current, { skipIntro });
+    });
+  }
   // Story first (before the chapter's first level), then any new-rule card.
   const scene = sceneBefore(current);
   if (scene && !save.scenes[scene]) {
@@ -6274,7 +6349,7 @@ function startLevel(i, { skipIntro = false } = {}) {
   }
   undoLeft = UNDO_PER_LEVEL;
   pours = 0;
-  usedBottle = false;
+  usedBottle = 0;
   levelDone = false;
   EV.beforeLevel(save, current, lv);
   persist();
@@ -6283,7 +6358,7 @@ function startLevel(i, { skipIntro = false } = {}) {
   board.hint = null;
   deadShown = false;
   $('btn-undo').classList.remove('pulse');
-  board.load({ ...lv, shelves: SHELVES[current], recipeName: CHAPTERS[chapterOf(current)].title });
+  board.load({ ...lv, shelves: SHELVES[current], recipeName: CHAPTERS[chapterOf(current)].title, note: { color: noteEssence(current), name: NOTES[chapterOf(current)][current % 10] } });
   // Three golden drops: the level starts with a spare flacon already on the shelf.
   const gift = !bonus.flacon && retry.level === current && retry.n >= 2;
   if (bonus.flacon || gift) {
@@ -6295,7 +6370,7 @@ function startLevel(i, { skipIntro = false } = {}) {
     pours = resume.pours;
     undoLeft = resume.undoLeft;
     hintsLeft = resume.hintsLeft;
-    usedBottle = resume.usedBottle;
+    usedBottle = Number(resume.usedBottle) || 0;
     order = null;
   }
   // Customer order: the scent asked for is the first one the solver finishes,
@@ -6328,10 +6403,12 @@ function startLevel(i, { skipIntro = false } = {}) {
   renderEssences();
   fitBoard(lv);
   if (order) showTip(`${order.name}: ${order.ask}`, 5200);
-  showPill();
   if (resume) showTip('Your blend is just as you left it.', 3200);
   else if (gift) showTip("Third try: Celeste left a spare flacon on the shelf for this blend.", 5200);
   else showTip(lv.tip, 6000);
+  // After the tips: a tip resets the top band, which brought the essence row back
+  // under the pill (two reviewers saw the pill over the dots from Level 10).
+  showPill();
   updateGuide();
   $('overlay').hidden = true;
   $('btn-bottle').classList.remove('pulse');
@@ -6408,7 +6485,7 @@ function eventCard(c, label = 'Lovely') {
 async function failAndRestart() {
   if (daily) return playDaily();
   // A spare flacon used in this attempt comes back: restart should not cost it.
-  if (usedBottle) save.bottle += 1;
+  save.bottle += usedBottle;
   save.attempt = null;
   save.resume = null;
   if (pours > 0) {
@@ -6438,7 +6515,7 @@ function renderEssences() {
   // A one-colour level has nothing to track; a lone dot there reads as a stray mark.
   $('essences').hidden = colors.length < 2;
   $('essences').innerHTML = colors
-    .map((c) => `<div class="essence ${done.has(c) ? 'done' : ''}" style="--c:${THEME.colors[c]}" title="${THEME.names[c]}"></div>`)
+    .map((c) => `<div class="essence ${done.has(c) ? 'done' : ''} ${!daily && c === noteEssence(current) ? 'note' : ''}" style="--c:${THEME.colors[c]}" title="${THEME.names[c]}"></div>`)
     .join('');
 }
 
@@ -6631,6 +6708,11 @@ function overlay(html) {
   el.innerHTML = `<div class="card">${html}</div>`;
   el.hidden = false;
   sfx.sfxCardIn();
+  // Only a card that really scrolls gets the cover above its pinned button; on a
+  // card that fits, the cover faded the speaker's last line (360x640, 14 Dec).
+  const card = el.firstElementChild;
+  const mark = () => card.classList.toggle('scrolls', card.scrollHeight > card.clientHeight + 1);
+  [0, 400, 1200].forEach((ms) => setTimeout(mark, ms));
   return el;
 }
 
@@ -6717,14 +6799,18 @@ function essenceFlow() {
       const sx = cr.left - app.left + s.x;
       const sy = cr.top - app.top + s.y - board.bh;
       const cy = Math.min(sy, fy) - 50;
-      return `<path d="M${sx.toFixed(1)} ${sy.toFixed(1)} Q${((sx + fx) / 2).toFixed(1)} ${cy.toFixed(1)} ${fx.toFixed(1)} ${(fy - 36).toFixed(1)}" pathLength="1" stroke="${THEME.colors[t[0]]}" style="--k:${k}"/>`;
+      const note = t[0] === noteEssence(current);
+      return { note, d: `<path class="${note ? 'note' : ''}" d="M${sx.toFixed(1)} ${sy.toFixed(1)} Q${((sx + fx) / 2).toFixed(1)} ${cy.toFixed(1)} ${fx.toFixed(1)} ${(fy - 36).toFixed(1)}" pathLength="1" stroke="${THEME.colors[t[0]]}" style="--k:${k}"/>` };
     })
+    // the note's own stream is drawn last, on top
+    .sort((a, b) => a.note - b.note)
+    .map((s) => s.d)
     .join('');
   const layer = document.createElement('div');
   layer.className = 'flow';
   layer.innerHTML = `<svg class="flow-streams" width="${app.width}" height="${app.height}">${streams}</svg>
-    <div class="flow-fl" style="left:${fx}px;top:${fy}px">${collectionFlacon(PERFUMES[ch], 'now', { fill: (inCh + 1) / 10, size: 80 })}</div>
-    <div class="flow-note" style="left:${fx}px;top:${fy + 64}px">+ ${NOTES[ch][inCh]}</div>`;
+    <div class="flow-fl" style="left:${fx}px;top:${fy}px">${collectionFlacon(PERFUMES[ch], 'now', { fill: (inCh + 1) / 10, size: 80, layers: noteLayers(ch, inCh + 1) })}</div>
+    <div class="flow-note" style="left:${fx}px;top:${fy + 64}px;--c:${THEME.colors[noteEssence(current)]}"><i class="note-dot"></i>+ ${NOTES[ch][inCh]}</div>`;
   $('app').appendChild(layer);
   setTimeout(() => sfx.sfxNote(inCh), 560);
   return new Promise((resolve) => {
@@ -6809,10 +6895,10 @@ function win() {
     <div class="stars">${starRow}</div>
     ${parLine}
     <div class="win-recipe">
-      ${recipeFlacon(CHAPTERS[ch].color, inChapter / 10, (inChapter + 1) / 10)}
+      ${recipeFlacon(noteLayers(ch, inChapter + 1), CHAPTERS[ch].color)}
       <div class="win-txt">
         <b>${CHAPTERS[ch].title}</b>
-        <span>${NOTES[ch][inChapter]} added, ${inChapter + 1} of 10 notes</span>
+        <span><i class="note-dot" style="--c:${THEME.colors[noteEssence(current)]}"></i>${NOTES[ch][inChapter]} added, ${inChapter + 1} of 10 notes</span>
         <div class="pips">${pips}</div>
       </div>
     </div>
@@ -6834,74 +6920,102 @@ function win() {
         persist();
       }
     };
-    if (lv.finale) {
-      // Reward first: bottle the perfume, then the person it was for reacts.
-      const k = chapterOf(won);
-      save.perfumes = Math.max(save.perfumes, k + 1);
-      persist();
-      repaint();
-      buzz([20, 60, 20, 60, 40]);
-      await bottleCeremony($('overlay'), k);
-      await playAfter();
-      const slot = DECOR[k];
-      const pick = slot && !save.decor[slot.key];
-      let gone = false;
-      const go = async () => {
-        if (gone) return;
-        gone = true;
-        if (evr.card) await eventCard(evr.card);
-        last ? epilogue() : startLevel(won + 1);
-      };
-      showShelf($('overlay'), {
-        cleared: LEVELS.map((_, i) => save.stars[i] != null),
-        done: save.perfumes,
-        fresh: k,
-        continueLabel: last ? 'Read the epilogue' : 'Next perfume',
-        onContinue: go,
-      });
-      // The shop style is picked on the shelf card itself: tapping a look applies
-      // it and goes on, so the chapter end is one card shorter (testers counted
-      // about ten taps between the last pour of a chapter and the next one).
-      if (pick) {
-        const card = $('overlay').querySelector('.shelf-card');
-        const helper = slot.who === 'Elodie' ? 'elodie' : slot.who.toLowerCase();
-        const box = document.createElement('div');
-        box.className = 'shelf-style';
-        box.innerHTML = `${say(helper, 'joy', `A thank you from ${slot.who}: pick a look for the shop.`)}
-          <div class="style-pick">${slot.options.map((o) => `<button class="style-opt" data-id="${o.id}" type="button"><canvas></canvas><span>${o.name}</span></button>`).join('')}</div>`;
-        card.insertBefore(box, card.querySelector('.clues'));
-        box.querySelectorAll('.style-opt').forEach((btn) => {
-          stylePreview(btn.querySelector('canvas'), { ...save.decor, [slot.key]: btn.dataset.id }, slot.key);
-          btn.onclick = () => {
-            sfx.sfxCork(3);
-            buzz(20);
-            save.decor[slot.key] = btn.dataset.id;
-            persist();
-            repaint();
-            box.querySelectorAll('.style-opt').forEach((x) => x.classList.toggle('on', x === btn));
-            setTimeout(go, 650);
-          };
-        });
-      }
-      return;
-    }
+    if (lv.finale) return chapterEnd(won, evr.card);
     await playAfter();
     startLevel(won + 1);
   };
 }
 
+// The end of a chapter: bottle the perfume, play the scene after it, then the
+// shelf with the style pick. Also run on launch when a reload cut it short
+// (the win was saved, but the ceremony, the end scene or the pick never ran).
+async function chapterEnd(won, evCard = null) {
+  const last = won === LEVELS.length - 1;
+  const after = sceneAfter(won);
+  const playAfter = async () => {
+    if (after && !save.scenes[after]) {
+      await playScene($('overlay'), after);
+      save.scenes[after] = true;
+      persist();
+    }
+  };
+  const evr = { card: evCard };
+  // Reward first: bottle the perfume, then the person it was for reacts.
+  const k = chapterOf(won);
+  save.perfumes = Math.max(save.perfumes, k + 1);
+  persist();
+  repaint();
+  buzz([20, 60, 20, 60, 40]);
+  await bottleCeremony($('overlay'), k);
+  await playAfter();
+  const slot = DECOR[k];
+  const pick = slot && !save.decor[slot.key];
+  let gone = false;
+  const go = async () => {
+    if (gone) return;
+    gone = true;
+    // The last perfume goes straight to the ending: event news there broke the beat.
+    if (evr.card && !last) await eventCard(evr.card);
+    last ? epilogue() : startLevel(won + 1);
+  };
+  showShelf($('overlay'), {
+    cleared: LEVELS.map((_, i) => save.stars[i] != null),
+    done: save.perfumes,
+    fresh: k,
+    continueLabel: last ? 'Read the epilogue' : 'Next perfume',
+    onContinue: go,
+  });
+  // The shop style is picked on the shelf card itself: tapping a look applies
+  // it and goes on, so the chapter end is one card shorter (testers counted
+  // about ten taps between the last pour of a chapter and the next one).
+  if (pick) {
+    const card = $('overlay').querySelector('.shelf-card');
+    const helper = slot.who === 'Elodie' ? 'elodie' : slot.who.toLowerCase();
+    const box = document.createElement('div');
+    box.className = 'shelf-style';
+    box.innerHTML = `${say(helper, 'joy', `A thank you from ${slot.who}: pick a look for the shop.`)}
+      <div class="style-pick">${slot.options.map((o) => `<button class="style-opt" data-id="${o.id}" type="button"><canvas></canvas><span>${o.name}</span></button>`).join('')}</div>`;
+    card.insertBefore(box, card.querySelector('.clues'));
+    box.querySelectorAll('.style-opt').forEach((btn) => {
+      stylePreview(btn.querySelector('canvas'), { ...save.decor, [slot.key]: btn.dataset.id }, slot.key);
+      btn.onclick = () => {
+        sfx.sfxCork(3);
+        buzz(20);
+        save.decor[slot.key] = btn.dataset.id;
+        persist();
+        repaint();
+        box.querySelectorAll('.style-opt').forEach((x) => x.classList.toggle('on', x === btn));
+        setTimeout(go, 650);
+      };
+    });
+  }
+}
+
 // The chapter's perfume on the win card: it fills by one tenth with every win.
-function recipeFlacon(color, from, to) {
-  const top = (f) => 92 - f * 62;
+// The bands are the essences of the notes collected so far; the newest pours in.
+function recipeFlacon(layers, color) {
+  const n = layers.length;
+  const band = 6.2;
+  const body = 'M24 22h16v6l9 4c4 2 6 5 6 10v42a8 8 0 0 1-8 8H17a8 8 0 0 1-8-8V42c0-5 2-8 6-10l9-4z';
+  const rects = layers
+    .map((c, k) => {
+      const y = 92 - (k + 1) * band;
+      const fresh = k === n - 1;
+      return `<rect ${fresh ? `class="win-liquid" style="--to:${-band - 3}px"` : ''} x="0" width="64" height="${fresh ? band + 3 + 8 : band + 0.6}" y="${fresh ? y + band + 3 : y}" fill="${c}"/>`;
+    })
+    // the newest band is drawn first, so the bands below hide its tail as it rises
+    .reverse()
+    .join('');
+  const top = 92 - n * band;
   return `<svg class="win-fl" viewBox="0 0 64 100" aria-hidden="true">
-    <clipPath id="rfc"><path d="M24 22h16v6l9 4c4 2 6 5 6 10v42a8 8 0 0 1-8 8H17a8 8 0 0 1-8-8V42c0-5 2-8 6-10l9-4z"/></clipPath>
-    <path d="M24 22h16v6l9 4c4 2 6 5 6 10v42a8 8 0 0 1-8 8H17a8 8 0 0 1-8-8V42c0-5 2-8 6-10l9-4z" fill="rgba(255,255,255,.6)"/>
-    <g clip-path="url(#rfc)"><rect class="win-liquid" x="0" width="64" height="100" y="${top(from)}" style="--to:${top(to) - top(from)}px" fill="${color}"/>
-    <rect x="0" width="64" height="3" y="${top(from)}" fill="#fff" opacity=".45" class="win-liquid" style="--to:${top(to) - top(from)}px"/></g>
-    <path d="M24 22h16v6l9 4c4 2 6 5 6 10v42a8 8 0 0 1-8 8H17a8 8 0 0 1-8-8V42c0-5 2-8 6-10l9-4z" fill="none" stroke="#8c6427" stroke-width="2"/>
+    <clipPath id="rfc"><path d="${body}"/></clipPath>
+    <path d="${body}" fill="rgba(255,255,255,.6)"/>
+    <g clip-path="url(#rfc)">${rects}<rect x="0" y="${top}" width="64" height="${92 - top}" fill="#fff" opacity=".12"/>
+    <rect x="0" width="64" height="2.5" y="${top}" fill="#fff" opacity=".45"/></g>
+    <path d="${body}" fill="none" stroke="#8c6427" stroke-width="2"/>
     <path d="M15 44v36" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>
     <rect x="22" y="14" width="20" height="8" rx="2" fill="#d9b26a"/>
-    <path d="M26 2h12l3 6-9 6-9-6z" fill="${to >= 1 ? color : '#e9dccb'}" stroke="#fff" stroke-width="1.2"/>
+    <path d="M26 2h12l3 6-9 6-9-6z" fill="${n >= 10 ? color : '#e9dccb'}" stroke="#fff" stroke-width="1.2"/>
   </svg>`;
 }
 // The speaker's name sits on the bubble, so every townsperson is introduced the
@@ -6934,13 +7048,13 @@ function stuck() {
     ${EV.stakes(save).length ? `<p class="ev-stake">Starting over will ${EV.stakes(save).join(' and ')}.</p>` : ''}`);
   if (rewind)
     el.querySelector('#o-rewind').onclick = () => {
-      for (let i = 0; i < rewind; i++) if (board.undo()) undoLeft--;
+      for (let i = 0; i < rewind; i++) undoStep();
       el.hidden = true;
       afterMove();
     };
   if (canUndo && rewind !== 1)
     el.querySelector('#o-undo').onclick = () => {
-      if (board.undo()) undoLeft--;
+      undoStep();
       el.hidden = true;
       afterMove();
     };
@@ -6948,7 +7062,7 @@ function stuck() {
     el.querySelector('#o-bottle').onclick = () => {
       if (board.addBottle()) {
         save.bottle--;
-        usedBottle = true;
+        usedBottle++;
       }
       persist();
       el.hidden = true;
@@ -6982,15 +7096,34 @@ function introCard(kind, done) {
 const toolsLocked = () => levelDone || board.locked || !board.tubes.length;
 $('btn-undo').onclick = () => {
   if (toolsLocked()) return;
-  if (undoLeft > 0 && board.undo()) undoLeft--;
+  if (undoLeft > 0) undoStep();
   afterMove();
 };
+// One undo. Taking back a spare flacon returns it to the player for free.
+function undoStep() {
+  const r = board.undo();
+  if (r === 'bottle') {
+    save.bottle++;
+    usedBottle = Math.max(0, usedBottle - 1);
+    persist();
+  } else if (r) undoLeft--;
+  return r;
+}
+let lastSpareAt = 0;
 $('btn-bottle').onclick = () => {
   if (toolsLocked()) return;
+  // A quick double tap spent two spares: one per 600 ms.
+  if (performance.now() - lastSpareAt < 600) return;
   if (save.bottle > 0 && board.addBottle()) {
+    lastSpareAt = performance.now();
     save.bottle--;
-    usedBottle = true;
+    usedBottle++;
     sfx.sfxSelect();
+    // The first spare says what it costs: a tester lost a star without knowing why.
+    if (!save.seen.spareStar) {
+      save.seen.spareStar = true;
+      showTip('A spare flacon makes the blend easier: this level can now earn up to two stars.', 4500);
+    }
     persist();
   }
   afterMove();
@@ -7015,7 +7148,7 @@ $('btn-hint').onclick = () => {
     const [from, to] = res.moves[0];
     board.selected = -1;
     board.hint = { from, to, until: board.time + 4 };
-    showTip(`Celeste's note: pour the ${THEME.names[board.tubes[from][board.tubes[from].length - 1]]} here.`, 3500);
+    showTip(`Celeste's note: pour the ${THEME.names[board.tubes[from][board.tubes[from].length - 1]]} into the flacon she marks.`, 3500);
     sfx.sfxSelect();
   } else if (res.solvable) {
     showTip('Every flacon is nearly done. Finish the blend!', 3000);
@@ -7268,7 +7401,7 @@ function playDaily() {
     undoLeft = UNDO_PER_LEVEL;
     hintsLeft = HINTS_PER_LEVEL;
     pours = 0;
-    usedBottle = false;
+    usedBottle = 0;
     levelDone = false;
     deadShown = false;
     order = null;
@@ -8847,6 +8980,7 @@ __m['story'] = function (exports) {
 // Ambrose: amber light), so players remember who goes with which bottle.
 const { portrait, castName } = __r('portraits');
 const sfx = __r('audio');
+const { THEME } = __r('theme');
 
 const PERFUMES = [
   { title: 'Harbor Dawn', for: 'Marin', who: 'the fisherman', color: '#4cc6df', notes: 'Sea salt, lemon, morning wind' },
@@ -8928,6 +9062,26 @@ const NOTES = [
   ['Amber resin', 'Cedar', 'Lamp oil', 'Brass polish', 'Wool coat', 'Tobacco leaf', 'Sea fog', 'Labdanum', 'Smoked tea', 'Vanilla bean'],
   ['Rose', 'Neroli', 'Sea spray', 'Vanilla', 'Old letter', 'Peony', 'Pink pepper', 'Orris', 'Sandalwood', 'Courage'],
 ];
+
+// Each level's note is carried by one essence on that level's board (the essence
+// index into THEME.colors): Sea salt by Sea Salt, Lemon peel by Amber, Sealing wax
+// by Rose. Sorting that essence is what adds the note, and the chapter's perfume
+// fills with these colors layer by layer, so a finished perfume shows the ten
+// essences the player sorted for it. test/notes.test.js checks every one is on its board.
+const NOTE_ESSENCE = [
+  [9, 1, 5, 1, 2, 6, 1, 6, 5, 9],
+  [2, 8, 10, 1, 4, 10, 8, 10, 3, 1],
+  [3, 5, 9, 1, 6, 5, 9, 1, 0, 7],
+  [1, 8, 4, 1, 3, 8, 5, 1, 2, 10],
+  [0, 4, 9, 10, 1, 7, 0, 5, 8, 0],
+];
+const noteEssence = (level) => NOTE_ESSENCE[Math.floor(level / 10)][level % 10];
+// The layer colors of perfume k, bottom first, for the notes collected so far
+// (an array of ten booleans, or a count of the first notes).
+function noteLayers(k, notes) {
+  const has = typeof notes === 'number' ? (i) => i < notes : (i) => !!notes[i];
+  return NOTE_ESSENCE[k].filter((_, i) => has(i)).map((c) => THEME.colors[c]);
+}
 
 // The mystery notebook: one clue per finished perfume.
 const CLUES = [
@@ -9132,7 +9286,25 @@ function playScene(root, id) {
 //   future  a dim silhouette: the player sees there is more to find
 // 'tone' picks the silhouette for a light card or a dark scene.
 let flaconId = 0;
-function collectionFlacon(p, state, { fill = 0, size = 64, tone = 'light' } = {}) {
+// A layered fill: one soft band per note, bottom first, blended at the seams.
+// A finished perfume is blended: one stop per note, so the bands melt into one
+// another the way a perfume's notes marry once it is bottled.
+function layerStops(layers, blended = false) {
+  const n = layers.length;
+  return layers
+    .slice()
+    .reverse()
+    .map((c, j) =>
+      blended
+        ? `<stop offset="${((j + 0.5) / n).toFixed(3)}" stop-color="${c}"/>`
+        : `<stop offset="${((j + 0.35) / n).toFixed(3)}" stop-color="${c}"/><stop offset="${((j + 0.65) / n).toFixed(3)}" stop-color="${c}"/>`)
+    .join('');
+}
+
+function collectionFlacon(p, state, { fill = 0, size = 64, tone = 'light', layers = null } = {}) {
+  // A finished perfume is one color: its notes have married (the bottling ceremony
+  // shows the bands blending). Bands show only while the perfume is being made.
+  if (state === 'done') layers = null;
   const id = `cf${++flaconId}`;
   const body = 'M25 20h14v6l9 4c4 2 6 5 6 10v40a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8V40c0-5 2-8 6-10l9-4z';
   const h = Math.round(size * 1.4375);
@@ -9149,13 +9321,16 @@ function collectionFlacon(p, state, { fill = 0, size = 64, tone = 'light' } = {}
   return `<svg class="cf ${state}" style="--c:${p.color}" width="${size}" height="${h}" viewBox="0 0 64 92" aria-hidden="true">
     <defs>
       <clipPath id="${id}b"><path d="${body}"/></clipPath>
-      <linearGradient id="${id}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.color}" stop-opacity=".75"/><stop offset="1" stop-color="${p.color}"/></linearGradient>
+      ${layers && layers.length
+        ? `<linearGradient id="${id}l" gradientUnits="userSpaceOnUse" x1="0" y1="${top}" x2="0" y2="88">${layerStops(layers)}</linearGradient>`
+        : `<linearGradient id="${id}l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.color}" stop-opacity=".75"/><stop offset="1" stop-color="${p.color}"/></linearGradient>`}
     </defs>
     ${state === 'done' ? `<path d="M24 1 L40 1 L45 9 L32 15 L19 9 Z" fill="${p.color}" stroke="#fff" stroke-width="1.5" opacity=".95"/><path d="M24 1 L32 15 L40 1" stroke="#fff" stroke-width=".8" fill="none" opacity=".6"/>` : ''}
     <rect x="22" y="13" width="20" height="7" rx="2" fill="#d9b26a" stroke="#8c6427" stroke-width=".8"/>
     <path d="${body}" fill="rgba(255,255,255,0.22)"/>
     <g clip-path="url(#${id}b)">
       <rect class="cf-liquid" x="0" y="${top}" width="64" height="${92 - top}" fill="url(#${id}l)"/>
+      ${layers && layers.length ? `<rect x="0" y="${top}" width="64" height="${92 - top}" fill="${p.color}" opacity=".22"/><rect x="0" y="${top}" width="64" height="${92 - top}" fill="#fff" opacity=".1"/>` : ''}
       ${f > 0 && f < 1 ? `<path d="M8 ${top} Q20 ${top - 2.5} 32 ${top} T56 ${top}" stroke="#fff" stroke-width="1.4" fill="none" opacity=".55"/>` : ''}
     </g>
     <path d="${body}" fill="none" stroke="${state === 'done' ? '#8c6427' : 'rgba(140,100,39,0.85)'}" stroke-width="2"/>
@@ -9182,7 +9357,7 @@ function showShelf(root, { done, fresh = -1, cleared = [], continueLabel, onCont
     const { state, fill } = perfumeState(k, done, got);
     const open = state !== 'future' || got > 0;
     return `<${open ? 'button type="button"' : 'div'} class="shelf-slot ${state} ${k === fresh ? 'fresh' : ''}" data-k="${k}" ${open ? `aria-label="${p.title}: open the notebook page"` : ''}>
-      ${collectionFlacon(p, state, { fill }).replace('<svg ', '<svg preserveAspectRatio="xMidYMax meet" ')}
+      ${collectionFlacon(p, state, { fill, layers: noteLayers(k, state === 'done' ? 10 : notesOf(k)) }).replace('<svg ', '<svg preserveAspectRatio="xMidYMax meet" ')}
       <div class="shelf-label">${state === 'done' ? `<b>${p.title}</b><span>for ${p.for}</span>` : state === 'now' ? `<b>${p.title}</b><span>${got} of 10 notes</span>` : ''}</div>
     </${open ? 'button' : 'div'}>`;
   }).join('');
@@ -9219,7 +9394,7 @@ function notebookPage(root, k, { done, notes }) {
   const finished = k < done;
   const lines = NOTES[k]
     .map((n, i) => (notes[i]
-      ? `<li class="nb-line on" style="--i:${i}"><i style="--c:${p.color}"></i><span>${n}</span></li>`
+      ? `<li class="nb-line on" style="--i:${i}"><i style="--c:${THEME.colors[NOTE_ESSENCE[k][i]]}"></i><span>${n}</span><em>${THEME.names[NOTE_ESSENCE[k][i]]}</em></li>`
       : `<li class="nb-line"><i></i><span class="nb-blank">Level ${k * 10 + i + 1}</span></li>`))
     .join('');
   const got = notes.filter(Boolean).length;
@@ -9231,7 +9406,7 @@ function notebookPage(root, k, { done, notes }) {
       <div class="nb-for">for ${p.for}, ${p.who}</div>
       <div class="nb-page">
         <ol class="nb-notes">${lines}</ol>
-        <div class="nb-flacon">${collectionFlacon(p, finished ? 'done' : got ? 'now' : 'future', { fill: got / 10, size: 70 })}</div>
+        <div class="nb-flacon">${collectionFlacon(p, finished ? 'done' : got ? 'now' : 'future', { fill: got / 10, size: 70, layers: noteLayers(k, finished ? 10 : notes) })}</div>
       </div>
       <p class="nb-foot">${finished ? `${p.notes}. <b>Clue:</b> ${CLUES[k]}` : got ? `${10 - got} notes still to find. Each level you finish writes one in.` : 'Not started yet. Each level of this chapter writes one note in.'}</p>
       <button class="btn" type="button">Back to the shelf</button>
@@ -9256,7 +9431,8 @@ function bottleCeremony(root, k) {
           <linearGradient id="cerg" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".3" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient>
         </defs>
         <path d="M58 92 C30 100 22 124 22 150 L22 196 C22 212 32 220 48 220 L112 220 C128 220 138 212 138 196 L138 150 C138 124 130 100 102 92 Z" fill="rgba(255,255,255,.2)" stroke="rgba(255,255,255,.85)" stroke-width="2.5"/>
-        <g clip-path="url(#cerb)"><rect class="cer-liquid" x="0" y="230" width="160" height="140" fill="${p.color}"/></g>
+        <linearGradient id="cerl" x1="0" y1="0" x2="0" y2="0.82">${layerStops(noteLayers(k, 10))}</linearGradient>
+        <g clip-path="url(#cerb)"><rect class="cer-liquid" x="0" y="230" width="160" height="140" fill="url(#cerl)"/><rect class="cer-liquid cer-marry" x="0" y="230" width="160" height="140" fill="${p.color}"/></g>
         <path d="M58 92 C30 100 22 124 22 150 L22 196 C22 212 32 220 48 220 L112 220 C128 220 138 212 138 196 L138 150 C138 124 130 100 102 92 Z" fill="url(#cerg)"/>
         <path d="M34 128 C30 146 30 176 34 198" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".75"/>
         <rect x="58" y="76" width="44" height="18" rx="4" fill="#d9b26a"/>
@@ -9284,7 +9460,7 @@ function bottleCeremony(root, k) {
 // The epilogue after Level 50: all five perfumes on one shelf, the people they
 // were made for, and the player's star total. Tap the button to go back.
 function showEpilogue(root, { stars, maxStars, onDone }) {
-  const row = PERFUMES.map((p, k) => `<div class="epi-fl" style="--d:${0.3 + k * 0.18}s">${collectionFlacon(p, 'done', { size: 58 })}</div>`).join('');
+  const row = PERFUMES.map((p, k) => `<div class="epi-fl" style="--d:${0.3 + k * 0.18}s">${collectionFlacon(p, 'done', { size: 58, layers: noteLayers(k, 10) })}</div>`).join('');
   const cast = ['marin', 'fia', 'vito', 'ambrose', 'elodie']
     .map((id, k) => `<div class="epi-who" style="--d:${1.4 + k * 0.15}s">${portrait(id, 'joy', 52)}<span>${castName(id)}</span></div>`)
     .join('');
@@ -9306,7 +9482,7 @@ function showEpilogue(root, { stars, maxStars, onDone }) {
   };
 }
 
-Object.assign(exports, { PERFUMES, CHATTER, NOTES, CLUES, SCENES, sceneBefore, sceneAfter, playScene, collectionFlacon, perfumeState, showShelf, notebookPage, bottleCeremony, showEpilogue });
+Object.assign(exports, { PERFUMES, CHATTER, NOTES, NOTE_ESSENCE, noteEssence, noteLayers, CLUES, SCENES, sceneBefore, sceneAfter, playScene, layerStops, collectionFlacon, perfumeState, showShelf, notebookPage, bottleCeremony, showEpilogue });
 };
 
 __m['theme'] = function (exports) {
@@ -9354,7 +9530,7 @@ __m['title'] = function (exports) {
 // the others show how far the player has come (finished, filling, or still a
 // silhouette). One big button continues where the player left off; its tap also
 // unlocks sound on phones.
-const { PERFUMES, collectionFlacon, perfumeState } = __r('story');
+const { PERFUMES, collectionFlacon, perfumeState, noteLayers } = __r('story');
 const sfx = __r('audio');
 
 function blossom(x, s, d) {
@@ -9430,7 +9606,7 @@ function showTitle(root, { level, perfumes, onPlay }) {
   const others = PERFUMES.map((p, k) => k).filter((k) => k !== Math.min(done, PERFUMES.length - 1));
   const mini = (k) => {
     const { state, fill } = perfumeState(k, done, notes);
-    return `<div class="t-mini ${state}">${collectionFlacon(PERFUMES[k], state, { fill, size: 60, tone: 'dark' })}</div>`;
+    return `<div class="t-mini ${state}">${collectionFlacon(PERFUMES[k], state, { fill, size: 60, tone: 'dark', layers: noteLayers(k, state === 'done' ? 10 : notes) })}</div>`;
   };
   root.innerHTML = `<div class="title">
       <div class="t-sky"><i></i><i></i><i></i><i></i><i></i><i></i></div>
