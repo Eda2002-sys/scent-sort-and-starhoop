@@ -3128,7 +3128,7 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
       ready = true; renderHoops(null);
       if (hinted) { toast('Hint: follow the gold dots', 2600); Audio.soft(); }
       // fine aim is taught when it is needed: the first near miss on a precise level
-      else if (c.near && level.id >= 25 && !save.tips.fine) {
+      else if (c.near && level.id >= 15 && !save.tips.fine) {
         save.tips.fine = 1; persist();
         toast('So close! Hold your finger still while aiming: the aim slows down for fine tuning', 3600);
       }
