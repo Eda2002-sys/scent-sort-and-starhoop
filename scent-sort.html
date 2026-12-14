@@ -2202,7 +2202,8 @@ footer,
 .chatter p .who { display: block; font-size: 11px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: #74491f; margin-bottom: 1px; }
 
 /* Pour counter: pours so far against the three-star mark. */
-.pour-count { font-size: 11px; font-weight: 900; padding: 1px 8px 1px 20px; border-radius: 999px; background: rgba(107, 66, 38, 0.1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z' fill='%23d9a441'/%3E%3C/svg%3E") 5px 50% / 11px no-repeat; color: #7a5236; }
+.pour-count { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; line-height: 1.2; font-weight: 900; padding: 3px 9px; border-radius: 999px; background: rgba(107, 66, 38, 0.1); color: #7a5236; white-space: nowrap; }
+.pour-count .pc-goal { color: #643f12; font-weight: 800; letter-spacing: -0.3px; line-height: 1.2; }
 .pour-count.over { background-color: rgba(107, 66, 38, 0.05); color: #a08670; }
 
 /* Tablet and laptop: the room, blurred and dimmed, fills the space beside the game. */
@@ -2707,7 +2708,7 @@ button.shelf-slot:focus-visible { outline: 2px solid #c99a4a; outline-offset: 2p
         <button class="tool" id="btn-hint" aria-label="Hint">
           <svg><use href="#i-hint" /></svg><span class="tool-count" id="hint-count">3</span><span class="tool-name">Hint</span>
         </button>
-        <button class="tool" id="btn-bottle" aria-label="Extra flacon">
+        <button class="tool" id="btn-bottle" aria-label="Spare bottle">
           <svg><use href="#i-flacon" /></svg><span class="tool-count" id="bottle-count">2</span><span class="tool-name">Spare</span>
         </button>
       </footer>
@@ -4336,8 +4337,11 @@ class Board {
       ctx.translate((x0 + x1) / 2, y);
       ctx.scale(rx / nh, 1);
       const niche = ctx.createRadialGradient(0, 0, 0, 0, 0, nh);
-      niche.addColorStop(0, 'rgba(30,12,8,0.32)');
-      niche.addColorStop(0.5, 'rgba(30,12,8,0.2)');
+      // Darker on the top row, which stands in front of the bright window: on a
+      // real phone the sunlight washed out the light liquids there (14 Dec).
+      const top = row === this.rows[0] && this.rows.length > 1;
+      niche.addColorStop(0, `rgba(30,12,8,${top ? 0.44 : 0.32})`);
+      niche.addColorStop(0.5, `rgba(30,12,8,${top ? 0.3 : 0.2})`);
       niche.addColorStop(1, 'rgba(30,12,8,0)');
       ctx.fillStyle = niche;
       ctx.fillRect(-nh, -nh, nh * 2, nh);
@@ -5193,7 +5197,7 @@ function welcomeCard(save) {
     kicker: 'Welcome back',
     icon: ICON.post,
     title: 'The shop missed you',
-    body: `<div class="ev-reward">Next 3 levels: a spare flacon on the shelf and +2 hints</div>${say('elodie', 'joy', 'You are back! I kept the lamp on and the flacons warm.')}<p class="ev-small">Counted in levels won, so nothing runs out while you are away.</p>`,
+    body: `<div class="ev-reward">Next 3 levels: a bonus spare bottle and +2 hints</div>${say('elodie', 'joy', 'You are back! I kept the lamp on and the flacons warm.')}<p class="ev-small">Counted in levels won, so nothing runs out while you are away.</p>`,
     cta: 'Into the shop',
   };
 }
@@ -5329,7 +5333,7 @@ function raceResult(save, r) {
     kicker: 'Market Day',
     title: won ? 'First at the market!' : `${winner.name} sold out first`,
     body: `<div class="race-board">${rows}</div>
-      <div class="ev-reward">${won ? '+1 spare flacon, ' : ''}${isOpen(save, 'drop') ? `+${petals} petals` : ''}</div>
+      <div class="ev-reward">${won ? '+1 spare bottle, ' : ''}${isOpen(save, 'drop') ? `+${petals} petals` : ''}</div>
       ${won ? say('elodie', 'joy', 'The whole square smelled of our perfume today.') : say('elodie', 'thinking', 'Next market day, the first sale is ours.')}`,
   };
 }
@@ -5340,7 +5344,7 @@ function nightWinCard(boats, share) {
     title: 'You reached the lighthouse',
     body: `<div class="night-art">${nightScene(7, boats)}</div>
       <p>${boats} boats made it across. The ${NIGHT_PRIZE} petal prize is shared.</p>
-      <div class="ev-reward">+${share} petals, +1 spare flacon</div>
+      <div class="ev-reward">+${share} petals, +1 spare bottle</div>
       ${say('ambrose', 'smile', 'One, two, three. I kept the light on for you.')}`,
   };
 }
@@ -5356,9 +5360,9 @@ function nightOutCard(n) {
 
 function introFor(k) {
   const it = {
-    touch: ['Celeste\'s Touch', 'Win on the first try for a golden drop: a free hint next level. Three drops add a spare flacon. A restart costs one drop.', ['elodie', 'joy', 'Her hands knew every bottle. Mine are learning.']],
+    touch: ['Celeste\'s Touch', 'Win on the first try for a golden drop: a free hint next level. Three drops add a spare bottle. A restart costs one drop.', ['elodie', 'joy', 'Her hands knew every bottle. Mine are learning.']],
     drop: ['Petal Drop', 'Every win now gives petals, more for three stars and Hard levels. Drop them into the garden to fill the bloom track.', ['fia', 'joy', 'From my garden. Catch the big jars!']],
-    race: ['Market Day', 'Race four perfumers to 5 wins. Sell out first for a spare flacon and petals.', ['vito', 'smile', 'Market day! Everyone is watching the square.']],
+    race: ['Market Day', 'Race four perfumers to 5 wins. Sell out first for a spare bottle and petals.', ['vito', 'smile', 'Market day! Everyone is watching the square.']],
     night: ['The Night Crossing', 'Win 7 levels with three lanterns; each restart blows one out. The boats that arrive share 150 petals.', ['ambrose', 'smile', 'I will keep the lamp lit. Do not let yours go out.']],
   }[k];
   return {
@@ -5454,7 +5458,7 @@ function eventDetail(save, k) {
       icon: ICON.touch,
       title: "Celeste's Touch",
       body: `<div class="touch-big">${drops(ev.touch)}</div>
-        <ul class="ev-list"><li><b>1 drop:</b> a free hint</li><li><b>2 drops:</b> two free hints</li><li><b>3 drops:</b> two hints and a spare flacon already on the shelf</li></ul>
+        <ul class="ev-list"><li><b>1 drop:</b> a free hint</li><li><b>2 drops:</b> two free hints</li><li><b>3 drops:</b> two hints and a bonus spare bottle, ready in Spare</li></ul>
         <p class="ev-small">Win on the first try to fill a drop. Starting over after a pour costs one drop.</p>`,
     };
   if (k === 'race') {
@@ -5581,7 +5585,7 @@ function openPetalDrop(root, save, { persist, onClose }) {
       if (before < b.pts && ev.bloom >= b.pts) {
         if (b.hint) ev.bonusHints += b.hint;
         if (b.flacon) save.bottle += b.flacon;
-        if (b.hint || b.flacon) got.push(`${b.hint ? `+${b.hint} hint${b.hint > 1 ? 's' : ''}` : ''}${b.hint && b.flacon ? ', ' : ''}${b.flacon ? '+1 flacon' : ''}`);
+        if (b.hint || b.flacon) got.push(`${b.hint ? `+${b.hint} hint${b.hint > 1 ? 's' : ''}` : ''}${b.hint && b.flacon ? ', ' : ''}${b.flacon ? '+1 spare bottle' : ''}`);
         if (b.final) {
           ev.bloom -= b.pts;
           const f = flowerOf(ev.bouquets);
@@ -5799,7 +5803,7 @@ function openPetalDrop(root, save, { persist, onClose }) {
 const POST = [
   { petals: 5, text: 'The island has one bakery and no perfume. I already miss the shop. C.' },
   { hints: 1, text: 'Marin brought me oranges today. He says you work late. Good. C.' },
-  { flacon: 1, text: 'A spare flacon from my old stock, hidden under the counter. C.' },
+  { flacon: 1, text: 'A spare bottle from my old stock, hidden under the counter. C.' },
   { petals: 10, text: 'The light turns three times every night. I count it before I sleep. C.' },
   { hints: 2, text: 'Never pour in a hurry. The blend tells you when it is ready. C.' },
   { petals: 15, text: 'Fia wrote. She says the shop smells of neroli again. Thank you. C.' },
@@ -5812,7 +5816,7 @@ function postDue(save) {
   return save.level >= 2 && ev.post.last !== today();
 }
 const prizeText = (p) =>
-  [p.petals ? `+${p.petals} petals` : '', p.hints ? `+${p.hints} hint${p.hints > 1 ? 's' : ''}` : '', p.flacon ? '+1 spare flacon' : ''].filter(Boolean).join(', ');
+  [p.petals ? `+${p.petals} petals` : '', p.hints ? `+${p.hints} hint${p.hints > 1 ? 's' : ''}` : '', p.flacon ? '+1 spare bottle' : ''].filter(Boolean).join(', ');
 const prizeIcon = (p) => (p.flacon ? MINI.flacon : p.hints ? MINI.hint : ICON.petal);
 function postCard(save, { claim }) {
   const ev = save.ev;
@@ -5884,7 +5888,7 @@ function orderIntro() {
     kicker: 'New in Rose Bay',
     icon: `<svg viewBox="0 0 24 24"><path d="M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2z" fill="#f4ead4" stroke="#a07a40" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 8.5h8M8 12h8M8 15.5h5" stroke="#a07a40" stroke-width="1.4" stroke-linecap="round"/></svg>`,
     title: 'Customer orders',
-    body: `<p>Now and then a neighbour asks for one scent before the others. Finish that flacon first for 6 petals. The level counts either way.</p>${say('fia', 'joy', 'You are the perfumer now. We all want something!')}`,
+    body: `<p>Now and then a neighbour asks for one scent before the others. Finish that bottle first for 6 petals. The level counts either way.</p>${say('fia', 'joy', 'You are the perfumer now. We all want something!')}`,
   };
 }
 
@@ -6005,15 +6009,15 @@ __m['levels'] = function (exports) {
 'use strict';
 // Generated by tools/build-levels.mjs from its level plan. Do not edit by hand.
 const LEVELS = [
-  {"tubes":[[9,9,9],[9]],"tip":"Tap a flacon, then tap where to pour."},
-  {"tubes":[[9,1,9,1],[1,9,1,9],[]],"tip":"Pour onto the same color, or into an empty flacon."},
-  {"tubes":[[9,5,5,6],[9,9,6,5],[6,5,6,9],[],[]],"tip":"Fill each flacon with a single scent.","stats":{"moves":9,"stuck":0,"casual":1,"good":1,"target":100}},
-  {"tubes":[[5,9,5,1],[1,6,1,9],[5,9,6,5],[6,6,9,1],[]],"tip":"Only one empty flacon today. Look before you pour.","stats":{"moves":13,"stuck":0.88,"casual":0.99,"good":0.97,"target":92}},
+  {"tubes":[[9,9,9],[9]],"tip":"Tap a bottle, then tap where to pour."},
+  {"tubes":[[9,1,9,1],[1,9,1,9],[]],"tip":"Pour onto the same color, or into an empty bottle."},
+  {"tubes":[[9,5,5,6],[9,9,6,5],[6,5,6,9],[],[]],"tip":"Fill each bottle with a single scent.","stats":{"moves":9,"stuck":0,"casual":1,"good":1,"target":100}},
+  {"tubes":[[5,9,5,1],[1,6,1,9],[5,9,6,5],[6,6,9,1],[]],"tip":"Only one empty bottle today. Look before you pour.","stats":{"moves":13,"stuck":0.88,"casual":0.99,"good":0.97,"target":92}},
   {"tubes":[[1,9,2,6],[1,6,2,9],[2,1,5,5],[9,5,6,1],[6,9,2,5],[],[]],"tip":"The counter up top shows your pours against three stars.","stats":{"moves":17,"stuck":0.1,"casual":0.94,"good":1,"target":96}},
   {"tubes":[[5,1,1,6],[9,5,6,5],[5,1,9,9],[1,6,6,9],[],[]],"tip":"Stuck? The hint shows a good next pour.","stats":{"moves":11,"stuck":0,"casual":1,"good":1,"target":100}},
   {"tubes":[[1,2,9,2],[5,1,9,5],[2,1,6,6],[9,2,9,6],[5,6,1,5],[],[]],"tip":"Undo takes back a pour, five times a level.","stats":{"moves":18,"stuck":0.17,"casual":0.93,"good":0.97,"target":94}},
-  {"tubes":[[0,0,5,1],[6,2,1,9],[0,2,2,9],[5,9,6,1],[1,6,5,5],[0,9,2,6],[],[],[]],"tip":"More flacons, more room. Finish one scent at a time.","stats":{"moves":19,"stuck":0,"casual":0.9,"good":1,"target":90}},
-  {"tubes":[[0,6,5,1],[6,1,9,2],[2,9,9,6],[0,9,2,6],[2,1,1,5],[0,0,5,5],[],[]],"tag":"hard","tip":"Out of room? A spare flacon adds an empty one.","stats":{"moves":17,"stuck":0.35,"casual":0.72,"good":1,"target":70}},
+  {"tubes":[[0,0,5,1],[6,2,1,9],[0,2,2,9],[5,9,6,1],[1,6,5,5],[0,9,2,6],[],[],[]],"tip":"More bottles, more room. Finish one scent at a time.","stats":{"moves":19,"stuck":0,"casual":0.9,"good":1,"target":90}},
+  {"tubes":[[0,6,5,1],[6,1,9,2],[2,9,9,6],[0,9,2,6],[2,1,1,5],[0,0,5,5],[],[]],"tag":"hard","tip":"Out of room? Spare adds an empty bottle, if you want one.","stats":{"moves":17,"stuck":0.35,"casual":0.72,"good":1,"target":70}},
   {"tubes":[[1,9,5,9],[6,5,9,6],[5,6,5,6],[],[6,1,1,9],[9,1,1,5],[],[]],"recipe":{"at":3,"notes":[9,6,5,1]},"intro":"recipe","finale":true,"stats":{"moves":17,"stuck":0,"casual":1,"good":1,"target":94}},
   {"tubes":[[10,4,4,2],[4,1,10,2],[1,4,1,2],[1,10,2,10],[],[]],"hidden":1,"tip":"Frost keeps a faint tint of the color underneath. Pour off the top to see it.","stats":{"moves":13,"stuck":0.02,"casual":1,"good":1,"target":100}},
   {"tubes":[[8,10,1,1],[1,2,10,8],[4,8,4,8],[1,2,2,10],[4,2,4,10],[],[]],"hidden":1,"stats":{"moves":16,"stuck":0,"casual":1,"good":1,"target":98}},
@@ -6027,7 +6031,7 @@ const LEVELS = [
   {"tubes":[[10,10,2,2],[6,10,8,1],[2,0,1,4],[2,2,4,0],[0,8,6,8],[],[10,0,4,4],[1,8,6,1],[10,1,4,6],[],[]],"recipe":{"at":5,"notes":[10,1,4,2]},"hidden":1,"finale":true,"stats":{"moves":25,"stuck":0.01,"casual":0.89,"good":1,"target":91}},
   {"tubes":[[7,5,3,7],[7,9,9,5],[3,5,3,9],[7,5,9,3],[],[]],"seals":[9,null,null,null,null,null],"intro":"seal","stats":{"moves":14,"stuck":0,"casual":1,"good":1,"target":98}},
   {"tubes":[[3,7,5,5],[9,3,0,3],[5,3,7,9],[9,0,9,0],[7,0,7,5],[],[]],"seals":[null,7,null,null,null,null,null],"stats":{"moves":18,"stuck":0.52,"casual":0.96,"good":1,"target":93}},
-  {"tubes":[[2,3,3,5],[3,9,3,7],[9,0,7,5],[7,5,2,0],[0,2,5,9],[2,7,0,9],[],[]],"seals":[null,null,null,null,null,5,null,null],"hidden":1,"stats":{"moves":19,"stuck":0.58,"casual":0.89,"good":1,"target":91}},
+  {"tubes":[[2,3,3,5],[3,9,3,7],[9,0,7,5],[7,5,2,0],[0,2,5,9],[2,7,0,9],[],[]],"seals":[null,0,null,null,null,null,null,null],"hidden":1,"stats":{"moves":19,"stuck":0.57,"casual":0.92,"good":1,"target":91}},
   {"tubes":[[3,3,0,5],[5,1,9,0],[2,2,7,1],[0,7,9,9],[2,2,5,7],[3,1,3,1],[9,7,5,0],[],[],[]],"seals":[null,null,null,1,null,null,3,null,null,null],"stats":{"moves":22,"stuck":0.63,"casual":0.88,"good":1,"target":85}},
   {"tubes":[[0,2,5,5],[0,7,6,2],[0,2,6,3],[0,5,6,2],[3,9,3,9],[1,1,9,6],[7,7,1,7],[9,5,1,3],[],[]],"seals":[9,null,null,null,null,null,null,null,null,null],"tag":"hard","stats":{"moves":26,"stuck":0.67,"casual":0.57,"good":0.9,"target":56}},
   {"tubes":[[2,9,3,9],[2,5,5,0],[7,5,3,0],[3,7,0,9],[2,0,9,2],[3,5,7,7],[],[],[]],"seals":[7,null,null,null,null,null,null,null,null],"stats":{"moves":20,"stuck":0.02,"casual":0.97,"good":1,"target":98}},
@@ -6066,9 +6070,10 @@ const { Board } = __r('board');
 const { LEVELS } = __r('levels');
 const { THEME } = __r('theme');
 const { paintScene } = __r('scene');
-const { isSolvedTube, pourAmount, pour, cloneTubes, legalMoves } = __r('engine');
+const { isSolvedTube, pourAmount, pour, cloneTubes, legalMoves, isWon } = __r('engine');
 const { solve } = __r('solver');
 const { stepsToSafe } = __r('rewind');
+const { UNDO_PER_LEVEL, HINTS_PER_LEVEL, starsFor, counterView, nudges, failOffers, hintOutcome, interrupted, spareHelps } = __r('session');
 const sfx = __r('audio');
 const { sceneBefore, sceneAfter, playScene, showShelf, bottleCeremony, showEpilogue, PERFUMES, CHATTER, NOTES, collectionFlacon, noteEssence, noteLayers } = __r('story');
 const { portrait } = __r('portraits');
@@ -6093,13 +6098,13 @@ const INTROS = {
   seal: {
     kicker: 'New in the shop',
     title: 'Wax seals',
-    text: 'A sealed flacon stays shut until you finish a flacon of its wax color.',
+    text: 'A sealed bottle stays shut until you finish a bottle of its wax color.',
     line: ['surprised', 'Her wax seals! Each one waits for its own color.'],
   },
   grand: {
     kicker: 'New in the shop',
     title: 'Grand flacons',
-    text: 'Bigger flacons hold five layers. More room, more to plan.',
+    text: 'Bigger bottles hold five layers. More room, more to plan.',
     line: ['joy', 'The grand flacons from the top shelf. Finally!'],
   },
   recipe: {
@@ -6119,11 +6124,9 @@ const buzz = (p) => {
   }
 };
 
-const UNDO_PER_LEVEL = 5;
 // One free hint a level; more come from a stock that events fill. With three
 // free hints every level, the 50 hints the events paid over a playthrough went
 // unused in the meta simulation (tools/meta-sim.mjs), so the rewards meant nothing.
-const HINTS_PER_LEVEL = 1;
 let hintsLeft = HINTS_PER_LEVEL;
 // Progress lives in this browser only; if storage is blocked the game still runs.
 const loadSave = () => {
@@ -6173,6 +6176,19 @@ let pours = 0;
 let levelDone = false;
 // spare flacons used on this attempt (a count: restart and undo give each back)
 let usedBottle = 0;
+// A bonus spare (Celeste's Touch, Welcome back) waits in the Spare button for this
+// level only; it is never placed on the board for the player (14 Dec: assistance
+// stays the player's choice). Free spares are spent before the player's own.
+let freeSpare = 0;
+let usedFree = 0;
+const sparesLeft = () => save.bottle + freeSpare;
+function spendSpare() {
+  if (sparesLeft() <= 0 || !board.addBottle()) return false;
+  if (freeSpare > 0) freeSpare--, usedFree++;
+  else save.bottle--, usedBottle++;
+  persist();
+  return true;
+}
 
 const board = new Board($('board'), {
   theme: THEME,
@@ -6193,7 +6209,7 @@ const board = new Board($('board'), {
     // was empty), a puzzle-expert persona found on Level 15.
     const src = board.tubes[from];
     if (src && board.tubes[to] && board.tubes[to].length === 0 && src.length && src.every((c) => c === src[0])) {
-      showTip('That flacon is one scent all the way down: moving it changes nothing.', 2800);
+      showTip('That bottle is one scent all the way down: moving it changes nothing.', 2800);
       return;
     }
     // The crystal recipe flacon has its own rule: name the note it waits for.
@@ -6204,7 +6220,7 @@ const board = new Board($('board'), {
       return;
     }
     save.seen.invalid = (save.seen.invalid || 0) + 1;
-    if (save.seen.invalid <= 3) showTip('Pour onto the same color, or into an empty flacon.', 2600);
+    if (save.seen.invalid <= 3) showTip('Pour onto the same color, or into an empty bottle.', 2600);
   },
   onCombo: (n) => buzz(n >= 3 ? [20, 30, 20, 30, 40] : [20, 30, 30]),
   onMove: (m) => {
@@ -6225,7 +6241,7 @@ const board = new Board($('board'), {
     afterMove(m);
   },
   onSealOpen: (e) => {
-    if (e.blocked) showTip(`Sealed until a ${THEME.names[e.color]} flacon is finished.`, 2600);
+    if (e.blocked) showTip(`Sealed until a ${THEME.names[e.color]} bottle is finished.`, 2600);
     if (e.opened) showTip(`The ${THEME.names[e.color]} seal breaks open!`, 2000);
   },
 });
@@ -6359,18 +6375,21 @@ function startLevel(i, { skipIntro = false } = {}) {
   deadShown = false;
   $('btn-undo').classList.remove('pulse');
   board.load({ ...lv, shelves: SHELVES[current], recipeName: CHAPTERS[chapterOf(current)].title, note: { color: noteEssence(current), name: NOTES[chapterOf(current)][current % 10] } });
-  // Three golden drops: the level starts with a spare flacon already on the shelf.
-  const gift = !bonus.flacon && retry.level === current && retry.n >= 2;
-  if (bonus.flacon || gift) {
-    board.addBottle();
-    board.history = [];
-  }
+  // Earned bonus bottles wait in the Spare button. The third try brings an extra
+  // hint, not a bottle placed on the shelf: it used to change the puzzle uninvited,
+  // even for a player replaying for three stars.
+  const gift = retry.level === current && retry.n >= 2;
+  freeSpare = bonus.flacon ? 1 : 0;
+  usedFree = 0;
+  if (gift) hintsLeft++;
   if (resume) {
     board.restore(resume);
     pours = resume.pours;
     undoLeft = resume.undoLeft;
     hintsLeft = resume.hintsLeft;
     usedBottle = Number(resume.usedBottle) || 0;
+    freeSpare = Number(resume.freeSpare) || 0;
+    usedFree = Number(resume.usedFree) || 0;
     order = null;
   }
   // Customer order: the scent asked for is the first one the solver finishes,
@@ -6404,7 +6423,8 @@ function startLevel(i, { skipIntro = false } = {}) {
   fitBoard(lv);
   if (order) showTip(`${order.name}: ${order.ask}`, 5200);
   if (resume) showTip('Your blend is just as you left it.', 3200);
-  else if (gift) showTip("Third try: Celeste left a spare flacon on the shelf for this blend.", 5200);
+  else if (gift) showTip('Third try: Celeste left you an extra hint for this blend.', 5200);
+  else if (freeSpare) showTip('A bonus spare bottle waits in Spare for this level, if you want it.', 5200);
   else showTip(lv.tip, 6000);
   // After the tips: a tip resets the top band, which brought the essence row back
   // under the pill (two reviewers saw the pill over the dots from Level 10).
@@ -6524,6 +6544,7 @@ function renderEssences() {
 // now, instead of letting the player wander until no pour is left.
 let deadTimer = null;
 let deadShown = false;
+let deadSince = 0; // the pour count when the blend was first proven dead
 function checkDeadEnd() {
   clearTimeout(deadTimer);
   deadTimer = setTimeout(() => {
@@ -6531,16 +6552,24 @@ function checkDeadEnd() {
     if (legalMoves(board.tubes, board.rules).length === 0) return; // the stuck card handles this
     const res = solve(board.tubes, { rules: board.rules, limit: 40000 });
     const dead = !res.solvable && res.exhausted;
+    if (dead && deadShown && interrupted('dead', pours - deadSince)) {
+      // Still pouring in circles after the note: call it, so failure is never silent.
+      deadShown = false;
+      $('btn-undo').classList.remove('pulse');
+      return stuck('dead');
+    }
     if (dead && !deadShown) {
       deadShown = true;
+      deadSince = pours;
       // say exactly how far back the blend could still be finished (rewind.js)
       const k = stepsToSafe(board.history, board.tubes, board.rules, solve);
-      showTip(k && k <= undoLeft
-        ? `Celeste's note: this blend can no longer be finished. Undo ${k === 1 ? 'your last pour' : k + ' pours'} and it can.`
-        : "Celeste's note: this blend can no longer be finished from here. Start over or add a spare flacon: every blend can be finished from the start.", 5200);
-      $('btn-undo').classList.add('pulse');
-      if (save.bottle > 0) $('btn-bottle').classList.add('pulse');
-      sfx.sfxInvalid();
+      // Only when the search ran to the end: a search that ran out of budget proves nothing.
+      // A quiet note and the Undo button; no spare is pushed.
+      const fix = nudges('dead', { rewind: k, undoLeft }).includes('undo');
+      showTip(fix
+        ? `This blend can no longer be finished. Undo ${k === 1 ? 'your last pour' : k + ' pours'} and it can.`
+        : 'This blend can no longer be finished from here. Restart is free.', 5200);
+      if (fix) $('btn-undo').classList.add('pulse');
     } else if (!dead && deadShown) {
       deadShown = false;
       $('btn-undo').classList.remove('pulse');
@@ -6553,7 +6582,7 @@ function checkDeadEnd() {
 // mid-level loses nothing (a commuter persona lost 140 pours of a Hard level).
 function saveResume() {
   if (daily || levelDone || !board.tubes.length) return;
-  save.resume = { level: current, tubes: board.tubes, hidden: board.hidden, history: board.history.slice(-UNDO_PER_LEVEL), pours, undoLeft, hintsLeft, usedBottle };
+  save.resume = { level: current, tubes: board.tubes, hidden: board.hidden, history: board.history.slice(-UNDO_PER_LEVEL), pours, undoLeft, hintsLeft, usedBottle, freeSpare, usedFree };
   persist();
 }
 
@@ -6562,17 +6591,11 @@ function afterMove() {
   renderEssences();
   updateTools();
   checkDeadEnd();
-  // When the player is down to a single move, point at the spare flacon.
-  const moves = board.tubes.length ? countMoves() : 0;
-  $('btn-bottle').classList.toggle('pulse', moves === 1 && save.bottle > 0);
+  // No tool is pointed at while the blend can still be finished. Pulsing Spare
+  // when one pour was left sent a real player to it on Levels 2 and 7, both
+  // times on a board that was still solvable (14 Dec phone playtest).
 }
 
-function countMoves() {
-  let n = 0;
-  for (let a = 0; a < board.tubes.length; a++)
-    for (let b = 0; b < board.tubes.length; b++) if (pourAmount(board.tubes, a, b, board.rules) > 0) n++;
-  return n;
-}
 
 let tipTimer = null;
 // Keeps the board clear of what sits over it: the order badge at the top for the
@@ -6688,15 +6711,16 @@ function updateTools() {
   const pc = $('pour-count');
   pc.hidden = !par;
   if (par) {
-    const three = Math.ceil(par * 1.25);
-    pc.textContent = `${pours} / ${three}`;
-    pc.title = `Three stars within ${three} pours`;
-    pc.classList.toggle('over', pours > three);
+    // The pours so far, and the next star mark still in reach: a target, not a limit.
+    const v = counterView(pours, par);
+    pc.innerHTML = `${pours}${v.mark ? ` <span class="pc-goal">${'★'.repeat(v.stars)} ${v.mark}</span>` : ''}`;
+    pc.title = v.mark ? `${pours} pours. ${v.stars} stars within ${v.mark}.` : `${pours} pours. One star.`;
+    pc.classList.toggle('over', v.stars < 3);
   }
   $('undo-count').textContent = undoLeft;
-  $('bottle-count').textContent = save.bottle;
+  $('bottle-count').textContent = sparesLeft();
   $('btn-undo').disabled = board.history.length === 0 || undoLeft <= 0;
-  $('btn-bottle').disabled = save.bottle <= 0;
+  $('btn-bottle').disabled = sparesLeft() <= 0;
   $('hint-count').textContent = hintsLeft + save.ev.bonusHints;
   $('btn-hint').disabled = hintsLeft + save.ev.bonusHints <= 0 || levelDone;
 }
@@ -6840,9 +6864,7 @@ function win() {
   if (lv.finale && firstClear) save.bottle += 1;
   save.level = Math.max(save.level, last ? current : current + 1);
   const par = lv.stats?.moves;
-  let stars = 3;
-  if (par) stars = pours <= Math.ceil(par * 1.25) ? 3 : pours <= Math.ceil(par * 1.7) ? 2 : 1;
-  if (usedBottle) stars = Math.min(stars, 2);
+  const stars = starsFor(pours, par);
   const best = Math.max(stars, save.stars[current] || 0);
   save.stars[current] = best;
   save.attempt = null;
@@ -6878,13 +6900,13 @@ function win() {
   const showRule = par && (stars < 3 || !save.seen.starRule);
   if (par) save.seen.starRule = true;
   const parLine = par
-    ? `<div class="par">${pours} pours${usedBottle ? ' with a spare flacon' : ''}.${showRule ? ` Three stars within ${Math.ceil(par * 1.25)}, two within ${Math.ceil(par * 1.7)}.` : ''}</div>`
+    ? `<div class="par">${pours} pours.${showRule ? ` Three stars within ${Math.ceil(par * 1.25)}, two within ${Math.ceil(par * 1.7)}.` : ''}</div>`
     : '';
   const ch = chapterOf(current);
   const inChapter = current % 10;
   const pips = Array.from({ length: 10 }, (_, k) => `<span class="pip ${k <= inChapter ? 'on' : ''} ${k === inChapter ? 'now' : ''}"></span>`).join('');
   const nextLine = lv.finale
-    ? `<p>${CHAPTERS[ch].title} is complete. A gift for ${CHAPTERS[ch].for.replace(/\.$/, '')}.<br/>+1 spare flacon</p>`
+    ? `<p>${CHAPTERS[ch].title} is complete. A gift for ${CHAPTERS[ch].for.replace(/\.$/, '')}.<br/>+1 spare bottle</p>`
     : ''; // the pips and "4 of 10 notes" already show how far the perfume is
   // The headline matches the stars: praise words only for a three-star blend.
   const titles = stars === 3 ? ['Exquisite!', 'Divine!', 'Perfect blend!', 'Beautiful!'] : stars === 2 ? ['Lovely!', 'Well blended!', 'Nicely done!'] : ['Blended!', 'Done!', 'It holds together!'];
@@ -7027,44 +7049,38 @@ function chatterLine(ch, k) {
   return say(who, mood, text);
 }
 
-// The fail card leads with the player's own tools, before anything else.
-function stuck() {
+// No pour left: the blend is interrupted. Trying again is the main action and costs
+// nothing; Undo and a spare bottle are offered as the player's choice, never pushed.
+function stuck(kind = 'stuck') {
   fails++;
   const canUndo = undoLeft > 0 && board.history.length > 0;
-  const canBottle = save.bottle > 0;
   // how many pours back the blend can still be finished; one button takes the player there
   const back = canUndo ? stepsToSafe(board.history, board.tubes, board.rules, solve) : null;
   const rewind = back && back <= undoLeft ? back : 0;
+  const bottleHelps = sparesLeft() > 0 && spareHelps(board.tubes, board.rules, solve);
+  const offers = failOffers({ undoLeft, rewind, spares: sparesLeft(), bottleHelps }).map((o) => o.id);
+  const stakes = EV.stakes(save);
+  sfx.sfxInvalid();
   const el = overlay(`
-    <div class="kicker">Out of moves</div>
-    <h2>So close</h2>
+    <div class="kicker">${daily ? 'Daily Commission' : `Level ${current + 1}`}</div>
+    <h2>Blend interrupted</h2>
     ${ORNAMENT}
-    ${say('elodie', fails > 1 ? 'sad' : 'thinking', fails > 1 ? 'Tricky blend. A hint might show the way.' : 'Every flacon is blocked. Let me step back and try again.')}
-    ${rewind ? `<button class="btn" id="o-rewind">Undo ${rewind === 1 ? '1 pour' : rewind + ' pours'}<small class="btn-sub">The blend can be finished from there</small></button>` : ''}
-    ${canBottle ? `<button class="btn ${rewind ? 'ghost' : ''}" id="o-bottle">Add a flacon (${save.bottle} left)</button>` : ''}
-    ${canUndo && rewind !== 1 ? `<button class="btn ${canBottle || rewind ? 'ghost' : ''}" id="o-undo">Undo (${undoLeft} left)</button>` : ''}
-    <button class="btn ghost" id="o-restart">Start over</button>
+    <p>${kind === 'dead' ? 'This blend can no longer be finished from here.' : 'No pours left.'} Every great perfume takes a little practice.</p>
+    <button class="btn" id="o-restart">Try again</button>
+    ${offers.includes('rewind') ? `<button class="btn ghost" id="o-rewind">Undo ${rewind === 1 ? '1 pour' : rewind + ' pours'}<small class="btn-sub">The blend can be finished from there</small></button>` : ''}
+    ${offers.includes('bottle') ? `<button class="btn ghost" id="o-bottle">Add a bottle (${sparesLeft()} left)</button>` : ''}
+    ${fails > 1 && hintsLeft + save.ev.bonusHints > 0 ? '<p class="ev-small">A hint shows a good first pour.</p>' : ''}
     <p class="ev-stake">Every blend in Rose Bay can be finished from the start with the flacons on the shelf.</p>
-    ${EV.stakes(save).length ? `<p class="ev-stake">Starting over will ${EV.stakes(save).join(' and ')}.</p>` : ''}`);
-  if (rewind)
+    ${stakes.length ? `<p class="ev-stake">Trying again will ${stakes.join(' and ')}.</p>` : ''}`);
+  if (offers.includes('rewind'))
     el.querySelector('#o-rewind').onclick = () => {
       for (let i = 0; i < rewind; i++) undoStep();
       el.hidden = true;
       afterMove();
     };
-  if (canUndo && rewind !== 1)
-    el.querySelector('#o-undo').onclick = () => {
-      undoStep();
-      el.hidden = true;
-      afterMove();
-    };
-  if (canBottle)
+  if (offers.includes('bottle'))
     el.querySelector('#o-bottle').onclick = () => {
-      if (board.addBottle()) {
-        save.bottle--;
-        usedBottle++;
-      }
-      persist();
+      spendSpare();
       el.hidden = true;
       afterMove();
     };
@@ -7103,10 +7119,16 @@ $('btn-undo').onclick = () => {
 function undoStep() {
   const r = board.undo();
   if (r === 'bottle') {
-    save.bottle++;
-    usedBottle = Math.max(0, usedBottle - 1);
+    // the last bottle added comes back to the pool it came from
+    if (usedBottle > 0) save.bottle++, usedBottle--;
+    else if (usedFree > 0) freeSpare++, usedFree--;
     persist();
-  } else if (r) undoLeft--;
+  } else if (r) {
+    undoLeft--;
+    // An undone pour no longer counts toward stars: Undo used to cost two pours
+    // (the mistake and the redo) while a free Restart cost none.
+    pours = Math.max(0, pours - 1);
+  }
   return r;
 }
 let lastSpareAt = 0;
@@ -7114,17 +7136,9 @@ $('btn-bottle').onclick = () => {
   if (toolsLocked()) return;
   // A quick double tap spent two spares: one per 600 ms.
   if (performance.now() - lastSpareAt < 600) return;
-  if (save.bottle > 0 && board.addBottle()) {
+  if (spendSpare()) {
     lastSpareAt = performance.now();
-    save.bottle--;
-    usedBottle++;
     sfx.sfxSelect();
-    // The first spare says what it costs: a tester lost a star without knowing why.
-    if (!save.seen.spareStar) {
-      save.seen.spareStar = true;
-      showTip('A spare flacon makes the blend easier: this level can now earn up to two stars.', 4500);
-    }
-    persist();
   }
   afterMove();
 };
@@ -7140,7 +7154,8 @@ $('btn-hint').onclick = () => {
   }
   sfx.sfxTap();
   const res = solve(board.tubes, { rules: board.rules, limit: 120000 });
-  if (res.solvable && res.moves.length) {
+  const said = hintOutcome(res);
+  if (said === 'move') {
     if (hintsLeft > 0) hintsLeft--;
     else save.ev.bonusHints--;
     saveResume();
@@ -7148,12 +7163,15 @@ $('btn-hint').onclick = () => {
     const [from, to] = res.moves[0];
     board.selected = -1;
     board.hint = { from, to, until: board.time + 4 };
-    showTip(`Celeste's note: pour the ${THEME.names[board.tubes[from][board.tubes[from].length - 1]]} into the flacon she marks.`, 3500);
+    showTip(`Celeste's note: pour the ${THEME.names[board.tubes[from][board.tubes[from].length - 1]]} into the bottle she marks.`, 3500);
     sfx.sfxSelect();
-  } else if (res.solvable) {
-    showTip('Every flacon is nearly done. Finish the blend!', 3000);
+  } else if (said === 'nearly') {
+    showTip('Every bottle is nearly done. Finish the blend!', 3000);
+  } else if (said === 'unsure') {
+    // The search ran out of budget: that proves nothing, so the hint claims nothing.
+    showTip("Celeste can't see a sure pour from here. Undo a few pours, or keep going.", 3600);
   } else {
-    showTip('This blend can no longer be finished. Undo a step or add a spare flacon.', 4200);
+    showTip('This blend can no longer be finished. Undo a few pours, or restart for free.', 4200);
     $('btn-undo').classList.add('pulse');
     setTimeout(() => $('btn-undo').classList.remove('pulse'), 3000);
   }
@@ -7388,7 +7406,7 @@ async function openStyles() {
 // ---------- Daily Commission ----------
 function streakRow(n) {
   const k = ((n - 1) % 7) + 1;
-  return `<div class="streak">${Array.from({ length: 7 }, (_, i) => `<span class="${i < k ? 'on' : ''}">${i === 6 ? EV.ICON.daily : ''}</span>`).join('')}</div><p class="ev-small">${n} day streak. Seven days in a row pay a spare flacon.</p>`;
+  return `<div class="streak">${Array.from({ length: 7 }, (_, i) => `<span class="${i < k ? 'on' : ''}">${i === 6 ? EV.ICON.daily : ''}</span>`).join('')}</div><p class="ev-small">${n} day streak. Seven days in a row pay a spare bottle.</p>`;
 }
 
 function playDaily() {
@@ -7402,6 +7420,8 @@ function playDaily() {
     hintsLeft = HINTS_PER_LEVEL;
     pours = 0;
     usedBottle = 0;
+    freeSpare = 0;
+    usedFree = 0;
     levelDone = false;
     deadShown = false;
     order = null;
@@ -7433,7 +7453,7 @@ function dailyDone() {
     ${ORNAMENT}
     ${pyramidHtml(daily)}
     ${streakRow(r.streak)}
-    ${r.repeat ? '' : `<div class="ev-chips"><span class="chip">${EV.ICON.drop}+${r.petals} petals</span>${r.flacon ? '<span class="chip">+1 spare flacon</span>' : ''}</div>`}
+    ${r.repeat ? '' : `<div class="ev-chips"><span class="chip">${EV.ICON.drop}+${r.petals} petals</span>${r.flacon ? '<span class="chip">+1 spare bottle</span>' : ''}</div>`}
     <button class="btn" id="d-home">Back to the shop</button>`);
   el.querySelector('#d-home').onclick = () => {
     sfx.sfxTap();
@@ -7561,7 +7581,9 @@ else
       startLevel(current);
     },
   });
-window.__game = { board, startLevel, LEVELS, save, openHome };
+// Console hook for reviewers and tools/qa (the rules travel with it, so the QA
+// scenarios run on the single-file public build too). Nothing on screen uses it.
+window.__game = { board, startLevel, LEVELS, save, openHome, qa: { solve, legalMoves, pour, isWon } };
 
 Object.assign(exports, {  });
 };
@@ -7993,7 +8015,8 @@ function paintScene(canvas, { chapter = 0, display = null, decor = {}, bouquets 
     const m = mood.sun;
     const sun = ctx.createRadialGradient(wx + ww * m.x, wy + wh * m.y, 2, wx + ww * m.x, wy + wh * m.y, ww * m.r);
     sun.addColorStop(0, `rgba(${m.core},1)`);
-    sun.addColorStop(0.12, `rgba(${m.halo},0.9)`);
+    // Softer halo: on a real phone the sun washed out the top shelf's light liquids (14 Dec).
+    sun.addColorStop(0.12, `rgba(${m.halo},0.62)`);
     sun.addColorStop(1, `rgba(${m.halo},0)`);
     ctx.fillStyle = sun;
     ctx.fillRect(wx, wy, ww, wh);
@@ -8153,7 +8176,7 @@ function paintScene(canvas, { chapter = 0, display = null, decor = {}, bouquets 
     c2.scale(1 / f, 1 / f);
     for (let i = 0; i < 3; i++) {
       const g = c2.createLinearGradient(wx + ww * 0.3, wy + wh * 0.4, W, H * 0.9);
-      g.addColorStop(0, `rgba(255,222,175,${mood.shaft})`);
+      g.addColorStop(0, `rgba(255,222,175,${mood.shaft * 0.7})`);
       g.addColorStop(1, 'rgba(255,222,175,0)');
       c2.fillStyle = g;
       c2.beginPath();
@@ -8806,6 +8829,96 @@ function drawSign(ctx, wx, wy, ww, wh, kind, night) {
 Object.assign(exports, { paintScene });
 };
 
+__m['session'] = function (exports) {
+'use strict';
+// Session rules for one attempt at a level: what the game decides about the
+// board and the player's tools, kept free of the page so tests can check the
+// very rules the game ships (tools/qa and test/contracts.test.js use them).
+//
+// Board situations (14 Dec phone playtest, docs/DESIGN-DECISIONS.md):
+//   open     at least one legal pour, and the blend can still be finished
+//   dead     legal pours remain, but a full search proved no finish exists
+//   stuck    no legal pour at all: the blend is interrupted
+//   unknown  legal pours remain and the search ran out of budget: nothing is
+//            claimed (a solver timeout is never proof of a dead end)
+//   won      the blend is finished
+const { legalMoves, isWon } = __r('engine');
+
+const UNDO_PER_LEVEL = 5;
+const HINTS_PER_LEVEL = 1;
+
+// Star marks from a level's par (the solver's pour count).
+function starMarks(par) {
+  return { three: Math.ceil(par * 1.25), two: Math.ceil(par * 1.7) };
+}
+
+// Stars measure pours only. Undo, Hint and Spare never change them: the game
+// never penalizes a tool it offers (a spare used to cap a level at two stars).
+function starsFor(pours, par) {
+  if (!par) return 3;
+  const { three, two } = starMarks(par);
+  return pours <= three ? 3 : pours <= two ? 2 : 1;
+}
+
+// The header counter: pours so far and the next star mark still in reach.
+function counterView(pours, par) {
+  const { three, two } = starMarks(par);
+  const [stars, mark] = pours <= three ? [3, three] : pours <= two ? [2, two] : [1, 0];
+  return { pours, stars, mark, text: `${pours}${mark ? ` ${'★'.repeat(stars)} ${mark}` : ''}` };
+}
+
+function classify(tubes, rules, solve, limit = 40000) {
+  if (isWon(tubes, rules)) return { state: 'won', legal: 0 };
+  const legal = legalMoves(tubes, rules).length;
+  if (legal === 0) return { state: 'stuck', legal };
+  const res = solve(tubes, { rules, limit });
+  if (res.solvable) return { state: 'open', legal, left: res.moves.length };
+  return { state: res.exhausted ? 'dead' : 'unknown', legal };
+}
+
+// Pours a player may make inside a proven dead end before the game calls the
+// blend interrupted. Levels 5 and 9 have traps but no board without a pour, so
+// without this a player could pour in circles forever after one quiet note.
+const DEAD_GRACE = 6;
+const interrupted = (state, poursSinceDead) => state === 'stuck' || (state === 'dead' && poursSinceDead >= DEAD_GRACE);
+
+// Which toolbar buttons the game may point at in a situation. Nothing is pointed
+// at while the blend can be finished, and Spare is never pointed at: help stays
+// the player's choice. Undo is pointed at only when undoing is known to fix it.
+function nudges(state, { rewind = 0, undoLeft = 0 } = {}) {
+  if (state === 'dead' && rewind && rewind <= undoLeft) return ['undo'];
+  return [];
+}
+
+// The buttons on the "Blend interrupted" card, in order. Trying again is first
+// and free. Every other way out is offered only when it is known to work: Undo
+// as "Undo N pours" when that many undos reach a board that can be finished, a
+// spare bottle when one more empty bottle makes the blend finishable. A plain
+// "Undo (5 left)" that cannot save the blend was offered on 33 of 50 levels
+// (tools/qa contract offers-lead-somewhere, 14 Dec) and is gone.
+function failOffers({ undoLeft = 0, rewind = 0, spares = 0, bottleHelps = false } = {}) {
+  const out = [{ id: 'restart', primary: true, cost: null }];
+  if (rewind && rewind <= undoLeft) out.push({ id: 'rewind', steps: rewind, cost: 'undo' });
+  if (spares > 0 && bottleHelps) out.push({ id: 'bottle', cost: 'spare' });
+  return out;
+}
+
+// Whether one more empty bottle makes this board finishable (a search that runs
+// out of budget does not count as yes).
+function spareHelps(tubes, rules, solve, limit = 120000) {
+  const r = { ...rules, seals: rules.seals ? [...rules.seals, null] : null };
+  return !!solve([...tubes, []], { rules: r, limit }).solvable;
+}
+
+// What the Hint button may say. A search that ran out of budget is not a dead end.
+function hintOutcome(res) {
+  if (res.solvable) return res.moves.length ? 'move' : 'nearly';
+  return res.exhausted ? 'dead' : 'unsure';
+}
+
+Object.assign(exports, { UNDO_PER_LEVEL, HINTS_PER_LEVEL, starMarks, starsFor, counterView, classify, DEAD_GRACE, interrupted, nudges, failOffers, spareHelps, hintOutcome });
+};
+
 __m['shelves'] = function (exports) {
 'use strict';
 // The shelf composition of each level: how many flacons stand on each tier, top
@@ -8997,7 +9110,7 @@ const CHATTER = [
   // same four lines repeat inside a chapter). The finale has no line: the
   // perfume's own scene speaks there.
   [
-    ['marin', 'smile', "I'm Marin, from the harbor. Salt first, always."],
+    ['marin', 'smile', "Harbor Dawn! Celeste made it for me every spring. Salt first, always."],
     ['marin', 'joy', 'Lemon peel! Smells like lemons already.'],
     ['marin', 'neutral', 'The tide is turning. Keep going.'],
     ['marin', 'thinking', 'Driftwood. My boat smells just like that.'],
@@ -9100,7 +9213,7 @@ const SCENES = {
     { who: 'elodie', mood: 'smile', text: 'Maison Celeste. Dusty, quiet, and it still smells of neroli.' },
     { note: 'To the next perfumer of this house: five perfumes are unfinished. Each was promised to someone in Rose Bay. Please finish them. C.' },
     { who: 'elodie', mood: 'thinking', text: 'Harbor Dawn, for Marin. The fisherman?' },
-    { who: 'marin', mood: 'surprised', text: "Celeste's shop, open again! She made me a perfume every spring." },
+    { who: 'marin', mood: 'surprised', text: "Celeste's shop, open again! So you are the one finishing my Harbor Dawn." },
     { who: 'marin', mood: 'sad', text: 'This one she never finished. Then she left for the island.' },
     { who: 'elodie', mood: 'smile', text: 'Then let me finish it for you.' },
   ],
@@ -9494,10 +9607,12 @@ __m['theme'] = function (exports) {
 // normal vision, 7.8 under deuteranopia and 9.1 under protanopia. The first palette
 // scored 1.9 for Violet and Iris under deuteranopia, so those two now differ in
 // lightness, not only in hue, and Amber and Bergamot were pulled apart the same way.
+// Fig Leaf was darkened a step on 14 Dec: on a real phone it sat close to Sea Salt
+// on Level 7 (20.9 then, now out of the five closest pairs, with no pair made worse).
 const ESSENCES = [
   { name: 'Rose', hex: '#d8435f' },
   { name: 'Amber', hex: '#e2b419' },
-  { name: 'Fig Leaf', hex: '#3fa98f' },
+  { name: 'Fig Leaf', hex: '#35997f' },
   { name: 'Violet', hex: '#4e3dce' },
   { name: 'Neroli', hex: '#f07a33' },
   { name: 'Iris', hex: '#2570b0' },
