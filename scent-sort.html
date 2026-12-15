@@ -2689,6 +2689,23 @@ button.shelf-slot:focus-visible { outline: 2px solid #c99a4a; outline-offset: 2p
 .overlay.boot, .overlay.boot .title:not(.leaving) { animation: none; }
 .overlay.boot:empty { background: linear-gradient(180deg, #1d1734 0%, #3a2754 26%, #7a3f6c 52%, #c4677a 70%, #eea07a 86%, #f7c48c 100%); }
 
+/* Final feedback, character-led title and shop restoration. */
+.recipe.challenge-hard{background:linear-gradient(150deg,#fff7e8,#f3c4a2) padding-box,linear-gradient(135deg,#f7d083,#9d2e32,#f4cc83) border-box;border-width:3px;box-shadow:0 0 0 2px #8e27374d,0 7px 24px #5723218c}
+.recipe.challenge-super{background:linear-gradient(150deg,#fff3e9,#e5c8ec) padding-box,linear-gradient(135deg,#f8dca0,#694497,#c25e85,#f8dca0) border-box;border-width:3px;box-shadow:0 0 0 2px #67458d66,0 7px 24px #4826608c}
+.recipe.challenge-hard .tag,.recipe.challenge-super .tag{padding:4px 10px;letter-spacing:.08em;font-size:11px;border:1px solid #ffffff70}
+#app[data-challenge=hard] #scene{outline:3px solid #a94c42;outline-offset:-3px}
+#app[data-challenge=super] #scene{outline:4px solid #8060ae;outline-offset:-4px}
+.fail-card{animation:fail-enter .52s cubic-bezier(.2,.8,.3,1) both;border-color:#c99b86}
+.fail-emblem{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 8px;border:1px solid #b87965;border-radius:50%;background:radial-gradient(circle,#fff5e3,#e8c2ac);color:#894436;font-size:32px;font-family:var(--serif);box-shadow:0 4px 14px #8e413526}
+@keyframes fail-enter{0%{opacity:0;transform:translateY(18px) scale(.96)}35%{opacity:0}100%{opacity:1;transform:none}}
+.t-tagline{color:#fff4db;font:italic 600 clamp(14px,4.1vw,19px) var(--serif);margin:7px 0 0;text-shadow:0 2px 8px #251725}
+.t-character{position:absolute;z-index:2;top:5%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:92%;color:#fff5df;text-align:left;padding:5px 10px 5px 5px;border:1px solid #f7d8a66b;border-radius:60px;background:#2c2037ba;box-shadow:0 6px 20px #28132955}
+.t-character .portrait{width:clamp(42px,15vw,65px);height:auto;flex:none;display:block}.t-character b{display:block;color:#ffdc9a;font-family:var(--serif);font-size:16px}.t-character span{display:block;font-size:10px;line-height:1.25;max-width:150px;color:#fff4dc}
+.t-mission{font-size:11px;color:#ffe9c4;line-height:1.35;max-width:255px;margin:0 auto 8px;text-align:center}
+.title .t-ground{padding-top:17px;padding-bottom:calc(19px + var(--safe-bottom))}
+.style-confirm-preview{display:block;width:100%;height:clamp(100px,25vh,190px);border-radius:13px;border:2px solid #c89e5c;margin:10px auto;background:#e6c9a8}.style-confirm .installed{color:#327455;font-weight:900;letter-spacing:.08em;font-size:11px;text-transform:uppercase}
+@media(max-height:620px){.t-character{top:0;padding:3px 8px 3px 3px}.t-character .portrait{width:39px}.t-character b{font-size:13px}.t-character span{font-size:9px}.title .t-flacon{height:min(30vh,54vw)}.t-tagline{font-size:13px;margin-top:4px}.t-mission{font-size:10px;margin-bottom:5px}.title .t-ground{padding-top:12px;padding-bottom:calc(12px + var(--safe-bottom))}}
+@media(prefers-reduced-motion:reduce){.fail-card{animation:none}}
 /* Event hierarchy and challenge identity. */
 .ev-tile{position:relative;gap:4px;min-height:92px;padding:9px 4px 8px;box-shadow:0 3px 0 #d8c4a3;background:linear-gradient(160deg,#fffaf1,#f3e6cc)}
 .ev-tile b{font-size:12px}.ev-tile span:last-child{font-size:10px;line-height:1.15;opacity:1;color:#6d4734}.ev-tile.ready{border:2px solid #c1852b;background:linear-gradient(160deg,#fff7d8,#f2d398);box-shadow:0 3px 0 #c49954,0 0 0 3px #d7a64b26}.ev-tile .ev-label{font-size:9px;font-weight:900;letter-spacing:.06em;color:#895b24;text-transform:uppercase}.ev-tile.locked{min-height:92px}
@@ -3068,6 +3085,20 @@ function sfxWin() {
   noise({ at: 0.5, dur: 1.8, gain: 0.03, freq: 9000, q: 0.5, type: 'highpass', verb: 1 });
 }
 
+// A spare is a physical new glass bottle settling onto the shelf, not a selection tap.
+function sfxSpare() {
+  tone({ freq: 210, slideTo: 145, dur: 0.13, gain: 0.14, verb: 0.22 });
+  crystal(note(2, 1), 0.04, 0.10, 0.85);
+  crystal(note(5, 1), 0.13, 0.09, 1.0);
+  celesta(note(7, 1), 0.22, 0.065);
+  sparkle(0.13, 5, 0.024, 0.25, 2);
+}
+// A gentle but distinct descending fail motif; never confused with a wrong tap.
+function sfxFail() {
+  tone({freq: 196, slideTo: 110, type: 'sine', dur: 0.33, gain: 0.12, verb: 0.35});
+  [0,-2,-4].forEach((d,i) => celesta(note(d,0),0.04+i*0.13,0.075));
+  noise({at:0.13,dur:0.25,gain:0.035,freq:1400,slideTo:450,verb:0.4});
+}
 function sfxUndo() {
   [4, 2, 0].forEach((d, i) => celesta(note(d, 1), i * 0.05, 0.04));
 }
@@ -3186,7 +3217,7 @@ function sfxJar(mult) {
   }
 }
 
-Object.assign(exports, { unlockAudio, setMuted, isMuted, sfxSelect, sfxDeselect, sfxInvalid, sfxPour, sfxCork, sfxNote, sfxRecipe, sfxCombo, sfxReveal, sfxSealBreak, sfxWin, sfxUndo, sfxTap, sfxCardIn, sfxPage, sfxVoice, sfxPeg, sfxJar });
+Object.assign(exports, { unlockAudio, setMuted, isMuted, sfxSelect, sfxDeselect, sfxInvalid, sfxPour, sfxCork, sfxNote, sfxRecipe, sfxCombo, sfxReveal, sfxSealBreak, sfxWin, sfxSpare, sfxFail, sfxUndo, sfxTap, sfxCardIn, sfxPage, sfxVoice, sfxPeg, sfxJar });
 };
 
 __m['board'] = function (exports) {
@@ -3876,13 +3907,16 @@ class Board {
         // (store reviews call blind "?" layers "a game of chance").
         const tint = this.theme.colors[b.c];
         const g = ctx.createLinearGradient(-ri, 0, ri, 0);
-        g.addColorStop(0, mixHex('#b9a9b6', tint, 0.3));
-        g.addColorStop(0.5, mixHex('#e6dbe1', tint, 0.26));
-        g.addColorStop(1, mixHex('#a8979f', tint, 0.3));
+        g.addColorStop(0, mixHex('#c0aeba', tint, 0.72));
+        g.addColorStop(0.5, mixHex('#f7e9ee', tint, 0.65));
+        g.addColorStop(1, mixHex('#8c7b88', tint, 0.76));
         ctx.fillStyle = g;
         ctx.fill();
         ctx.save();
         ctx.clip();
+        ctx.strokeStyle = 'rgba(255,255,255,0.82)';
+        ctx.lineWidth = Math.max(1, lh * 0.065);
+        ctx.setLineDash([3,2]); ctx.stroke(); ctx.setLineDash([]);
         ctx.fillStyle = 'rgba(255,255,255,0.35)';
         for (let d = 0; d < 26; d++) {
           const dx = ((d * 37) % 100) / 100;
@@ -3897,7 +3931,7 @@ class Board {
         ctx.textBaseline = 'middle';
         if (Math.abs(angle) < 0.2) {
           ctx.strokeStyle = '#FFF5E9';
-          ctx.lineWidth = 1.5;
+          ctx.lineWidth = 2.4;
           const qx = (this.symbols || this.autoSymbols) ? -ri * 0.30 : 0;
           ctx.strokeText('?', qx, cy);
           ctx.fillText('?', qx, cy);
@@ -6242,6 +6276,9 @@ function spendSpare() {
   if (sparesLeft() <= 0 || !board.addBottle()) return false;
   if (freeSpare > 0) freeSpare--, usedFree++;
   else save.bottle--, usedBottle++;
+  sfx.sfxSpare();
+  buzz([12,35,18]);
+  showTip('Spare bottle added. Any exposed colour can go into it.', 2200);
   persist();
   return true;
 }
@@ -6343,6 +6380,9 @@ function setHud() {
   tag.hidden = !lv.tag;
   tag.textContent = (lv.tag === 'super' ? 'Super Hard' : 'Hard') + (EV.isOpen(save, 'drop') ? (lv.tag === 'super' ? ' · x5 petals' : ' · x3 petals') : '');
   tag.classList.toggle('super', lv.tag === 'super');
+  $('recipe').classList.toggle('challenge-hard', lv.tag === 'hard');
+  $('recipe').classList.toggle('challenge-super', lv.tag === 'super');
+  $('app').dataset.challenge = lv.tag || '';
   if (chapterOf(current) !== paintedChapter) repaint();
 }
 
@@ -6817,11 +6857,11 @@ function updateTools() {
 
 const ORNAMENT = `<svg class="ornament" viewBox="0 0 120 12"><path d="M2 6h44M74 6h44" stroke="currentColor" stroke-width="1.2"/><path d="M60 1l5 5-5 5-5-5z" fill="currentColor"/><circle cx="50" cy="6" r="1.8" fill="currentColor"/><circle cx="70" cy="6" r="1.8" fill="currentColor"/></svg>`;
 
-function overlay(html) {
+function overlay(html, { sound = true } = {}) {
   const el = $('overlay');
   el.innerHTML = `<div class="card">${html}</div>`;
   el.hidden = false;
-  sfx.sfxCardIn();
+  if (sound) sfx.sfxCardIn();
   // Only a card that really scrolls gets the cover above its pinned button; on a
   // card that fits, the cover faded the speaker's last line (360x640, 14 Dec).
   const card = el.firstElementChild;
@@ -7087,7 +7127,7 @@ async function chapterEnd(won, evCard = null) {
     box.className = 'shelf-style';
     box.innerHTML = `${say(helper, 'joy', `A thank you from ${slot.who}: pick a look for the shop.`)}
       <div class="style-pick">${slot.options.map((o) => `<button class="style-opt" data-id="${o.id}" type="button"><canvas></canvas><span>${o.name}</span></button>`).join('')}</div>
-      <p class="ev-small">Change it any time in the shop.</p>`;
+      <p class="ev-small">Choose a style to install it in your shop. You can change it later.</p>`;
     // the notes were just shown by the bottling ceremony
     card.querySelector('.shelf-notes')?.remove();
     const clues = card.querySelector('.clues');
@@ -7108,7 +7148,7 @@ async function chapterEnd(won, evCard = null) {
         persist();
         repaint();
         box.querySelectorAll('.style-opt').forEach((x) => x.classList.toggle('on', x === btn));
-        setTimeout(go, 650);
+        confirmStyle(slot, btn.dataset.id, go);
       };
     });
   }
@@ -7163,9 +7203,11 @@ function stuck(kind = 'stuck') {
   const bottleHelps = sparesLeft() > 0 && spareHelps(board.tubes, board.rules, solve);
   const offers = failOffers({ undoLeft, rewind, spares: sparesLeft(), bottleHelps }).map((o) => o.id);
   const stakes = save.stars[current] == null ? EV.stakes(save) : [];
-  sfx.sfxInvalid();
+  sfx.sfxFail();
+  buzz([30,60,35]);
   const el = overlay(`
     <div class="kicker">${daily ? 'Daily Commission' : `Level ${current + 1}`}</div>
+    <div class="fail-emblem" aria-hidden="true">✧</div>
     <h2>Blend interrupted</h2>
     ${ORNAMENT}
     <p>${kind === 'dead' ? 'This blend can no longer be finished from here.' : 'No pours left.'} Every great perfume takes a little practice.</p>
@@ -7174,7 +7216,8 @@ function stuck(kind = 'stuck') {
     ${offers.includes('bottle') ? `<button class="btn ghost" id="o-bottle">Add a bottle (${sparesLeft()} left)</button>` : ''}
     ${fails > 1 && hintsLeft + save.ev.bonusHints > 0 ? '<p class="ev-small">A hint shows a good first pour.</p>' : ''}
     <p class="ev-stake">Every blend can be finished from the start with the bottles on the shelf.</p>
-    ${stakes.length ? `<p class="ev-stake">Trying again will ${stakes.join(' and ')}.</p>` : ''}`);
+    ${stakes.length ? `<p class="ev-stake">Trying again will ${stakes.join(' and ')}.</p>` : ''}`, { sound: false });
+  el.querySelector('.card').classList.add('fail-card');
   if (offers.includes('rewind'))
     el.querySelector('#o-rewind').onclick = () => {
       for (let i = 0; i < rewind; i++) undoStep();
@@ -7241,7 +7284,6 @@ $('btn-bottle').onclick = () => {
   if (performance.now() - lastSpareAt < 600) return;
   if (spendSpare()) {
     lastSpareAt = performance.now();
-    sfx.sfxSelect();
   }
   afterMove();
 };
@@ -7430,12 +7472,25 @@ function chooseStyle(slot, { first = false } = {}) {
         persist();
         repaint();
         el.querySelectorAll('.style-opt').forEach((x) => x.classList.toggle('on', x === b));
-        setTimeout(resolve, first ? 650 : 300);
+        confirmStyle(slot, b.dataset.id, resolve);
       };
     });
     const back = el.querySelector('#style-back');
     if (back) back.onclick = () => (sfx.sfxTap(), resolve());
   });
+}
+
+// Show the actual selected decoration painted with the same renderer as gameplay.
+function confirmStyle(slot, id, next) {
+  const chosen = slot.options.find((o) => o.id === id);
+  const el = overlay(`<div class="kicker">Maison Celeste · Shop restored</div>
+    <h2>${chosen.name}</h2><p class="installed">✓ Installed in your shop</p>
+    <canvas class="style-confirm-preview" aria-label="Your new shop decoration"></canvas>
+    <p>Your new decoration is now part of the room you play in. Your choice is saved.</p>
+    <button class="btn" id="style-continue">Lovely, continue</button>`, {sound:false});
+  el.querySelector('.card').classList.add('style-confirm');
+  stylePreview(el.querySelector('canvas'), save.decor, slot.key);
+  el.querySelector('#style-continue').onclick = () => { sfx.sfxTap(); next(); };
 }
 
 // The room is painted at full screen size off screen, then its upper part (the
@@ -7470,6 +7525,9 @@ function stylePreview(thumb, decor, key) {
   const want = r.width / r.height;
   if (w / h > want) h = w / want;
   else w = h * want;
+  // Keep the source crop inside the real painted canvas at every preview ratio.
+  const shrink = Math.min(1, sc.width / w, sc.height / h);
+  w *= shrink; h *= shrink;
   const cx = (fx + fw / 2) * sc.width;
   const cy = (fy + fh / 2) * sc.height;
   const x = Math.max(0, Math.min(sc.width - w, cx - w / 2));
@@ -7534,6 +7592,8 @@ function playDaily() {
     $('recipe-title').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     $('level-label').textContent = lv.twist;
     $('level-tag').hidden = true;
+    $('recipe').classList.remove('challenge-hard','challenge-super');
+    $('app').dataset.challenge = '';
     board.load({ ...lv, shelves: null, recipeName: 'Commission' });
     renderEssences();
     updateTools();
@@ -7661,6 +7721,7 @@ $('btn-home').onclick = () => {
   openHome();
 };
 
+document.addEventListener('click', () => sfx.unlockAudio(), { capture: true, passive: true });
 window.addEventListener('resize', repaint);
 document.fonts?.ready.then(() => board.draw());
 repaint();
@@ -9340,12 +9401,12 @@ const CLUES = [
 // 'end' after its Level 10, right after the bottling ceremony.
 const SCENES = {
   'c1-open': [
-    { who: 'elodie', mood: 'smile', text: 'Maison Celeste. Dusty, quiet, and it still smells of neroli.' },
+    { who: 'elodie', mood: 'smile', text: 'My new shop, Maison Celeste. Dusty, quiet, and still smelling of neroli.' },
     { note: 'To the next perfumer of this house: five perfumes are unfinished. Each was promised to someone in Rose Bay. Please finish them. C.' },
     { who: 'elodie', mood: 'thinking', text: 'Harbor Dawn, for Marin. The fisherman?' },
     { who: 'marin', mood: 'surprised', text: "Celeste's shop, open again! So you are the one finishing my Harbor Dawn." },
     { who: 'marin', mood: 'sad', text: 'This one she never finished. Then she left for the island.' },
-    { who: 'elodie', mood: 'smile', text: 'Then let me finish it for you.' },
+    { who: 'elodie', mood: 'smile', text: 'Then let me finish it for you. Every blend will uncover another note.' },
   ],
   'c1-mid': [
     { who: 'marin', mood: 'thinking', text: 'Every evening Celeste walked to the pier at sunset.' },
@@ -9777,6 +9838,7 @@ __m['title'] = function (exports) {
 // silhouette). One big button continues where the player left off; its tap also
 // unlocks sound on phones.
 const { PERFUMES, collectionFlacon, perfumeState, noteLayers } = __r('story');
+const { portrait } = __r('portraits');
 const sfx = __r('audio');
 
 function blossom(x, s, d) {
@@ -9861,12 +9923,14 @@ function showTitle(root, { level, perfumes, onPlay }) {
         <div class="t-kicker">A perfume shop by the sea</div>
         <h1 class="t-logo">Scent Sort</h1>
         <div class="t-rule"><span></span><i></i><span></span></div>
+        <p class="t-tagline">Sort the scents. Bottle the memories.</p>
       </div>
       <div class="t-hero">
         <div class="t-sea"><div class="t-sun"></div><div class="t-path"></div></div>
         <svg class="t-town" viewBox="0 0 220 44" aria-hidden="true"><path fill="#3a2a4a" d="M0 44 V30 h10 v-8 l7 -6 l7 6 v8 h8 v-12 h12 v12 h6 v-16 l8 -7 l8 7 v16 h10 v-10 l6 -5 l6 5 v10 h12 v-6 h10 v6 h8 v-14 h3 v-6 h3 v6 h3 v14 h12 v-8 l9 -6 l9 6 v8 h14 v-4 q20 -3 40 4 V44 Z"/><rect class="win" x="13" y="27" width="2" height="3"/><rect class="win" x="36" y="24" width="2" height="3"/><rect class="win" x="58" y="21" width="2" height="3"/><rect class="win" x="63" y="28" width="2" height="3"/><rect class="win" x="84" y="30" width="2" height="2"/><rect class="win" x="120" y="27" width="2" height="3"/><rect class="win" x="146" y="31" width="2" height="2"/><rect class="win" x="152" y="31" width="2" height="2"/></svg>
         <svg class="t-light" viewBox="0 0 60 90" aria-hidden="true"><defs><linearGradient id="tray" x1="1" x2="0"><stop offset="0" stop-color="#fff0c8" stop-opacity=".55"/><stop offset="1" stop-color="#fff0c8" stop-opacity="0"/></linearGradient></defs><path class="t-beamray" d="M31 18 L-110 4 L-110 30 Z" fill="url(#tray)"/><path d="M24 90 L27 22 L35 22 L38 90 Z" fill="#f3ead9"/><path d="M25.2 62 h11.6 l.5 9 h-12.6 Z M26 40 h10 l.4 8 h-10.8 Z" fill="#b8433f"/><rect x="25" y="14" width="12" height="9" rx="1.5" fill="#ffe7a8"/><path d="M23 14 L31 6 L39 14 Z" fill="#3b2a3e"/><path d="M8 90 Q30 74 54 90 Z" fill="#2b2238"/></svg>
         <svg class="t-gulls" viewBox="0 0 120 40" aria-hidden="true"><path d="M10 20 q6 -6 12 0 q6 -6 12 0" /><path d="M60 8 q4 -4 8 0 q4 -4 8 0" /><path d="M88 26 q3 -3 6 0 q3 -3 6 0" /></svg>
+        <div class="t-character">${portrait('elodie','smile',70)}<div><b>Meet Elodie</b><span>Rose Bay's new perfumer</span></div></div>
         <div class="t-row">
           ${mini(others[0])}${mini(others[1])}
           <div class="t-stage">${hero(PERFUMES[done] || null)}</div>
@@ -9876,7 +9940,8 @@ function showTitle(root, { level, perfumes, onPlay }) {
       </div>
       <div class="t-ground">
         <div class="t-bottom">
-          <button class="btn t-play" type="button">${level > 0 ? `Continue <small>Level ${level + 1}</small>` : 'Open the shop'}</button>
+          <p class="t-mission">Finish five promised perfumes, restore Maison Celeste, and uncover a mystery.</p>
+          <button class="btn t-play" type="button">${level > 0 ? `Continue <small>Level ${Math.min(50,level + 1)}</small>` : 'Open the shop'}</button>
           <div class="t-progress">${PERFUMES.map((p, k) => `<span class="${k < done ? 'on' : ''}" style="--c:${p.color}"></span>`).join('')}</div>
           <div class="t-sub">${done} of 5 perfumes finished</div>
         </div>
@@ -9885,6 +9950,7 @@ function showTitle(root, { level, perfumes, onPlay }) {
   root.hidden = false;
   document.body.classList.add('on-title');
   root.querySelector('.t-play').onclick = () => {
+    sfx.unlockAudio();
     sfx.sfxTap();
     sfx.sfxCardIn();
     const t = root.querySelector('.title');
