@@ -2763,6 +2763,17 @@ button.shelf-slot:focus-visible { outline: 2px solid #c99a4a; outline-offset: 2p
 .style-opt.on:after{content:'✓';position:absolute;right:9px;top:9px;border-radius:50%;background:#285844;color:white;width:24px;line-height:24px;font-size:15px;border:1px solid white}
 .chapter-pick .shelf-style .ev-small{font-size:13px;line-height:1.3;margin:8px 0 0}
 @media(max-height:620px){.chapter-pick .shelf-slot svg{height:44px}.chapter-pick .shelf::after{top:42px}.chapter-pick .shelf-label span{display:none}.chapter-pick .shelf-label{padding-top:8px}.chapter-pick .clue-line{font-size:17px;margin:6px 0}.chapter-pick .style-opt span{font-size:15px}.chapter-pick .gift-title{font-size:14px}}
+.epilogue{justify-content:flex-start;gap:10px;padding:20px 14px calc(24px + env(safe-area-inset-bottom));touch-action:pan-y}
+.epilogue>*{flex:none}.epilogue>:first-child{margin-top:auto}.epilogue>:last-child{margin-bottom:auto}
+.epilogue h2{font-size:clamp(25px,4.3vh,34px);margin:0}
+.epilogue .epi-shelf{max-width:100%;padding:0 4px 4px}.epi-fl svg{max-width:15vw;height:auto}
+.epi-who svg{max-width:14vw;height:auto}
+.postcard{max-width:330px;background:#fff2d9;color:#542c21;padding:15px 18px;border-radius:6px;text-align:left;box-shadow:0 5px 24px #16080c55}
+.postcard b{font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:#894226}
+.postcard p{font:500 15px/1.32 Georgia,serif;margin:7px 0}.postcard i{font:20px 'Caveat',cursive;color:#893536}
+.epilogue .btn,.epilogue .epi-stars,.epilogue .epi-small{animation:none}
+@media(prefers-reduced-motion:reduce){.epilogue,.epilogue *{animation:none!important}}
+@media(max-height:680px){.epilogue{gap:6px}.epilogue .epi-cast{display:none}.epi-fl svg{max-height:58px}.postcard p{font-size:14px}}
 </style>
   </head>
   <body>
@@ -3777,7 +3788,7 @@ class Board {
       }
       this.wasSealed[i] = now;
     });
-    this.onMove && this.onMove({ solved, color: a.color, tubes: this.tubes });
+    this.onMove && this.onMove({ solved, recipe: this.isRecipe(a.to), color: a.color, tubes: this.tubes });
   }
 
   // ---------- particles ----------
@@ -5202,9 +5213,13 @@ function isWon(tubes, rules) {
 
 function legalMoves(tubes, rules) {
   const moves = [];
+  // The seals depend only on this position, not on each potential move.
+  const blocked = rules?.seals ? tubes.map((_,i) => isSealed(tubes,i,rules)) : null;
+  const openRules = blocked ? { ...rules, seals:null } : rules;
   for (let a = 0; a < tubes.length; a++) {
+    if (blocked?.[a] || !tubes[a].length) continue;
     for (let b = 0; b < tubes.length; b++) {
-      if (pourAmount(tubes, a, b, rules) > 0) moves.push([a, b]);
+      if (!blocked?.[b] && pourAmount(tubes, a, b, openRules) > 0) moves.push([a, b]);
     }
   }
   return moves;
@@ -5386,7 +5401,17 @@ function onFail(save) {
       ev.nightRest = 2;
     }
   }
-  if (ev.race) for (let k = 0; k < RIVALS.length; k++) if (rand(ev) < RIVALS[k].skill * 0.45) ev.race.rivals[k] = Math.min(RACE_GOAL, ev.race.rivals[k] + 1);
+  if (ev.race) {
+    const r = ev.race;
+    for (let k = 0; k < RIVALS.length; k++) if (rand(ev) < RIVALS[k].skill * 0.45) r.rivals[k] = Math.min(RACE_GOAL, r.rivals[k] + 1);
+    if (r.rivals.some(v => v >= RACE_GOAL)) {
+      const result = raceResult(save, r);
+      if (card) card.body += '<p>Market Day also ended. Your shop earned ' + r.me * 2 + ' petals.</p>';
+      else card = result;
+      ev.race = null;
+      ev.raceRest = 1;
+    }
+  }
   return card;
 }
 
@@ -5420,8 +5445,9 @@ function onWin(save, { firstTry, stars, tag = null }) {
   if (ev.race) {
     const r = ev.race;
     // The player's win lands first: reaching the goal on this win wins the race.
-    r.me++;
-    if (r.me < RACE_GOAL)
+    // Older saves may contain a rival who already finished on a restart.
+    if (!r.rivals.some(v => v >= RACE_GOAL)) r.me++;
+    if (r.me < RACE_GOAL && !r.rivals.some(v => v >= RACE_GOAL))
       for (let k = 0; k < RIVALS.length; k++) {
         const roll = rand(ev);
         const step = roll < RIVALS[k].skill * 0.18 ? 2 : roll < RIVALS[k].skill ? 1 : 0;
@@ -6242,7 +6268,7 @@ const { LEVELS } = __r('levels');
 const { THEME } = __r('theme');
 const { paintScene } = __r('scene');
 const { isSolvedTube, isSealed, pourAmount, pour, cloneTubes, legalMoves, isWon } = __r('engine');
-const { solve } = __r('solver');
+const { solve, searchSteps } = __r('solver');
 const { stepsToSafe } = __r('rewind');
 const { UNDO_PER_LEVEL, HINTS_PER_LEVEL, starsFor, counterView, classify, failOffers, hintOutcome, spareHelps, startTips } = __r('session');
 const sfx = __r('audio');
@@ -6337,7 +6363,7 @@ if (save.attempt != null && !canResume(save.attempt)) {
   persist();
 }
 const welcomeBack = EV.checkWelcome(save);
-let current = save.level;
+let current = LEVELS[save.resume?.level] ? save.resume.level : save.level;
 let attemptFailed = false;
 let order = null;
 let undoLeft = UNDO_PER_LEVEL;
@@ -6418,7 +6444,8 @@ const board = new Board($('board'), {
       save.attempt = current;
       persist();
     }
-    if (order && order.done === null && m.solved) {
+    if (order && order.done === null && m.solved && !m.recipe) {
+      order.decidedAt = pours;
       order.done = m.color === order.color;
       showTip(order.done ? `${order.name}: ${order.thanks}` : `${order.name} wanted the ${order.colorName} first. Next time!`, 3200);
       renderOrder();
@@ -6497,10 +6524,11 @@ const STAR_ART = (() => {
 
 // The cleared level whose follow-up never ran: the one before i, or the last
 // level itself (the epilogue). Null when nothing is owed.
+const storyComplete = () => LEVELS.every((_, i) => !!save.stars[i]);
 function owedAfter(i) {
   const last = LEVELS.length - 1;
   const cands = [i - 1];
-  if (i === last) cands.push(last);
+  if (i === last && storyComplete()) cands.push(last);
   for (const w of cands) {
     if (w < 0 || save.stars[w] == null) continue;
     const after = sceneAfter(w);
@@ -6620,7 +6648,7 @@ function startLevel(i, { skipIntro = false } = {}) {
   renderEssences();
   fitBoard(lv);
   const tips = startTips({
-    tip: lv.tip,
+    tip: current === 3 && !save.stars[3] ? 'One empty bottle. Free a color you can match next.' : lv.tip,
     resume: !!resume,
     gift,
     spares: sparesLeft(),
@@ -6653,9 +6681,8 @@ function startLevel(i, { skipIntro = false } = {}) {
 }
 
 function updateGuide() {
-  // The hand guides Level 1 and only the first pour of Level 2, then lets go:
-  // forced guidance past the first few moves reads as a long tutorial.
-  const limit = current === 0 ? 2 : current === 1 ? 1 : 0;
+  // A first-pour suggestion for the first single-empty challenge. Never restrict input.
+  const limit = daily ? 0 : current === 0 ? 2 : current === 1 || (current === 3 && !save.stars[3]) ? 1 : 0;
   if (pours >= limit || !board.tubes.length) {
     board.guide = null;
     return;
@@ -6762,17 +6789,37 @@ function renderEssences() {
     .join('');
 }
 
-// Evaluate the settled board, never the middle of a pour. An exhausted search
-// proves a dead end; hitting the search budget does not. The result card is
-// immediate and recovery is an explicit choice, not an automatic undo.
+// Keep input responsive during the larger searches. Only a proof about the
+// current settled position may interrupt play, never a timeout or stale result.
+let checkVersion = 0;
 function checkDeadEnd() {
-  if (!board.tubes.length || levelDone || board.anim || board.locked || !$('overlay').hidden) return false;
-  const res = classify(board.tubes, board.rules, solve);
-  if (res.state === 'stuck' || res.state === 'dead') {
-    stuck(res.state);
+  const version = ++checkVersion;
+  const position = board.tubes;
+  const active = () => version === checkVersion && position === board.tubes &&
+    !levelDone && !board.anim && !board.locked && $('overlay').hidden;
+  if (!active() || !position.length || isWon(position,board.rules)) return false;
+  if (!legalMoves(position,board.rules).length) {
+    stuck('stuck');
     return true;
   }
-  return false;
+  const search = searchSteps(position, { rules:board.rules, limit:40000 });
+  function step() {
+    if (!active()) return false;
+    const until = performance.now() + 5;
+    do {
+      const result = search.next();
+      if (result.done) {
+        if (result.value.exhausted && active()) {
+          stuck('dead');
+          return true;
+        }
+        return false;
+      }
+    } while (performance.now() < until);
+    requestAnimationFrame(step);
+    return false;
+  }
+  return step();
 }
 
 // The board is saved after every pour, undo and spare flacon, so closing the app
@@ -7069,7 +7116,10 @@ function win() {
   const last = current === LEVELS.length - 1;
   levelDone = true;
   const firstClear = save.stars[current] == null;
-  if (lv.finale && firstClear) save.bottle += 1;
+  const complete = firstClear && LEVELS.every((_,i) => i === current || save.stars[i]);
+  const chapterReady = lv.finale && firstClear && (!last || complete);
+  if (complete) save.endingPending = true;
+  if (chapterReady || (complete && !last)) save.bottle += 1;
   save.level = Math.max(save.level, last ? current : current + 1);
   const par = lv.stats?.moves;
   const stars = starsFor(pours, par);
@@ -7080,7 +7130,7 @@ function win() {
   // Replays from the Recipe book give stars only: events, petals and streaks move
   // on first clears, so replaying Level 1 cannot farm them (a tester did, 41 petals).
   const evr = firstClear ? EV.onWin(save, { firstTry: !attemptFailed, stars, tag: lv.tag || null }) : { chips: '', card: null };
-  const orderChip = EV.orderResult(save, order);
+  const orderChip = firstClear ? EV.orderResult(save, order) : '';
   if (orderChip) evr.chips = evr.chips ? evr.chips.replace('</div>', orderChip + '</div>') : `<div class="ev-chips">${orderChip}</div>`;
   const orderDone = order && order.done === true;
   const orderWho = order;
@@ -7088,10 +7138,10 @@ function win() {
   renderOrder();
   attemptFailed = false;
   const pages = EV.payAlbumPages(save);
-  if (evr.card && pages.length) evr.chips = evr.chips.replace('</div>', `<span class="chip">${EV.ICON.album}Gold label</span></div>`);
+  if (evr.card && pages.length) evr.chips = evr.chips.replace('</div>', `<span class="chip">${EV.ICON.album}Gold label · +${15 * pages.length} petals</span></div>`);
   if (evr.card && pages.length) {
     /* chip added above */
-  } else if (pages.length && lv.finale) evr.chips = (evr.chips || '<div class="ev-chips"></div>').replace('</div>', `<span class="chip">${EV.ICON.album}Gold label</span></div>`);
+  } else if (pages.length && lv.finale) evr.chips = (evr.chips || '<div class="ev-chips"></div>').replace('</div>', `<span class="chip">${EV.ICON.album}Gold label · +${15 * pages.length} petals</span></div>`);
   else if (pages.length)
     evr.card = {
       kicker: 'Scent Album',
@@ -7113,15 +7163,15 @@ function win() {
   const ch = chapterOf(current);
   const inChapter = current % 10;
   const pips = Array.from({ length: 10 }, (_, k) => `<span class="pip ${k <= inChapter ? 'on' : ''} ${k === inChapter ? 'now' : ''}"></span>`).join('');
-  const nextLine = lv.finale
+  const nextLine = chapterReady
     ? `<p>${CHAPTERS[ch].title} is complete. A gift for ${CHAPTERS[ch].for.replace(/\.$/, '')}.<br/>+1 spare bottle</p>`
-    : ''; // the pips and "4 of 10 notes" already show how far the perfume is
+    : complete ? '<p>All 50 blends complete. +1 spare bottle</p>' : last && !storyComplete() ? '<p>Finish the remaining blends to open the last letter.</p>' : '';
   // The headline matches the stars: praise words only for a three-star blend.
   const titles = stars === 3 ? ['Exquisite!', 'Divine!', 'Perfect blend!', 'Beautiful!'] : stars === 2 ? ['Lovely!', 'Well blended!', 'Nicely done!'] : ['Blended!', 'Done!', 'It holds together!'];
   const pyramid = pyramidHtml(lv);
   const el = overlay(`
     <div class="kicker">Level ${current + 1} complete</div>
-    <h2>${lv.finale ? 'Perfume finished!' : titles[current % titles.length]}</h2>
+    <h2>${chapterReady ? 'Perfume finished!' : titles[current % titles.length]}</h2>
     <div class="stars">${starRow}</div>
     ${parLine}
     <div class="win-recipe">
@@ -7140,7 +7190,14 @@ function win() {
   el.querySelector('#next').onclick = async () => {
     sfx.sfxTap();
     // On a finale the bottling ceremony comes first; event news waits for the shelf.
-    if (evr.card && !lv.finale) await eventCard(evr.card);
+    if (evr.card && (!chapterReady || last || complete)) await eventCard(evr.card);
+    if (complete) {
+      if (!last && lv.finale) await chapterEnd(current, null, () => chapterEnd(LEVELS.length - 1));
+      else await chapterEnd(LEVELS.length - 1);
+      return;
+    }
+    if (last) return openHome('Levels');
+    if (lv.finale && !firstClear) return openHome('Levels');
     const won = current;
     const after = sceneAfter(won);
     const playAfter = async () => {
@@ -7152,6 +7209,7 @@ function win() {
     };
     if (lv.finale) return chapterEnd(won, evr.card);
     await playAfter();
+    if (save.stars[won + 1] && save.stars[LEVELS.length - 1] && !storyComplete()) return openHome('Levels');
     startLevel(won + 1);
   };
 }
@@ -7159,7 +7217,7 @@ function win() {
 // The end of a chapter: bottle the perfume, play the scene after it, then the
 // shelf with the style pick. Also run on launch when a reload cut it short
 // (the win was saved, but the ceremony, the end scene or the pick never ran).
-async function chapterEnd(won, evCard = null) {
+async function chapterEnd(won, evCard = null, follow = null) {
   const last = won === LEVELS.length - 1;
   const after = sceneAfter(won);
   const playAfter = async () => {
@@ -7186,7 +7244,10 @@ async function chapterEnd(won, evCard = null) {
     gone = true;
     // The last perfume goes straight to the ending: event news there broke the beat.
     if (evr.card && !last) await eventCard(evr.card);
-    last ? epilogue() : startLevel(won + 1);
+    if (follow) return follow();
+    if (last) return epilogue();
+    if (save.stars[won + 1] && save.stars[LEVELS.length - 1]) return openHome('Levels');
+    startLevel(won + 1);
   };
   showShelf($('overlay'), {
     cleared: LEVELS.map((_, i) => save.stars[i] != null),
@@ -7369,6 +7430,14 @@ function undoStep() {
     // An undone pour no longer counts toward stars: Undo used to cost two pours
     // (the mistake and the redo) while a free Restart cost none.
     pours = Math.max(0, pours - 1);
+    if (order && order.done !== null && (order.decidedAt != null ? pours < order.decidedAt :
+        !board.tubes.some((_, i) => !board.isRecipe(i) && board.done(i)))) {
+      order.done = null;
+      delete order.decidedAt;
+      renderOrder();
+      showTip('Order reopened. Finish ' + order.colorName + ' first.', 2500);
+    }
+    updateGuide();
   }
   return r;
 }
@@ -7539,7 +7608,12 @@ async function openPost() {
 
 function epilogue() {
   const stars = Object.values(save.stars).reduce((a, b) => a + b, 0);
-  showEpilogue($('overlay'), { stars, maxStars: LEVELS.length * 3, onDone: openHome });
+  levelDone = true;
+  showEpilogue($('overlay'), { stars, maxStars: LEVELS.length * 3, onDone: () => {
+    save.endingPending = false;
+    persist();
+    openHome('Levels');
+  } });
 }
 
 // "Choose a style": two painted previews of the shop, one per option. The pick is
@@ -7674,7 +7748,7 @@ function streakRow(n) {
 function dailyIntro() {
   const e = overlay(`<div class="kicker">Daily Commission</div><h2>A new recipe each day</h2>${ORNAMENT}<p>Fill the crystal flacon in note order and finish the other bottles. Today's first delivery earns petals for Petal Drop; seven consecutive days earn a spare bottle.</p><button class="btn" id="d-start">Accept commission</button><button class="btn ghost" id="d-later">Back to shop</button>`);
   e.querySelector('#d-start').onclick = playDaily;
-  e.querySelector('#d-later').onclick = openHome;
+  e.querySelector('#d-later').onclick = () => openHome('Events');
 }
 function playDaily() {
   const el = overlay(`<div class="kicker">Daily Commission</div><h2>Celeste is writing today's recipe</h2>${ORNAMENT}<p class="ev-small">A new puzzle every day, the same for everyone.</p>`);
@@ -7734,15 +7808,16 @@ function dailyDone() {
 }
 
 function openHome(section = save.level >= 2 ? 'Events' : 'Levels') {
-  const finished = save.perfumes >= 5 && levelDone && current === LEVELS.length - 1;
+  const finished = storyComplete() && levelDone;
+  const gap = LEVELS.findIndex((_,i) => !save.stars[i]);
+  const resumeIndex = levelDone && gap >= 0 && save.stars[save.level] ? gap : save.level;
   showShelf($('overlay'), {
         cleared: LEVELS.map((_, i) => save.stars[i] != null),
     done: save.perfumes,
-    continueLabel: finished ? 'Read the epilogue' : `Continue Level ${(levelDone ? save.level : current) + 1}`,
+    continueLabel: finished ? 'Read the epilogue' : `Continue Level ${(levelDone || daily ? resumeIndex : current) + 1}`,
     onContinue: () => {
       if (finished) epilogue();
-      else if (daily) startLevel(save.level);
-      else if (levelDone) startLevel(save.level);
+      else if (daily || levelDone) startLevel(resumeIndex);
       else { $('overlay').hidden = true; checkDeadEnd(); }
     },
   });
@@ -7870,10 +7945,17 @@ const q = new URLSearchParams(location.search).get('level');
 if (q) { startLevel(Number(q) - 1); $('overlay').classList.remove('boot'); }
 else
   showTitle($('overlay'), {
-    level: current,
+    level: !save.resume && save.stars[current] && !storyComplete() ? LEVELS.findIndex((_,i) => !save.stars[i]) : current,
+    complete: storyComplete() && !save.resume,
     perfumes: save.perfumes,
     onPlay: async () => {
       setHud();
+      if (storyComplete() && !save.resume) {
+        levelDone = true;
+        if (!save.scenes['c5-end'] || save.perfumes < 5) return chapterEnd(LEVELS.length - 1);
+        if (save.endingPending !== false) return epilogue();
+        return openHome('Levels');
+      }
       if (welcomeBack) await eventCard(EV.welcomeCard(save));
       // The letter opens by itself once a day; if it is closed unclaimed, it waits
       // on its Home tile instead of opening again on every launch (a tester saw
@@ -7883,7 +7965,7 @@ else
         persist();
         await openPost();
       }
-      startLevel(current);
+      startLevel(!save.resume && save.stars[current] && !storyComplete() ? LEVELS.findIndex((_,i) => !save.stars[i]) : current);
     },
   });
 // Console hook for reviewers and tools/qa (the rules travel with it, so the QA
@@ -9296,7 +9378,10 @@ function heuristic(tubes, rules) {
 
 // Best-first search. Returns { solvable, moves, explored }.
 // moves is a short (not always shortest) solution as [from, to] pairs.
-function solve(start, { rules = {}, limit = 200000 } = {}) {
+function solve(start, options) {
+  return searchSteps(start, options, false).next().value;
+}
+function* searchSteps(start, { rules = {}, limit = 200000 } = {}, sliced = true) {
   const seen = new Map();
   const startKey = stateKey(start, rules);
   seen.set(startKey, null);
@@ -9335,6 +9420,7 @@ function solve(start, { rules = {}, limit = 200000 } = {}) {
   push({ tubes: start, hidden: start.map((t, i) => rules.hidden?.[i] || 0), g: 0, f: 2 * heuristic(start, rules), key: startKey });
   let explored = 0;
   while (heap.length > 0) {
+    if (sliced && explored && explored % 16 === 0) yield;
     const node = pop();
     explored++;
     const nodeRules = { ...rules, hidden: node.hidden };
@@ -9418,7 +9504,7 @@ function stuckRate(start, { rules = {}, runs = 200, seed = 7, maxMoves = 300 } =
   return { stuckRate: stuck / runs, avgMoves: totalMoves / runs };
 }
 
-Object.assign(exports, { solve, rng, stuckRate });
+Object.assign(exports, { solve, searchSteps, rng, stuckRate });
 };
 
 __m['story'] = function (exports) {
@@ -9541,7 +9627,7 @@ const CLUES = [
   'She bought two fig pastries every Sunday.',
   "Her letters went to 'the blue boat'.",
   'Once a year the lighthouse turned three times.',
-  'M. is Marin. He never crossed the bay.',
+  'M. is Marin. The blue boat finally crossed the bay.',
 ];
 
 // 'open' plays before the chapter's first level (chapter 1: after Level 4, so the
@@ -9625,8 +9711,8 @@ const SCENES = {
   'c5-end': [
     { who: 'marin', mood: 'joy', text: 'It smells like the day we met. I am going, Elodie. Tonight.' },
     { who: 'ambrose', mood: 'smile', text: 'One, two, three. The light is on for you, old friend.' },
-    { note: 'A postcard from the island, two weeks later: "He came, and he wore your perfume. The house is yours now. C. and M."' },
-    { who: 'elodie', mood: 'joy', text: 'Maison Celeste is open again. Who needs a perfume next?' },
+    { note: 'Two weeks later, a postcard arrives from the island. Two names are signed at the bottom.' },
+    { who: 'elodie', mood: 'joy', text: 'Celeste and Marin. At last.' },
   ],
 };
 
@@ -9921,10 +10007,14 @@ function showEpilogue(root, { stars, maxStars, onDone }) {
       <div class="epi-kicker">Rose Bay, the end of summer</div>
       <h2>Maison Celeste<br/>is open again</h2>
       <div class="epi-shelf">${row}</div>
-      <p class="epi-line">Fifty notes, five perfumes,<br/>and one crossing of the bay.</p>
+      <article class="postcard"><b>From the island · Two weeks later</b>
+      <p>Dear Elodie,</p>
+      <p>The M. on the envelope was Marin. I used to wait at the pier for his blue boat. After forty years, three flashes from the lighthouse finally brought him across the bay. I knew your Unsent Rose before I saw his face.</p>
+      <p>This Sunday we ate both pastries. The shop is yours now.</p>
+      <i>With love, Celeste &amp; Marin</i></article>
       <div class="epi-cast">${cast}</div>
       <div class="epi-stars"><b>${stars}</b> of ${maxStars} stars</div>
-      <p class="epi-small">${stars < maxStars ? 'Replay any level from the shop book to earn all three stars.' : 'Every blend is a master blend. Celeste would be proud.'}</p>
+      <p class="epi-small">${stars < maxStars ? 'Visit the Recipe book to find your missing stars.' : 'Three stars on all 50 blends. Your collection is complete.'}</p>
       <button class="btn" id="epi-go">Back to the shop</button>
     </div>`;
   root.hidden = false;
@@ -10052,7 +10142,7 @@ function hero(perfume) {
     .replace(/\{FS\}/g, fs);
 }
 
-function showTitle(root, { level, perfumes, onPlay }) {
+function showTitle(root, { level, perfumes, onPlay, complete }) {
   const blooms = [
     [8, 0, 0.8], [30, 3.5, 0.6], [72, 1.6, 0.75], [90, 6.2, 0.65],
   ].map(([x, d, s]) => blossom(x, s, d)).join('');
@@ -10088,8 +10178,8 @@ function showTitle(root, { level, perfumes, onPlay }) {
       </div>
       <div class="t-ground">
         <div class="t-bottom">
-          <p class="t-mission">Finish five promised perfumes, restore Maison Celeste, and uncover a mystery.</p>
-          <button class="btn t-play" type="button">${level > 0 ? `Continue <small>Level ${Math.min(50,level + 1)}</small>` : 'Open the shop'}</button>
+          <p class="t-mission">${complete ? 'Five perfumes finished. The shop is yours.' : 'Finish five promised perfumes, restore Maison Celeste, and uncover a mystery.'}</p>
+          <button class="btn t-play" type="button">${complete ? 'Return to the shop' : level > 0 ? `Continue <small>Level ${Math.min(50,level + 1)}</small>` : 'Open the shop'}</button>
           <div class="t-progress">${PERFUMES.map((p, k) => `<span class="${k < done ? 'on' : ''}" style="--c:${p.color}"></span>`).join('')}</div>
           <div class="t-sub">${done} of 5 perfumes finished</div>
         </div>
