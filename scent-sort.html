@@ -2665,6 +2665,31 @@ button.shelf-slot:focus-visible { outline: 2px solid #c99a4a; outline-offset: 2p
 @media (prefers-reduced-motion: reduce) { .cer-marry { animation: none; opacity: 1; } }
 .win-txt span .note-dot { width: 8px; height: 8px; margin: 0 4px 1px 0; }
 
+/* Chapter end on a phone browser (second phone playtest, 14 Dec: the card
+   scrolled about 220 px at 390x664). Order of importance: the perfume earned, the
+   look to pick, the next perfume on the button, then the newest clue. */
+.shelf-card .style-pick { margin: 6px 0 2px; }
+.shelf-card .shelf-style .ev-small { margin: 2px 0 0; }
+@media (max-height: 760px) {
+  .shelf-card .shelf { margin-top: 8px; }
+  .shelf-card .shelf-slot svg { height: 64px; }
+  .shelf-card .shelf::after { top: 62px; }
+  .shelf-card .shelf-notes { margin: 4px 0; }
+  .shelf-card .clues { margin: 8px 0; padding: 8px 12px; }
+  .shelf-card .say { margin: 6px 0; }
+  .shelf-card h2 { margin: 2px 0; }
+}
+/* With a look to pick, the mystery shrinks to its newest clue on one line. */
+.shelf-card .clue-line { margin: 8px 0 0; font-family: 'Caveat', cursive; font-size: 19px; color: #3d2414; text-align: center; }
+.shelf-card .clue-line b { font-family: var(--sans, inherit); font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #6b4a2e; margin-right: 6px; }
+@media (max-height: 760px) { .shelf-card .style-opt canvas { max-height: 80px; object-fit: cover; } .shelf-card .shelf .shelf-label { padding-top: 10px; } }
+
+/* While the scripts load, the overlay is the title's sky, so the first frame is
+   not an empty shop with tool counters (seen on a fresh load, 15 Dec). The title
+   fills the overlay at once; a level link hides it. */
+.overlay.boot, .overlay.boot .title { animation: none; }
+.overlay.boot:empty { background: linear-gradient(180deg, #1d1734 0%, #3a2754 26%, #7a3f6c 52%, #c4677a 70%, #eea07a 86%, #f7c48c 100%); }
+
 </style>
   </head>
   <body>
@@ -2712,7 +2737,7 @@ button.shelf-slot:focus-visible { outline: 2px solid #c99a4a; outline-offset: 2p
           <svg><use href="#i-flacon" /></svg><span class="tool-count" id="bottle-count">2</span><span class="tool-name">Spare</span>
         </button>
       </footer>
-      <div class="overlay" id="overlay" hidden></div>
+      <div class="overlay boot" id="overlay"></div>
       <div class="rotate-hint" aria-live="polite">
         <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><rect x="20" y="8" width="24" height="44" rx="5" fill="none" stroke="#f3d394" stroke-width="3"/><circle cx="32" cy="46" r="2" fill="#f3d394"/><path d="M50 18 a20 20 0 0 1 4 14" stroke="#f3d394" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M50 30 l4 3 l3 -4" stroke="#f3d394" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
         <p>Turn your phone upright<br/><small>Scent Sort is played in portrait</small></p>
@@ -4108,6 +4133,12 @@ class Board {
     this.outerPath(ctx, w, h);
     ctx.clip();
     const pulse = 0.5 + 0.5 * Math.sin(this.time * 4);
+    // A darker glass behind the ghost layers: in front of the bright window (top
+    // row, Level 10 on a phone, 14 Dec) the faint colors washed out to grey.
+    if (tube.length < notes.length) {
+      ctx.fillStyle = 'rgba(40, 24, 14, 0.34)';
+      ctx.fillRect(-ri, floor - notes.length * lh, ri * 2, (notes.length - tube.length) * lh);
+    }
     for (let k = tube.length; k < notes.length; k++) {
       const y0 = floor - (k + 1) * lh;
       const hex = this.theme.colors[notes[k]];
@@ -5817,6 +5848,12 @@ function postDue(save) {
 }
 const prizeText = (p) =>
   [p.petals ? `+${p.petals} petals` : '', p.hints ? `+${p.hints} hint${p.hints > 1 ? 's' : ''}` : '', p.flacon ? '+1 spare bottle' : ''].filter(Boolean).join(', ');
+// What petals are for, said where they are first given (second phone playtest,
+// 14 Dec: "+5 petals" on Level 8, with nothing yet to spend them on).
+const petalNote = (save, add = 0) =>
+  isOpen(save, 'drop')
+    ? `Petals feed the Petal Drop on the home screen. You will have ${save.ev.petals + add}.`
+    : `Petals are kept for the Petal Drop, a flower game that opens at Level ${OPENS.drop + 1}.`;
 const prizeIcon = (p) => (p.flacon ? MINI.flacon : p.hints ? MINI.hint : ICON.petal);
 function postCard(save, { claim }) {
   const ev = save.ev;
@@ -5832,7 +5869,7 @@ function postCard(save, { claim }) {
     icon: `<svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2" fill="#f4ead4" stroke="#a07a40" stroke-width="1.4"/><path d="M3 6.5l9 6.5 9-6.5" fill="none" stroke="#a07a40" stroke-width="1.4"/><circle cx="12" cy="13" r="2.6" fill="#c2415b"/></svg>`,
     title: due ? 'A letter from the island' : 'Tomorrow’s letter is on its way',
     body: `<div class="post-row">${dots}</div>
-      ${due ? `<div class="post-letter">${p.text}</div><div class="ev-reward">${prizeText(p)}</div>` : `<p class="ev-small">Missing a day never resets the letters. They wait for you.</p>`}`,
+      ${due ? `<div class="post-letter">${p.text}</div><div class="ev-reward">${prizeText(p)}</div>${p.petals ? `<p class="ev-small">${petalNote(save, p.petals)}</p>` : ''}` : `<p class="ev-small">Missing a day never resets the letters. They wait for you.</p>`}`,
     cta: due ? 'Keep the gift' : 'Back', // the letter is already open on the card; the button takes its gift
     onOk: due ? claim : null,
   };
@@ -5892,7 +5929,7 @@ function orderIntro() {
   };
 }
 
-Object.assign(exports, { OPENS, BLOOM, FLOWERS, flowerOf, bouquetIcon, initEvents, isOpen, ICON, levelBonuses, checkWelcome, welcomeCard, beforeLevel, stakes, onFail, onWin, pillText, bayRunning, eventTiles, bayCard, eventDetail, albumCard, payAlbumPages, openPetalDrop, POST, today, postDue, postCard, claimPost, orderDue, makeOrder, orderResult, orderIntro });
+Object.assign(exports, { OPENS, BLOOM, FLOWERS, flowerOf, bouquetIcon, initEvents, isOpen, ICON, levelBonuses, checkWelcome, welcomeCard, beforeLevel, stakes, onFail, onWin, pillText, bayRunning, eventTiles, bayCard, eventDetail, albumCard, payAlbumPages, openPetalDrop, POST, today, postDue, petalNote, postCard, claimPost, orderDue, makeOrder, orderResult, orderIntro });
 };
 
 __m['generator'] = function (exports) {
@@ -6073,7 +6110,7 @@ const { paintScene } = __r('scene');
 const { isSolvedTube, pourAmount, pour, cloneTubes, legalMoves, isWon } = __r('engine');
 const { solve } = __r('solver');
 const { stepsToSafe } = __r('rewind');
-const { UNDO_PER_LEVEL, HINTS_PER_LEVEL, starsFor, counterView, nudges, failOffers, hintOutcome, interrupted, spareHelps } = __r('session');
+const { UNDO_PER_LEVEL, HINTS_PER_LEVEL, starsFor, counterView, nudges, failOffers, hintOutcome, interrupted, spareHelps, startTips } = __r('session');
 const sfx = __r('audio');
 const { sceneBefore, sceneAfter, playScene, showShelf, bottleCeremony, showEpilogue, PERFUMES, CHATTER, NOTES, collectionFlacon, noteEssence, noteLayers } = __r('story');
 const { portrait } = __r('portraits');
@@ -6110,7 +6147,7 @@ const INTROS = {
   recipe: {
     kicker: 'New in the shop',
     title: 'The note pyramid',
-    text: 'Fill the crystal flacon in the order its ghost layers show: base, heart, then top. One note per pour; once in, it stays.',
+    text: 'Fill the crystal flacon in the order its ghost layers show: base, heart, then top. One note per pour. The glowing layer is the one it takes next, and Undo can take a note back. Harbor Dawn starts with Sea Salt.',
     line: ['joy', "This is how Celeste wrote her perfumes. Base first, always."],
   },
 };
@@ -6180,6 +6217,8 @@ let usedBottle = 0;
 // level only; it is never placed on the board for the player (14 Dec: assistance
 // stays the player's choice). Free spares are spent before the player's own.
 let freeSpare = 0;
+let nextTipTimer = 0;
+const SPARE_LESSON = LEVELS.findIndex((l) => /spare/i.test(l.tip || ''));
 let usedFree = 0;
 const sparesLeft = () => save.bottle + freeSpare;
 function spendSpare() {
@@ -6276,7 +6315,7 @@ const chapterOf = (i) => Math.floor(i / 10);
 
 function setHud() {
   const ch = CHAPTERS[chapterOf(current)];
-  $('recipe-chapter').textContent = `Chapter ${chapterOf(current) + 1}`;
+  $('recipe-chapter').textContent = `Chapter ${chapterOf(current) + 1} · for ${CHAPTERS[chapterOf(current)].for}`;
   $('recipe-title').textContent = ch.title;
   $('level-label').innerHTML = `Level ${current + 1} · <i class="note-dot" style="--c:${THEME.colors[noteEssence(current)]}"></i>${NOTES[chapterOf(current)][current % 10]}`;
   // The tag is set with the rest of the header, so it is right behind any
@@ -6421,11 +6460,28 @@ function startLevel(i, { skipIntro = false } = {}) {
   renderOrder();
   renderEssences();
   fitBoard(lv);
-  if (order) showTip(`${order.name}: ${order.ask}`, 5200);
-  if (resume) showTip('Your blend is just as you left it.', 3200);
-  else if (gift) showTip('Third try: Celeste left you an extra hint for this blend.', 5200);
-  else if (freeSpare) showTip('A bonus spare bottle waits in Spare for this level, if you want it.', 5200);
-  else showTip(lv.tip, 6000);
+  const tips = startTips({
+    tip: lv.tip,
+    resume: !!resume,
+    gift,
+    spares: sparesLeft(),
+    hints: hintsLeft + save.ev.bonusHints,
+    freeSpare,
+    spareTold: !!save.seen.bonusSpare,
+    // Spare is the Level 9 lesson: before it, nothing points at Spare (a fresh
+    // player owns 2, and the tip appeared on Level 2 on 15 Dec).
+    spareTaught: !!save.seen.spareTaught || current < SPARE_LESSON,
+  });
+  clearTimeout(nextTipTimer);
+  // Level 9's Spare lesson counts as taught only if it was shown with a spare to use.
+  if (tips.first === lv.tip && /spare/i.test(lv.tip || '')) save.seen.spareTaught = true;
+  if (!tips.first) showTip('');
+  const shown = tips.first ? showTip(tips.first, 6000, { optional: tips.first !== lv.tip && !resume && !gift }) !== false : false;
+  if (tips.then) {
+    const at = current;
+    nextTipTimer = setTimeout(() => current === at && !levelDone && board.history.length === 0 && showTip(tips.then, 5200, { optional: true }) !== false && ((save.seen.bonusSpare = save.seen.bonusSpare || /bonus/.test(tips.then)), (save.seen.spareTaught = save.seen.spareTaught || /Spare adds/.test(tips.then)), persist()), shown ? 6300 : 0);
+  }
+
   // After the tips: a tip resets the top band, which brought the essence row back
   // under the pill (two reviewers saw the pill over the dots from Level 10).
   showPill();
@@ -6650,7 +6706,10 @@ function fitBoard(lv) {
   }
 }
 
-function showTip(text, ms = 4000) {
+// optional: a tip that is not the level's own lesson. When no gap on the board
+// can hold it, it is not shown at all (an order or a bonus once covered the
+// top row of Levels 19, 29 and 40; the order badge and the Spare counter say it).
+function showTip(text, ms = 4000, { optional = false } = {}) {
   const el = $('tip');
   clearTimeout(tipTimer);
   if (!text) {
@@ -6686,6 +6745,12 @@ function showTip(text, ms = 4000) {
     if (h > below && h > above) {
       el.classList.add('small');
       h = el.getBoundingClientRect().height;
+    }
+    // An optional tip only goes under the board: above it, a lifted flacon rises
+    // into the tip (the layout audit caught 4 to 23 px on Levels 10, 29 and 50).
+    if (optional && h > below - 8) {
+      el.hidden = true;
+      return false;
     }
     if (h <= below || below >= above) {
       el.style.bottom = `${app.bottom - foot + Math.max(4, (below - h) / 2 + 4)}px`;
@@ -6984,7 +7049,7 @@ async function chapterEnd(won, evCard = null) {
     cleared: LEVELS.map((_, i) => save.stars[i] != null),
     done: save.perfumes,
     fresh: k,
-    continueLabel: last ? 'Read the epilogue' : 'Next perfume',
+    continueLabel: last ? 'Read the epilogue' : `Next: ${PERFUMES[k + 1].title}`,
     onContinue: go,
   });
   // The shop style is picked on the shelf card itself: tapping a look applies
@@ -6996,8 +7061,19 @@ async function chapterEnd(won, evCard = null) {
     const box = document.createElement('div');
     box.className = 'shelf-style';
     box.innerHTML = `${say(helper, 'joy', `A thank you from ${slot.who}: pick a look for the shop.`)}
-      <div class="style-pick">${slot.options.map((o) => `<button class="style-opt" data-id="${o.id}" type="button"><canvas></canvas><span>${o.name}</span></button>`).join('')}</div>`;
-    card.insertBefore(box, card.querySelector('.clues'));
+      <div class="style-pick">${slot.options.map((o) => `<button class="style-opt" data-id="${o.id}" type="button"><canvas></canvas><span>${o.name}</span></button>`).join('')}</div>
+      <p class="ev-small">Change it any time in the shop.</p>`;
+    // the notes were just shown by the bottling ceremony
+    card.querySelector('.shelf-notes')?.remove();
+    const clues = card.querySelector('.clues');
+    const newest = clues.querySelector('.clue.fresh');
+    if (newest) {
+      const line = document.createElement('p');
+      line.className = 'clue-line';
+      line.innerHTML = `<b>Clue ${k + 1} of 5</b>${newest.lastChild.textContent}`;
+      clues.replaceWith(line);
+    }
+    card.insertBefore(box, card.querySelector('.clue-line') || card.querySelector('.clues'));
     box.querySelectorAll('.style-opt').forEach((btn) => {
       stylePreview(btn.querySelector('canvas'), { ...save.decor, [slot.key]: btn.dataset.id }, slot.key);
       btn.onclick = () => {
@@ -7562,6 +7638,8 @@ repaint();
 applySettings();
 updateTools(); // the toolbar shows the real stock from the first frame (it showed defaults)
 const q = new URLSearchParams(location.search).get('level');
+// the boot sky (index.html) is only for the load; from here the overlay is a normal one
+setTimeout(() => $('overlay').classList.remove('boot'), 1000);
 if (q) startLevel(Number(q) - 1);
 else
   showTitle($('overlay'), {
@@ -8916,7 +8994,25 @@ function hintOutcome(res) {
   return res.exhausted ? 'dead' : 'unsure';
 }
 
-Object.assign(exports, { UNDO_PER_LEVEL, HINTS_PER_LEVEL, starMarks, starsFor, counterView, classify, DEAD_GRACE, interrupted, nudges, failOffers, spareHelps, hintOutcome });
+// The tip at level start, and an optional second one after it. The level's own
+// lesson comes first: a bonus or an order never replaces it (second phone
+// playtest, 14 Dec: the Level 10 and 11 lessons were replaced by "A bonus spare
+// bottle waits in Spare" on every level). A tip never points at a tool the
+// player does not have (Level 9 taught Spare with the counter at 0).
+function startTips({ tip = '', resume = false, gift = false, spares = 0, hints = 0, freeSpare = 0, spareTold = false, spareTaught = true } = {}) {
+  if (resume) return { first: 'Your blend is just as you left it.', then: null };
+  let t = tip || '';
+  if (/spare/i.test(t) && spares <= 0) t = 'Out of room? Undo takes back a pour, and Restart is always free.';
+  if (/\bhint\b/i.test(t) && hints <= 0) t = 'Stuck? Undo a few pours and look at the board again.';
+  if (gift) t = 'Third try: Celeste left you an extra hint for this blend.';
+  const later = [];
+  if (spares > 0 && !spareTaught && !(freeSpare > 0 && !spareTold)) later.push(`Spare adds an empty bottle. You have ${spares}.`);
+  if (freeSpare > 0 && !spareTold) later.push(spareTaught ? "Celeste's Touch: one bonus spare for this level." : 'Spare adds an empty bottle. One bonus spare is yours for this level.');
+  if (!t) return { first: later[0] || null, then: later[1] || null };
+  return { first: t, then: later[0] || null };
+}
+
+Object.assign(exports, { UNDO_PER_LEVEL, HINTS_PER_LEVEL, starMarks, starsFor, counterView, classify, DEAD_GRACE, interrupted, nudges, failOffers, spareHelps, hintOutcome, startTips });
 };
 
 __m['shelves'] = function (exports) {
@@ -9481,7 +9577,8 @@ function showShelf(root, { done, fresh = -1, cleared = [], continueLabel, onCont
       ${fresh >= 0 ? `<p class="shelf-notes">${PERFUMES[fresh].notes}</p>` : ''}
       <div class="clues">
         <div class="clues-head">The mystery of the unsent perfume</div>
-        ${CLUES.map((c, k) => `<div class="clue ${k < done ? 'on' : ''} ${k === fresh ? 'fresh' : ''}"><span>${k + 1}</span>${k < done ? c : k === done ? 'Finish the next perfume to find this clue' : '? ? ?'}</div>`).join('')}
+        ${CLUES.slice(0, done).map((c, k) => `<div class="clue on ${k === fresh ? 'fresh' : ''}"><span>${k + 1}</span>${c}</div>`).join('')}
+        ${done < 5 ? `<div class="clue"><span>${done + 1}</span>Clue ${done + 1} of 5 is in ${PERFUMES[done].title}.</div>` : ''}
       </div>
       <button class="btn" id="shelf-go">${continueLabel}</button>
     </div>`;
