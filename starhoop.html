@@ -9,6 +9,8 @@
 <title>Starhoop</title>
 
 <style>
+.rules-btn{pointer-events:auto;cursor:pointer;min-height:32px;padding:4px 10px;color:#d3e3ff;border:1px solid #637bb2;border-radius:999px;background:#15223f;font:700 11px system-ui,sans-serif;white-space:nowrap}.rules-btn:focus-visible{outline:2px solid #b5f3ff}.mechanic-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid #ffffff20;text-align:left}.mechanic-icon{flex:0 0 40px;width:40px;height:40px;display:grid;place-items:center;border:1px solid #9aafff66;border-radius:12px;background:#28345c;font-size:23px}.mechanic-row b{display:block;color:#f1efff;font-size:14px;margin-bottom:3px}.mechanic-row p{font-size:13px;line-height:1.45;margin:0;color:#c9d2eb}.reward-ledger{padding:12px;border:1px solid #b1ddff45;border-radius:12px;background:#142440;text-align:left;margin:12px 0}.reward-ledger p{margin:5px 0;font-size:13px;line-height:1.45}.reward-ledger strong{color:#b6ebff}.reward-ledger .positive{color:#ffdc91;font-weight:800}
+
 /* Live aiming feedback is confined to the existing tutorial band. */
 #g-tip.live-aim{font-weight:750;opacity:1;border-color:#8ce5fa;background:rgba(13,23,48,.95)}
 #g-tip.live-aim.on-target{color:#d0ffd7;border-color:#99efb2;background:rgba(16,43,39,.95)}
@@ -1326,7 +1328,7 @@ i.ic-gear { width: 18px; height: 18px; }
     try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { ctx = new AC(); }
     comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -16; comp.ratio.value = 4;
-    master = ctx.createGain(); master.gain.value = 0.55;
+    master = ctx.createGain(); master.gain.value = enabled ? 0.55 : 0.0001;
     master.connect(comp); comp.connect(ctx.destination);
     buildMusic();
   }
@@ -1335,14 +1337,14 @@ i.ic-gear { width: 18px; height: 18px; }
      Four chords of 4 s each (I, vi, IV, V shapes), soft pentatonic notes on top at random,
      a low-pass and an echo so it sits behind the effects. It dips while a comet flies. */
   let mbus = null, mduck = null, musicOn = true, mtimer = 0, mnext = 0, mstep = 0;
-  const CHORDS = [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]];
-  const MUSIC_VOL = 0.16, BEAT = 1.0;
+  const CHORDS = [[0, 4, 7, 11], [-3, 0, 4, 7], [-7, -3, 0, 4], [-5, 0, 2, 7]];
+  const MUSIC_VOL = 0.32, BEAT = 1.7;
   function buildMusic() {
     mbus = ctx.createGain(); mbus.gain.value = 0.0001;
     mduck = ctx.createGain(); mduck.gain.value = 1;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1600; lp.Q.value = 0.4;
-    const dl = ctx.createDelay(1); dl.delayTime.value = 0.375;
-    const fb = ctx.createGain(); fb.gain.value = 0.32;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1250; lp.Q.value = 0.4;
+    const dl = ctx.createDelay(1); dl.delayTime.value = 0.62;
+    const fb = ctx.createGain(); fb.gain.value = 0.24;
     mbus.connect(lp); lp.connect(mduck); mduck.connect(comp);
     lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(mduck);
   }
@@ -1350,7 +1352,7 @@ i.ic-gear { width: 18px; height: 18px; }
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type || 'sine'; o.frequency.value = freq; o.detune.value = (Math.random() - 0.5) * 8;
     g.gain.setValueAtTime(0.0001, at);
-    g.gain.exponentialRampToValueAtTime(vol, at + Math.min(1.2, dur * 0.35));
+    g.gain.exponentialRampToValueAtTime(vol, at + Math.min(2.2, dur * 0.35));
     g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
     o.connect(g); g.connect(mbus); o.start(at); o.stop(at + dur + 0.05);
   }
@@ -1363,12 +1365,12 @@ i.ic-gear { width: 18px; height: 18px; }
       const bar = Math.floor(mstep / 4) % CHORDS.length, beat = mstep % 4;
       const root = 220 * Math.pow(2, key / 12);
       if (beat === 0) {
-        CHORDS[bar].forEach((iv, i) => mnote(root * Math.pow(2, iv / 12), mnext, BEAT * 4.4, 0.05 - i * 0.008, i ? 'sine' : 'triangle'));
+        CHORDS[bar].forEach((iv, i) => mnote(root * Math.pow(2, iv / 12), mnext, BEAT * 5.0, 0.055 - i * 0.008, 'sine'));
         mnote(root / 2 * Math.pow(2, CHORDS[bar][0] / 12), mnext, BEAT * 4, 0.05, 'sine');
       }
-      if (Math.random() < 0.38) {
-        const sc = [0, 2, 4, 7, 9, 12][Math.floor(Math.random() * 6)];
-        mnote(root * 2 * Math.pow(2, sc / 12), mnext + (Math.random() < 0.3 ? BEAT / 2 : 0), 1.6, 0.025, 'sine');
+      if (beat === 1 || (beat === 3 && bar % 2 === 0)) {
+        const sc = CHORDS[bar][(mstep + bar) % 4] + 12;
+        mnote(root * Math.pow(2, sc / 12), mnext + BEAT / 3, 3.6, 0.022, 'sine');
       }
       mnext += BEAT; mstep++;
     }
@@ -1434,31 +1436,31 @@ i.ic-gear { width: 18px; height: 18px; }
 
   const S = {
     init,
-    setEnabled(v) { enabled = v; if (!v) S.stretchEnd(); musicLevel(); },
+    setEnabled(v) { enabled = v; if (master && ctx) master.gain.setTargetAtTime(v ? 0.55 : 0.0001,ctx.currentTime,0.05); if (!v) S.stretchEnd(); musicLevel(); },
     setMusic(v) { musicOn = v; musicLevel(); },
     startMusic() { musicLevel(); },
     // review aid: is the music running, how many beats are scheduled, the output latency
     musicState() { return { running: !!mtimer, beats: mstep, ctx: ctx ? ctx.state : 'none', baseLatencyMs: ctx && ctx.baseLatency != null ? +(ctx.baseLatency * 1000).toFixed(1) : null }; },
     // while a comet flies the music steps back so the hoop chimes lead
-    duck(on) { if (mduck && ctx) mduck.gain.setTargetAtTime(on ? 0.45 : 1, ctx.currentTime, on ? 0.08 : 0.6); },
-    setKey(levelId) { key = KEYS[(levelId || 0) % KEYS.length]; },
+    duck(on) { if (mduck && ctx) mduck.gain.setTargetAtTime(on ? 0.75 : 1, ctx.currentTime, on ? 0.3 : 1.2); },
+    setKey(levelId) { key = KEYS[Math.min(KEYS.length-1,Math.floor(Math.max(0,(levelId||1)-1)/10))]; },
     // where on the board the next sounds happen, x in world units (0 to 360)
     at(x) { pan = x == null ? 0 : Math.max(-0.6, Math.min(0.6, (x / 360) * 1.2 - 0.6)); return S; },
-    tap() { if (!gate('tap')) return; tone(880, { type: 'triangle', d: 0.06, vol: 0.12 }); },
+    tap() { if (!gate('tap')) return; tone(523.25, { type: 'sine', a: 0.025, d: 0.18, vol: 0.06 }); },
     soft() { tone(660, { type: 'sine', d: 0.08, vol: 0.1 }); },
     // the slingshot: a soft tone that rises with the pull, plus ticks
     stretch(power) {
       if (!ctx || !enabled) return;
       if (!stretchOsc) {
         stretchOsc = ctx.createOscillator(); stretchGain = ctx.createGain();
-        stretchOsc.type = 'triangle'; stretchGain.gain.value = 0.0001;
+        stretchOsc.type = 'sine'; stretchGain.gain.value = 0.0001;
         stretchOsc.connect(stretchGain); stretchGain.connect(master); stretchOsc.start();
       }
       const t = ctx.currentTime;
-      stretchOsc.frequency.setTargetAtTime(160 + power * 340, t, 0.03);
-      stretchGain.gain.setTargetAtTime(0.025 + power * 0.04, t, 0.05);
+      stretchOsc.frequency.setTargetAtTime(130 + power * 130, t, 0.03);
+      stretchGain.gain.setTargetAtTime(0.012 + power * 0.015, t, 0.05);
       const tick = Math.floor(power * 10);
-      if (tick !== lastTick) { lastTick = tick; tone(1200 + tick * 90, { type: 'sine', d: 0.03, vol: 0.05 }); }
+      if (tick !== lastTick) { lastTick = tick; tone(hz(SCALE[tick % SCALE.length],220), { type: 'sine', a: 0.02, d: 0.14, vol: 0.018 }); }
     },
     stretchEnd() {
       if (stretchGain && ctx) stretchGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03);
@@ -1466,23 +1468,23 @@ i.ic-gear { width: 18px; height: 18px; }
     },
     launch(power) {
       S.stretchEnd();
-      noise({ d: 0.35, vol: 0.25 + power * 0.2, f0: 600, f1: 4000, q: 0.8 });
-      tone(220, { type: 'sine', d: 0.25, vol: 0.18, slide: 2.2 });
+      noise({ d: 0.7, vol: 0.075 + power * 0.035, f0: 400, f1: 1100, q: 0.8 });
+      tone(196, { type: 'sine', a: 0.035, d: 0.6, vol: 0.09, slide: 1.5 });
     },
     hoop(n) {
       const s = SCALE[Math.min(SCALE.length - 1, n * 2)] + key;
-      tone(hz(s), { type: 'sine', d: 0.9, vol: 0.22 });
-      tone(hz(s + 12), { type: 'sine', d: 0.5, vol: 0.08, at: 0.01 });
-      tone(hz(s + 19), { type: 'triangle', d: 0.25, vol: 0.04, at: 0.02 });
+      tone(hz(s,392), { type: 'sine', a: 0.035, d: 1.5, vol: 0.15 });
+      tone(hz(s + 12,392), { type: 'sine', a: 0.05, d: 1.1, vol: 0.035, at: 0.08 });
+      tone(hz(s + 7,392), { type: 'sine', a: 0.06, d: 0.8, vol: 0.025, at: 0.14 });
     },
-    clank(speed) { if (!gate('clank')) return; tone(1400, { type: 'square', d: 0.05, vol: 0.05 + Math.min(0.1, speed / 4000) }); tone(2100, { type: 'sine', d: 0.2, vol: 0.06 }); },
-    bump(speed) { if (!gate('bump')) return; tone(180, { type: 'sine', d: 0.22, vol: 0.25, slide: 2.6 }); tone(720, { type: 'triangle', d: 0.1, vol: 0.08 + Math.min(0.08, speed / 5000) }); },
-    warp() { tone(300, { type: 'sawtooth', d: 0.35, vol: 0.06, slide: 4 }); tone(900, { type: 'sine', d: 0.4, vol: 0.1, slide: 0.3, at: 0.05 }); },
-    dust(n) { if (!gate('dust')) return; tone(hz(24 + (n % 5) * 2), { type: 'sine', d: 0.12, vol: 0.07 }); },
+    clank(speed) { if (!gate('clank')) return; tone(392, { type: 'sine', a: 0.02, d: 0.18, vol: 0.05 }); tone(523.25, { type: 'sine', a: 0.02, d: 0.3, vol: 0.025 }); },
+    bump(speed) { if (!gate('bump')) return; tone(196, { type: 'sine', a: 0.035, d: 0.45, vol: 0.08, slide: 1.5 }); tone(392, { type: 'sine', a: 0.04, d: 0.28, vol: 0.035 }); },
+    warp() { tone(220, { type: 'sine', a: 0.08, d: 0.8, vol: 0.07, slide: 2 }); tone(440, { type: 'sine', a: 0.08, d: 0.8, vol: 0.045, slide: 0.5, at: 0.12 }); },
+    dust(n) { if (!gate('dust')) return; tone(hz(SCALE[n % 5]+12,392), { type: 'sine', a: 0.02, d: 0.4, vol: 0.04 }); },
     locked() { tone(220, { type: 'triangle', d: 0.18, vol: 0.12 }); tone(196, { type: 'triangle', d: 0.25, vol: 0.1, at: 0.09 }); },
-    wrong() { tone(330, { type: 'square', d: 0.08, vol: 0.05 }); tone(262, { type: 'square', d: 0.1, vol: 0.05, at: 0.07 }); },
-    crash() { noise({ d: 0.5, vol: 0.45, f0: 1800, f1: 90, q: 0.7, type: 'lowpass' }); tone(110, { type: 'sine', d: 0.4, vol: 0.25, slide: 0.4 }); },
-    near() { noise({ d: 0.35, vol: 0.12, f0: 600, f1: 2600, q: 2.5, type: 'bandpass' }); tone(hz(14), { type: 'sine', d: 0.25, vol: 0.06, slide: 1.12 }); },
+    wrong() { tone(330, { type: 'sine', a: 0.03, d: 0.24, vol: 0.045 }); tone(262, { type: 'sine', a: 0.03, d: 0.32, vol: 0.035, at: 0.12 }); },
+    crash() { noise({ d: 0.5, vol: 0.09, f0: 700, f1: 150, q: 0.7, type: 'lowpass' }); tone(196, { type: 'sine', a: 0.04, d: 0.6, vol: 0.07, slide: 0.65 }); },
+    near() { noise({ d: 0.55, vol: 0.025, f0: 450, f1: 1050, q: 1.1, type: 'bandpass' }); tone(hz(7,392), { type: 'sine', a: 0.04, d: 0.55, vol: 0.045 }); },
     // two low, soft notes: a heads-up, not an alarm
     lastOne() { tone(hz(-5), { type: 'sine', d: 0.22, vol: 0.12, at: 0.25 }); tone(hz(-5), { type: 'sine', d: 0.3, vol: 0.1, at: 0.42 }); },
     miss() { tone(392, { type: 'sine', d: 0.3, vol: 0.1, slide: 0.6 }); },
@@ -1494,16 +1496,16 @@ i.ic-gear { width: 18px; height: 18px; }
       const last = SCALE[Math.min(SCALE.length - 1, n * 2)];
       const home = Math.ceil((last + 1) / 12) * 12;              // next home note above the last hoop
       const walk = SCALE.filter((v) => v > last && v < home).slice(-2);
-      [...walk, home].forEach((st, i) => tone(hz(st + key), { type: 'triangle', d: 0.45, vol: 0.14, at: i * 0.075 }));
+      [...walk, home].forEach((st, i) => tone(hz(st + key,392), { type: 'sine', a: 0.045, d: 0.85, vol: 0.075, at: i * 0.12 }));
       const at = (walk.length + 1) * 0.075;
       [home - 12, home - 8, home - 5].forEach((st) => tone(hz(st + key), { type: 'sine', d: 1.3, vol: 0.06, at }));
       tone(hz(home + key), { type: 'sine', d: 1.4, vol: 0.12, at });
       if (perfect) [home + 7, home + 12, home + 19].forEach((st, i) => tone(hz(st + key), { type: 'sine', d: 0.9, vol: 0.05, at: at + 0.12 + i * 0.06 }));
-      noise({ d: 0.8, vol: 0.1, f0: 6000, f1: 2000, q: 0.5, at: 0.05 });
+      noise({ d: 1.0, vol: 0.025, f0: 1500, f1: 650, q: 0.5, at: 0.05 });
     },
-    star(i) { tone(hz(7 + i * 5), { type: 'sine', d: 0.4, vol: 0.18 }); tone(hz(19 + i * 5), { type: 'triangle', d: 0.2, vol: 0.06 }); },
-    fail() { [7, 4, 0].forEach((s, i) => tone(hz(s, 392), { type: 'triangle', d: 0.35, vol: 0.1, at: i * 0.12 })); },
-    pad(mult) { const n = mult >= 10 ? 5 : mult; for (let i = 0; i < n; i++) tone(hz(i * 3 + 7), { type: 'sine', d: 0.4, vol: 0.12, at: i * 0.06 }); },
+    star(i) { tone(hz(SCALE[i*2]+key,392), { type: 'sine', a: 0.04, d: 0.85, vol: 0.085 }); tone(hz(SCALE[i*2]+key+12,392), { type: 'sine', a: 0.05, d: 0.6, vol: 0.025 }); },
+    fail() { [7, 4, 0].forEach((s, i) => tone(hz(s, 262), { type: 'sine', a: 0.05, d: 0.8, vol: 0.055, at: i * 0.2 })); },
+    pad(mult) { const n = mult >= 10 ? 5 : mult; for (let i = 0; i < n; i++) tone(hz(SCALE[i]+key,392), { type: 'sine', a: 0.04, d: 0.85, vol: 0.075, at: i * 0.12 }); },
     unlock() { [0, 7, 12, 19, 24].forEach((s, i) => tone(hz(s, 392), { type: 'sine', d: 0.9, vol: 0.12, at: i * 0.1 })); }
   };
   root.SH = root.SH || {}; root.SH.Audio = S;
@@ -2530,7 +2532,7 @@ i.ic-gear { width: 18px; height: 18px; }
   // HUD boxes, so a narrow phone and a tablet each get their own fit)
   function fitBoard() {
     if (!inSide()) return;
-    const parts = [...document.querySelectorAll('#hud .hudbar > *, #g-hoops .hb, #g-sight.show, #g-run.on, #g-aim-open:not([hidden]), #g-aim-dock.on')].filter((el) => el.offsetParent || getComputedStyle(el).position === 'fixed');
+    const parts = [...document.querySelectorAll('#hud .hudbar > *, #g-hoops .hb, #g-hoops .rules-btn, #g-sight.show, #g-run.on, #g-aim-open:not([hidden]), #g-aim-dock.on')].filter((el) => el.offsetParent || getComputedStyle(el).position === 'fixed');
     const rects = parts.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0);
     for (let k = 0; k < 40; k++) {
       let up = false, down = false;
@@ -2552,7 +2554,7 @@ i.ic-gear { width: 18px; height: 18px; }
   let ready = false, aim = null, ghosts = [], cometsLeft = 3, cometsUsed = 0;
   let acc = 0, timeScale = 1, hitStop = 0, endTimer = 0, outcome = null;
   let longSightOn = false, flightPath = [], practiceAimOn = false;
-  let showerLevel = null, showerTotal = 0;
+  let showerLevel = null, showerTotal = 0, showerReturn = null;
   // Starcatch round state (D63)
   let catchLevel = null, catchBase = null, catchTaken = [], catchShots = 0, catchRet = null, catchNudged = false;
   function inSide() { return mode === 'play' || mode === 'shower' || mode === 'catch'; }
@@ -2880,7 +2882,7 @@ i.ic-gear { width: 18px; height: 18px; }
     if (Meta.canStartRun(save, level)) {
       Meta.startRun(save); persist();
       if (!save.run.seen) { save.run.seen = true; save.run.introPending = true; persist(); }
-      toast('Meteor Run started: win 5 levels in a row', 2400);
+      toast('Meteor Run: reach 5 stages to earn 80 stardust', 2400);
     }
     renderRunTag();
     fitBoard();
@@ -2898,6 +2900,29 @@ i.ic-gear { width: 18px; height: 18px; }
     if (level.id >= 40 && !save.tips.fine) { save.tips.fine = 1; persist(); toast('Tip: hold your finger still while aiming to fine-tune', 3600); }
     else if (gifted) toast('First Hard level: 2 free Long Sights. Tap the eye to see the complete gold flight path', 4200);
     else if (level.hard && !level.tip) toast((level.hard === 'super' ? 'Super Hard: the last hoop of the sky' : 'Hard level: use your misses as guides') + (suggest ? '. Long Sight can help: tap the eye' : ''), 2800);
+    // Detect actual board features, not just level numbers or a previously dismissed tip.
+    const newRules = boardRules(level).filter(r => !save.tips['mechanic:' + r.id]);
+    const runNew = !!save.run.introPending;
+    if (newRules.length || runNew || gifted) mechanicCard(newRules, true, runNew, gifted);
+  }
+
+  function boardRules(L) {
+    const rules = [], planets = L.planets || [], add = (id, icon, name, text) => rules.push({id,icon,name,text});
+    if (planets.some(p => p.m > 0 && p.kind !== 'hole')) add('gravity','●','Gravity planet','Planets pull the comet toward them. Aim to the side and follow the curved path.');
+    if (planets.some(p => p.m < 0)) add('repel','⊖','Repelling planet','Blue planets push the comet away. Aim around their outward force.');
+    if (L.rocks?.length) add('rock','◆','Asteroid','Touching a rock ends the flight. Aim around it.');
+    if (L.hoops.some(h => h.dir)) add('direction','→','One-way hoop','Cross the hoop in the direction of its arrow to light it.');
+    if (L.worms?.length) add('wormhole','◎','Wormhole','Enter a glowing ring and emerge from its matching ring at the same speed. Matching colors link each pair.');
+    if (L.bumpers?.length) add('bounce','╱','Bounce bar','The comet reflects off the bar. Use the bounce to turn a corner.');
+    if (L.hoops.some(h => h.order)) add('order','①','Numbered hoops','Light the numbered hoops in ascending order. Unnumbered hoops can be crossed at any time.');
+    if (L.nebulae?.length) add('nebula','☁','Nebula','The cloud slows the comet. Gravity bends a slower comet more strongly.');
+    if (planets.some(p => p.kind === 'hole')) add('hole','◉','Black hole','Its strong gravity curves the path. Touching the dark core ends the flight; pass beside it.');
+    return rules;
+  }
+  function mechanicCard(rules, isNew, runNew, gifted = false) {
+    const rows = rules.map(r => '<div class="mechanic-row"><span class="mechanic-icon" aria-hidden="true" style="color:'+({wormhole:'#c08bff',hole:'#a3a5bd',repel:'#5cc8ff',gravity:'#ffcf9a',nebula:'#bb9dff',rock:'#a7b4c8',direction:'#ff8cc6',order:'#ff8cc6',bounce:'#83e8f0'}[r.id]||'#fff')+'">'+(r.id==='wormhole'?'<span style="font-size:11px;white-space:nowrap">◎↔◎</span>':r.icon)+'</span><div><b>'+r.name+'</b><p>'+r.text+'</p></div></div>').join('');
+    openCard('<p class="kicker">Level '+level.id+'</p><h2>'+(isNew ? (rules.length ? 'New mechanic' : gifted ? 'Your first Hard level' : 'Meteor Run unlocked') : 'How this level works')+'</h2>'+(!isNew ? '<p>Light every hoop in one flight, then reach the beacon. Pull back and release, or use Aim controls.</p>' : '')+rows+(gifted ? '<div class="reward-ledger"><strong>2 free Long Sights added</strong><p>Tap the eye before aiming to see the full flight path in gold. One is used only when you launch. If you miss twice, Aim help offers practice aim at no cost.</p></div>' : '')+(runNew ? '<div class="reward-ledger"><strong>Meteor Run</strong><p>Reach 5 stages for 80 stardust (enough for 2 Long Sights). A failed new level removes one stage, once per level.</p></div>' : '')+'<div class="btns"><button class="btn primary" id="b-mechanic">'+(isNew?'Try it':'Back to level')+'</button></div>');
+    on('b-mechanic', () => { if (isNew) { rules.forEach(r => {save.tips['mechanic:'+r.id]=1;}); if(runNew) save.run.introPending=false; persist(); } closeCard(); });
   }
 
   function renderRunTag() {
@@ -3005,6 +3030,9 @@ i.ic-gear { width: 18px; height: 18px; }
     level.hoops.forEach((h, i) => { const e = document.createElement('i'); if (c && c.lit[i]) e.className = 'on'; chip.appendChild(e); });
     const b = document.createElement('b'); b.textContent = lit + '/' + n; chip.appendChild(b);
     el.appendChild(chip);
+    const rule = document.createElement('button'); rule.className='rules-btn'; rule.textContent='Rules'; rule.setAttribute('aria-label','Explain this level’s mechanics');
+    rule.onclick = e => { e.stopPropagation(); if (ready && !comet) { Audio.soft(); mechanicCard(boardRules(level), false, false); } };
+    el.appendChild(rule);
   }
   function renderSight() {
     const b = $('g-sight');
@@ -3138,15 +3166,15 @@ i.ic-gear { width: 18px; height: 18px; }
   // Use the same physics prediction for ordinary touch aiming as for precision controls.
   // This teaches the release timing without granting a winning shot or extra comet.
   function showDragFeedback() {
-    if (!drag || !aim || !aim.result || mode !== 'play') return;
+    if (!drag || !aim || !aim.result) return;
     const el = $('g-tip');
     if (!drag.tipSnapshot) drag.tipSnapshot = { text: el.textContent, on: el.classList.contains('on') };
     const won = aim.result.status === 'won';
-    const next = aim.angle > 8 && aim.angle < 172 ? 'Pull down to aim upward' : won ? 'On target! Release to launch' : aim.result.lit + '/' + aim.result.of + ' hoops predicted · adjust your aim';
+    const next = aim.angle > 8 && aim.angle < 172 ? 'Pull down to aim upward' : mode === 'shower' ? (won ? 'Predicted reward: +'+(5*sideLevel().pads[aim.result.pad].mult)+' stardust' : 'No pad predicted · adjust aim') : mode === 'catch' ? 'Predicted catch: '+aim.result.dust+' stars' : won ? 'On target! Release to launch' : aim.result.lit + '/' + aim.result.of + ' hoops predicted · adjust your aim';
     const changed = el.textContent !== next;
     el.textContent = next;
     el.classList.remove('dim'); el.classList.add('on', 'live-aim');
-    el.classList.toggle('on-target', won);
+    el.classList.toggle('on-target', mode==='catch' ? aim.result.dust>0 : won);
     if (changed) placeTip();
   }
   function restoreDragFeedback() {
@@ -3529,7 +3557,7 @@ i.ic-gear { width: 18px; height: 18px; }
   // ---------- cards
   function openCard(html, onMount) {
     const c = $('card'); c.innerHTML = html;
-    $('veil').classList.add('on'); c.classList.add('on');
+    $('veil').classList.add('on'); c.classList.add('on'); c.scrollTop=0;
     if (onMount) onMount(c);
   }
   function closeCard() { $('card').classList.remove('on'); $('veil').classList.remove('on'); }
@@ -3614,9 +3642,9 @@ i.ic-gear { width: 18px; height: 18px; }
     else if (res.dustFound) row('<i class="ic-dust"></i> Stardust <b>already found</b>');
     if (res.gift) row('<i class="ic-eye"></i> First Hard level: Long Sight <b>+' + res.gift.longSight + '</b>');
     // a meter that did not move this win is noise: show it only when it filled or opened
-    if (res.shower && (res.shower.open || res.shower.added > 0)) row('<span>Comet Shower</span><span class="meter"><i style="width:' + (res.shower.open ? 100 : res.shower.charge / Meta.SHOWER_FULL * 100) + '%"></i></span><b>' + (res.shower.open ? 'Full!' : '+' + res.shower.added) + '</b>');
-    if (res.catch) row('<span>Starcatch</span><span class="meter gold"><i style="width:' + (res.catch.rounds ? 100 : res.catch.sparks / Catch.SPARKS * 100) + '%"></i></span><b>' + (res.catch.rounds ? 'Ready!' : '+' + res.catch.added) + '</b>');
-    if (res.run) row(res.run.done ? 'Meteor Run complete <b>+' + res.run.reward + ' dust</b>' : 'Meteor Run' + (res.run.polish ? ', new best star' : '') + ' <b>' + res.run.stage + ' / ' + Meta.RUN_LEN + '</b>');
+    if (res.shower && (res.shower.open || res.shower.added > 0)) row('<span>Comet Shower</span><span class="meter"><i style="width:' + (res.shower.open ? 100 : res.shower.charge / Meta.SHOWER_FULL * 100) + '%"></i></span><b>' + (res.shower.open ? save.shower.shots + ' shots ready' : res.shower.charge + '/' + Meta.SHOWER_FULL) + '</b>');
+    if (res.catch) row('<span>Starcatch</span><span class="meter gold"><i style="width:' + (res.catch.rounds ? 100 : res.catch.sparks / Catch.SPARKS * 100) + '%"></i></span><b>' + (res.catch.rounds ? res.catch.rounds + ' rounds ready' : res.catch.sparks + '/' + Catch.SPARKS) + '</b>');
+    if (res.run) row(res.run.done ? 'Meteor Run complete <b>+' + res.run.reward + ' stardust</b>' : 'Meteor Run' + (res.run.polish ? ', new best star' : '') + ' <b>' + res.run.stage + ' / ' + Meta.RUN_LEN + '</b>');
     if (save.streak >= 3) row('Win streak <b>' + save.streak + '</b>');
     const relief = cometsUsed >= 3 || (save.fails > 0 && res.stars === 1);
     const title = relief ? 'You did it!' : (res.stars === 3 ? 'Brilliant!' : 'Level clear');
@@ -3630,6 +3658,7 @@ i.ic-gear { width: 18px; height: 18px; }
       '<div class="stars"><i></i><i></i><i></i></div>' + (res.stars < 3 ? '<p class="starwhy">Win with the first comet for 3 stars</p>' : '') +
       '<div class="wsky"><canvas id="w-sky"></canvas><div class="wsky-l"><b>The ' + Meta.CONSTELLATIONS[myC].name + '</b><span id="w-count">' + (litBefore) + ' / 10</span></div></div>' +
       '<div class="rows">' + rows.join('') + '</div>' +
+      (res.run && res.run.done ? '<div class="reward-ledger"><p><strong>Meteor Run reward:</strong> +'+res.run.reward+' stardust credited.</p><p>Balance: '+save.dust+' stardust. One Long Sight costs '+Meta.LONGSIGHT_PRICE+'.</p></div>' : '') +
       (nextLine ? '<p class="note">' + nextLine + '</p>' : '') +
       '<div class="btns">' + (nextL ? '<button class="btn primary" id="b-next">Next: level ' + (id + 1) + (nextL.hard ? ' (Hard)' : '') + '</button>' : '<button class="btn primary" id="b-map">See the sky</button>') +
       (nextL ? '<button class="btn" id="b-map">Sky map</button>' : '') + '</div>',
@@ -3639,21 +3668,21 @@ i.ic-gear { width: 18px; height: 18px; }
         winSky(c, res, myC, fresh, litBefore);
         c.querySelectorAll('.cu').forEach((el) => setTimeout(() => { countUp(el, +el.dataset.to, 700, '+'); Audio.dust(3); }, 1500));
       });
-    const after = (go) => () => {
+    const after = (go, nextId) => () => {
       // never three cards in a row: after a constellation reveal a full Comet Shower waits for the next win
       if (res.constellation) {
         if (res.shower && res.shower.open) { save.shower.announce = true; persist(); }
         return constellationCard(res.constellation, go);
       }
-      afterWin(go);
+      afterWin(go, nextId);
     };
-    on('b-next', after(() => startLevel(id + 1)));
+    on('b-next', after(() => startLevel(id + 1), id+1));
     on('b-map', after(goHome));
-    function afterWin(go) {
+    function afterWin(go, nextId) {
       // a full Comet Shower opens by itself (it does not wait to be found)
-      if ((res.shower && res.shower.open) || (save.shower.announce && save.shower.shots > 0)) return showerReadyCard(go);
+      if ((res.shower && res.shower.open) || (save.shower.announce && save.shower.shots > 0)) return showerReadyCard(go, nextId);
       // a ready Starcatch opens by itself, once a session, never as a third card in a row
-      if (save.catch.rounds > 0 && !catchNudged) { catchNudged = true; return catchReadyCard(go, { id: id + 1 }); }
+      if (save.catch.rounds > 0 && !catchNudged) { catchNudged = true; return catchReadyCard(go, nextId ? { id: nextId } : null); }
       go();
     }
   }
@@ -3716,7 +3745,7 @@ i.ic-gear { width: 18px; height: 18px; }
       (save.catch.rounds > 0 ? '<button class="btn gold" id="b-catch">Play Starcatch<small>win stars for Long Sight</small></button>' : '') +
       '<button class="btn" id="b-map">Sky map</button></div>');
     const keep = ghosts.slice();
-    on('b-catch', () => startCatch({ id: level.id, ghosts: keep.slice(), hint: hintPath, miss: missCount }));
+    on('b-catch', () => {const ret={id:level.id,ghosts:keep.slice(),hint:hintPath,miss:missCount}; catchReadyCard(() => failCard(res,reason),ret);});
     const keepHint = hintPath, keepMiss = missCount;
     on('b-retry', () => { startLevel(level.id); ghosts = keep; hintPath = keepHint; missCount = keepMiss; });
     on('b-practice', () => { const id = level.id; startLevel(id); ghosts = keep; missCount = Math.max(keepMiss, level.hard ? 4 : 3); $('g-aim-open').click(); $('g-aim-help').click(); });
@@ -3774,7 +3803,7 @@ i.ic-gear { width: 18px; height: 18px; }
   function runInfoCard() {
     if (save.unlocked < Meta.RUN_UNLOCK) return toastHome('Meteor Run opens at level ' + Meta.RUN_UNLOCK);
     openCard('<h2>Meteor Run</h2><p class="sub">' + (save.run.active ? 'Stage ' + save.run.stage + ' of ' + Meta.RUN_LEN : 'Starts on your next level that is not Hard') + '</p>' +
-      '<p>Win 5 levels in a row for 80 stardust. A miss steps back one stage.</p><p>Stuck? A replay that earns a new best star counts too.</p><p class="note">Runs finished: ' + save.run.wins + '</p>' +
+      '<p>Reach 5 stages to earn 80 stardust, enough for 2 Long Sights. Each new win advances one stage. A failed new level removes one stage at most once.</p><p>A replay that earns a new best star count advances the run too.</p><p class="note">Runs finished: ' + save.run.wins + ' · Stardust balance: '+save.dust+'</p>' +
       '<div class="btns"><button class="btn primary" id="b-ok">OK</button></div>');
     on('b-ok', () => { closeCard(); renderHome(); });
   }
@@ -3827,31 +3856,31 @@ i.ic-gear { width: 18px; height: 18px; }
       pads: xs.map((x, i) => ({ x, y: i === 3 ? 118 : 132 - Math.abs(i - 3) * 4, r: i === 3 ? 17 : 19, mult: mult[i] }))
     });
   }
-  function showerReadyCard(next) {
+  function showerReadyCard(next, nextId) {
     save.shower.announce = false; persist();
     if (!save.shower.seen) {
       save.shower.seen = true; persist();
       openCard('<h2>Comet Shower</h2><p class="sub">Your wins filled the meter</p>' +
         '<div class="event-brief"><span><b>' + save.shower.shots + '</b>Comets</span><i>→</i><span><b>×1–10</b>Land on pads</span><i>→</i><span><b>Dust</b>Buy Long Sight</span></div><p>Drag back and release. Aim around the planet toward a numbered pad.</p>' +
-        '<p class="note">Unused shots are kept for next time.</p>' +
+        '<p>Each pad pays 5 × its number: ×1 earns 5 dust; ×10 earns 50. One Long Sight costs '+Meta.LONGSIGHT_PRICE+' dust.</p><p class="note">Unused shots are kept for next time.</p>' +
         '<div class="btns"><button class="btn primary" id="b-go">Play now</button><button class="btn" id="b-later">Later</button></div>');
     } else {
-      openCard('<h2>Comet Shower is full</h2><p class="sub">' + save.shower.shots + ' shots ready</p>' +
+      openCard('<h2>Comet Shower is ready</h2><p class="sub">' + save.shower.shots + ' shots ready</p><p>Land on pads to earn 5–50 stardust per shot. '+Meta.LONGSIGHT_PRICE+' dust buys one Long Sight.</p>' +
         '<div class="btns"><button class="btn primary" id="b-go">Play now</button><button class="btn" id="b-later">Later</button></div>');
     }
-    on('b-go', startShower);
+    on('b-go', () => startShower(nextId));
     on('b-later', next);
   }
   function showerInfoCard() {
     openCard('<h2>Comet Shower</h2><p class="sub">' + save.shower.charge + ' / ' + Meta.SHOWER_FULL + '</p>' +
-      '<p>Each win adds one charge, two on a streak of three. A full meter gives 3 shots at the pads and opens by itself.</p>' +
+      '<p>Each new level win adds one charge, or two on a streak of three or more. Five charges give 3 shots. Each pad pays 5 × its number in stardust (5 to 50).</p><p>Spend '+Meta.LONGSIGHT_PRICE+' stardust on one Long Sight for a full predicted flight path.</p>' +
       '<div class="btns"><button class="btn primary" id="b-ok">OK</button></div>');
     on('b-ok', () => { closeCard(); renderHome(); });
   }
-  function startShower() {
+  function startShower(nextId) {
     closeCard();
     resetAimPanel(); aimMemory = null; hintPath = null; spot = null;
-    mode = 'shower'; level = null; showerLevel = showerBoard(); showerTotal = 0;
+    mode = 'shower'; level = null; showerLevel = showerBoard(); showerTotal = 0; showerReturn = nextId || null;
     show('home', false); show('hud', true); layout();
     R.setLevel(showerLevel, 99);
     comet = null; aim = null; ghosts = []; ready = true; longSightOn = false;
@@ -3886,10 +3915,12 @@ i.ic-gear { width: 18px; height: 18px; }
     endShower();
   }
   function endShower() {
-    openCard('<h2>Shower over</h2><p class="sub">Comet Shower</p><div class="badge-big">+' + showerTotal + '</div><p>stardust</p>' +
+    ready = false;
+    openCard('<h2>Comet Shower complete</h2><p class="sub">Rewards credited automatically</p><div class="badge-big">+' + showerTotal + '</div><p>stardust earned this visit</p>' +
+      '<div class="reward-ledger"><p><strong>Stardust balance:</strong> '+save.dust+'</p><p><strong>Long Sights owned:</strong> '+save.longSight+'</p><p>'+Meta.LONGSIGHT_PRICE+' stardust buys one Long Sight: a full predicted flight path for one comet.</p><p>'+(save.dust >= Meta.LONGSIGHT_PRICE ? 'You can afford '+Math.floor(save.dust/Meta.LONGSIGHT_PRICE)+' more in the sky map.' : (Meta.LONGSIGHT_PRICE-save.dust)+' more stardust to afford one.')+'</p></div>' +
       (save.shower.shots ? '<p class="note">' + save.shower.shots + ' shots kept for next time</p>' : '<p class="note">Wins fill the meter again.</p>') +
-      '<div class="btns"><button class="btn primary" id="b-ok">Back to the sky</button></div>');
-    on('b-ok', goHome);
+      '<div class="btns"><button class="btn primary" id="b-ok">'+(showerReturn ? 'Continue to level '+showerReturn : 'Back to the sky')+'</button>'+(showerReturn ? '<button class="btn" id="b-sky">Sky map</button>' : '')+'</div>');
+    on('b-ok', () => showerReturn ? startLevel(showerReturn) : goHome()); on('b-sky', goHome);
   }
 
   // ---------- Starcatch (side game, D63)
@@ -3901,7 +3932,7 @@ i.ic-gear { width: 18px; height: 18px; }
         '<div class="event-brief"><span><b>3</b>Comets</span><i>→</i><span><b>' + Catch.SHARDS + '</b>Gold stars</span><i>→</i><span><b>+1</b>Long Sight</span></div><p>Aim through as many stars as possible. Every star counts toward your next reward.</p>' +
         '<div class="btns"><button class="btn gold" id="b-go">Play now</button><button class="btn" id="b-later">Later</button></div>');
     } else {
-      openCard('<h2>Starcatch is ready</h2><p class="sub">' + (n === 1 ? 'One round' : n + ' rounds') + ' · ' + save.catch.shards + ' / ' + Catch.SHARDS + ' stars to a Long Sight</p>' +
+      openCard('<h2>Starcatch is ready</h2><p class="sub">' + (n === 1 ? 'One round' : n + ' rounds') + ' · ' + save.catch.shards + ' / ' + Catch.SHARDS + ' stars to a Long Sight</p><p>Catch stars with 3 comets. Every 12 banked stars earns a Long Sight; clearing all stars on one board also earns 25 stardust.</p>' +
         '<div class="btns"><button class="btn gold" id="b-go">Play now</button><button class="btn" id="b-later">Later</button></div>');
     }
     on('b-go', () => startCatch(ret || null));
@@ -3910,7 +3941,7 @@ i.ic-gear { width: 18px; height: 18px; }
   function catchInfoCard() {
     openCard('<h2>Starcatch</h2><p class="sub">Sparks ' + save.catch.sparks + ' / ' + Catch.SPARKS + '</p>' +
       '<p>Every comet you fly in a new level adds a spark, hit or miss. ' + Catch.SPARKS + ' sparks open a round: 3 comets, 12 gold stars.</p>' +
-      '<p><b>' + Catch.SHARDS + ' stars</b> make a Long Sight. Catch all 12 for <b>+' + Catch.SWEEP_DUST + ' stardust</b>.</p>' +
+      '<p><b>' + Catch.SHARDS + ' collected stars</b> make a Long Sight. Clear every star on one board for <b>+' + Catch.SWEEP_DUST + ' stardust</b>.</p>' +
       '<div class="btns"><button class="btn primary" id="b-ok">OK</button></div>');
     on('b-ok', () => { closeCard(); renderHome(); });
   }
@@ -3957,14 +3988,15 @@ i.ic-gear { width: 18px; height: 18px; }
     const res = Catch.finish(save, catchTaken.length, total);
     persist(); comet = null; ready = false;
     if (res.sight) { Audio.unlock(); buzz([20, 40, 20, 40, 60]); } else Audio.star(1);
-    const pct = res.sight ? 100 : res.shards / Catch.SHARDS * 100;
+    const pct = res.shards / Catch.SHARDS * 100;
     openCard('<p class="kicker gold">Starcatch</p><h2>' + res.caught + ' of ' + total + ' stars</h2>' +
       '<div class="catchart" aria-hidden="true" style="grid-template-columns:repeat(' + Math.ceil(total / 2) + ', 18px)">' + Array.from({ length: total }, (_, i) => '<i' + (i < res.caught ? ' class="on" style="animation-delay:' + (0.15 + i * 0.07).toFixed(2) + 's"' : '') + '></i>').join('') + '</div>' +
       '<div class="rows">' +
-      '<div class="row"><span>Next Long Sight</span><span class="meter gold"><i style="width:' + pct + '%"></i></span><b>' + (res.sight ? 'Full!' : res.shards + ' / ' + Catch.SHARDS) + '</b></div>' +
+      '<div class="row"><span>Next Long Sight</span><span class="meter gold"><i style="width:' + pct + '%"></i></span><b>' + (res.shards + ' / ' + Catch.SHARDS) + '</b></div>' +
       (res.sight ? '<div class="row"><i class="ic-eye"></i> Long Sight <b>+' + res.sight + '</b></div>' : '') +
       (res.sweep ? '<div class="row"><i class="ic-dust"></i> Clean sweep <b>+' + res.dust + '</b></div>' : '') +
       '</div>' +
+      '<div class="reward-ledger"><p><strong>This round:</strong> +'+res.caught+' stars collected, +'+res.sight+' Long Sight, +'+res.dust+' stardust.</p><p><strong>Saved:</strong> '+save.longSight+' Long Sights · '+save.dust+' stardust.</p><p>'+ (Catch.SHARDS-res.shards) +' more stars to your next Long Sight. Tap the eye in a main level to see the full flight.</p></div>' +
       '<div class="btns">' + (catchRet ? '<button class="btn primary" id="b-back">Back to level ' + catchRet.id + '</button>' : '<button class="btn primary" id="b-back">Back to the sky</button>') +
       (save.catch.rounds > 0 ? '<button class="btn gold" id="b-again">Play another round</button>' : '') + '</div>');
     on('b-back', leaveCatch);

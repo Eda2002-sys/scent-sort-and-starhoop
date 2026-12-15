@@ -4490,7 +4490,7 @@ class Board {
       this.drawFlacon(ctx, i, s.x + shakeX, s.y - lifted + dropIn, 0, opts);
       ctx.restore();
     }
-    if (this.selected >= 0 && !a) this.drawTargets(ctx);
+    // Only an explicit Hint or the first tutorial moves show a destination.
     if (this.hint && !a && this.time < this.hint.until) this.drawHint(ctx);
     if (this.guide && !a) this.drawGuide(ctx);
     if (a) this.drawPouring(ctx, a);
@@ -6582,7 +6582,7 @@ function startLevel(i, { skipIntro = false } = {}) {
 function updateGuide() {
   // The hand guides Level 1 and only the first pour of Level 2, then lets go:
   // forced guidance past the first few moves reads as a long tutorial.
-  const limit = current === 0 ? 99 : current === 1 ? 1 : 0;
+  const limit = current === 0 ? 2 : current === 1 ? 1 : 0;
   if (pours >= limit || !board.tubes.length) {
     board.guide = null;
     return;
