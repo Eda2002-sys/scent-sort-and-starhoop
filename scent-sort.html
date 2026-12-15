@@ -2823,6 +2823,10 @@ button.shelf-slot:focus-visible { outline: 2px solid #c99a4a; outline-offset: 2p
 .home-unlock span{font-size:12px;font-weight:600}
 .activity:only-of-type{grid-column:1/-1}
 @media(min-height:730px){.activity{min-height:clamp(88px,11.8dvh,120px)}}
+@media(max-width:360px) and (max-height:660px){
+#recipe .recipe-chapter{letter-spacing:1px;font-size:10px}
+#recipe{padding-block:5px}
+}
 </style>
   </head>
   <body>
@@ -6930,7 +6934,7 @@ function fitBoard(lv) {
   const appTop = $('app').getBoundingClientRect().top;
   const pillBottom = hudBottom() + PILL_GAP + PILL_H + appTop;
   const badgeBottom = !badge.hidden ? badge.getBoundingClientRect().bottom : 0;
-  board.padTop = Math.max(0, Math.max(pillBottom, badgeBottom) - cr.top + 6);
+  board.padTop = Math.max(0, Math.max(pillBottom, badgeBottom) - cr.top + 14);
   let band = 0;
   if (lv && lv.tip && !daily) {
     const t = $('tip');
