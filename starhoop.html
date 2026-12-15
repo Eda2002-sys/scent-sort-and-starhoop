@@ -2547,7 +2547,7 @@ i.ic-gear { width: 18px; height: 18px; }
   let comet = null;          // the shot in flight
   let ready = false, aim = null, ghosts = [], cometsLeft = 3, cometsUsed = 0;
   let acc = 0, timeScale = 1, hitStop = 0, endTimer = 0, outcome = null;
-  let longSightOn = false, flightPath = [];
+  let longSightOn = false, flightPath = [], practiceAimOn = false;
   let showerLevel = null, showerTotal = 0;
   // Starcatch round state (D63)
   let catchLevel = null, catchBase = null, catchTaken = [], catchShots = 0, catchRet = null, catchNudged = false;
@@ -2841,13 +2841,13 @@ i.ic-gear { width: 18px; height: 18px; }
   $('ev-shower').onclick = () => {
     Audio.init();
     if (save.unlocked <= Meta.SHOWER_UNLOCK) return toastHome('Comet Shower opens after level ' + Meta.SHOWER_UNLOCK);
-    if (save.shower.shots > 0) { Audio.tap(); startShower(); } else showerInfoCard();
+    if (save.shower.shots > 0) { Audio.tap(); showerReadyCard(() => { closeCard(); renderHome(); }); } else showerInfoCard();
   };
   $('ev-run').onclick = () => { Audio.init(); Audio.tap(); runInfoCard(); };
   $('ev-catch').onclick = () => {
     Audio.init(); Audio.tap();
     if (!Catch.open(save)) return toastHome('Starcatch opens after level ' + Catch.UNLOCK);
-    if (save.catch.rounds > 0) startCatch(null); else catchInfoCard();
+    if (save.catch.rounds > 0) catchReadyCard(() => { closeCard(); renderHome(); }); else catchInfoCard();
   };
   function toastHome(msg) { $('h-next').textContent = msg; }
 
@@ -2861,7 +2861,7 @@ i.ic-gear { width: 18px; height: 18px; }
     layout();
     R.setLevel(level);
     cometsLeft = Meta.COMETS; cometsUsed = 0; ghosts = []; comet = null; aim = null; outcome = null; hintPath = null; missCount = 0; lastMiss = null;
-    longSightOn = false; ready = true; endTimer = 0;
+    longSightOn = false; practiceAimOn = false; ready = true; endTimer = 0;
     $('g-num').textContent = id;
     $('g-name').textContent = level.name;
     const hb = $('g-hard');
@@ -3022,6 +3022,7 @@ i.ic-gear { width: 18px; height: 18px; }
   };
   $('g-back').onclick = (e) => {
     e.stopPropagation(); Audio.tap();
+    if (comet) { toast('Let your comet finish its flight first.', 1500); return; }
     if (mode === 'shower') return endShower();
     if (mode === 'catch') return endCatch();
     // leaving after a shot is a miss for Meteor Run: ask first, so the step back is never a surprise
@@ -3120,9 +3121,9 @@ i.ic-gear { width: 18px; height: 18px; }
     const step = Math.floor(power * 10), prevStep = aim ? Math.floor(aim.power * 10) : step;
     // Normal Sight is intentionally partial; the paid/earned assist reveals the whole flight.
     const early = mode === 'play' && L.id <= 9;
-    const coached = mode === 'play' && save.settings.hints !== false && missCount >= (L.id <= 9 ? 2 : L.hard ? 4 : 3);
+    const coached = mode === 'play' && save.settings.hints !== false && practiceAimOn;
     const duration = longSightOn || coached ? Sim.MAX_T + Sim.DT : (early ? 2.6 : mode !== 'play' ? Sim.MAX_T : L.hard ? 1.0 : 1.45);
-    const result = (early || coached) ? Sim.simulate(L, angle, power) : null;
+    const result = (early || coached || longSightOn || mode !== 'play') ? Sim.simulate(L, angle, power) : null;
     aim = { angle, power, long: longSightOn, coached, result, preview: Sim.preview(L, angle, power, duration / Sim.PREVIEW_T) };
     if (aimPanelOpen) updateAimPanel();
     Audio.stretch(power);
@@ -3145,25 +3146,29 @@ i.ic-gear { width: 18px; height: 18px; }
     $('g-power-v').textContent = Math.round(aim.power * 100) + '%';
     const lab = $('g-aim-label');
     lab.textContent = longSightOn ? 'Long Sight · full path' : aim.coached ? 'Practice assist · full path' : mode !== 'play' ? 'Preview your event shot' : 'Aim then launch';
-    if (aim.result) lab.textContent = aim.result.status === 'won' ? 'On target! Launch when ready' : aim.result.lit + '/' + aim.result.of + ' hoops predicted · adjust';
-    lab.classList.toggle('target-ready', !!aim.result && aim.result.status === 'won');
-    $('g-aim-help').textContent = mode === 'play' && level && missCount >= (level.id <= 9 ? 2 : level.hard ? 4 : 3) ? 'Set practice aim' : 'Show guide';
+    if (aim.result && mode === 'play') lab.textContent = (longSightOn ? 'Long Sight · ' : aim.coached ? 'Practice · ' : '') + (aim.result.status === 'won' ? 'On target! Launch when ready' : aim.result.lit + '/' + aim.result.of + ' hoops predicted');
+    if (aim.result && mode === 'shower') lab.textContent = aim.result.status === 'won' ? 'Predicted reward: +' + (5 * sideLevel().pads[aim.result.pad].mult) + ' dust' : 'No pad predicted · adjust your shot';
+    if (aim.result && mode === 'catch') lab.textContent = 'Predicted catch: ' + aim.result.dust + ' stars';
+    lab.classList.toggle('target-ready', !!aim.result && (mode === 'catch' ? aim.result.dust > 0 : aim.result.status === 'won'));
+    $('g-aim-help').textContent = mode === 'play' && level && missCount >= 2 ? 'Set practice aim' : 'Show guide';
   }
   $('g-aim-open').onclick = () => {
     if (!ready || comet || !inSide() || drag) return;
     Audio.init(); if (tipShown) hideTip(); aimPanelOpen = true;
     $('g-aim-dock').classList.add('on'); $('hud').classList.add('aiming');
-    $('g-aim-help').hidden = mode !== 'play' || !level.witness;
+    $('g-aim-help').hidden = mode !== 'play' || !level.witness || save.settings.hints === false;
     const w = aim || aimMemory || { angle: -90, power: 0.15 };
     layout(); fitBoard(); setAim(Math.max(-180,Math.min(0,w.angle)), w.power);
   };
   $('g-aim-close').onclick = () => { aim = null; Audio.stretchEnd(); closeAimPanel(); };
-  for (const id of ['g-angle','g-power']) $(id).oninput = () => { if (aimPanelOpen && ready && !comet) setAim(Number($('g-angle').value),Number($('g-power').value)); };
+  for (const id of ['g-angle','g-power']) $(id).oninput = () => { if (aimPanelOpen && ready && !comet && aim) setAim(id === 'g-angle' ? Number($(id).value) : aim.angle, id === 'g-power' ? Number($(id).value) : aim.power); };
   $('g-aim-fire').onclick = () => { if (ready && aim && !comet) { Audio.stretchEnd(); launch(); } };
   $('g-aim-help').onclick = () => {
-    if (mode !== 'play' || !level.witness || !ready) return;
+    if (mode !== 'play' || !level.witness || !ready || save.settings.hints === false) return;
     hintPath = Sim.preview(level,level.witness.angle,level.witness.power,3.5);
-    if (missCount >= (level.id <= 9 ? 2 : level.hard ? 4 : 3)) {
+    if (missCount >= 2) {
+      practiceAimOn = true;
+      if (longSightOn) { longSightOn = false; renderSight(); }
       setAim(level.witness.angle, level.witness.power);
       toast('Practice aim set. Adjust it, then launch when ready.', 3000);
     } else toast('Gold dots show the starting direction. Match the power mark.', 3000);
@@ -3229,7 +3234,7 @@ i.ic-gear { width: 18px; height: 18px; }
     Audio.launch(aim.power);
     buzz(12);
     R.burst(L.start.x, L.start.y, { n: 14, speed: 120, colors: R.trail[1] === 'prism' ? ['#fff'] : [R.trail[0], '#fff'], life: 0.4 });
-    aim = null; ready = false; acc = 0; timeScale = 1; hitStop = 0; nearSlow = 0;
+    aim = null; practiceAimOn = false; ready = false; acc = 0; timeScale = 1; hitStop = 0; nearSlow = 0;
     if (mode === 'play') {
       cometsLeft--; cometsUsed++; renderComets();
       if (longSightOn) { save.longSight--; longSightOn = false; persist(); renderSight(); }
@@ -3283,8 +3288,8 @@ i.ic-gear { width: 18px; height: 18px; }
       try { R.frame({}, dt); if (Math.floor(now / 50) % 2 === 0) drawSky(R.time); drawHero(R.time); } catch (e) { console.warn('home art', e); }
       return;
     }
-    $('g-aim-open').hidden = !ready || !!comet || $('card').classList.contains('on');
-    const aid = mode === 'play' && level && save.settings.hints !== false && missCount >= (level.id <= 9 ? 2 : level.hard ? 4 : 3);
+    $('g-aim-open').hidden = !ready || !!comet || aimPanelOpen || $('card').classList.contains('on');
+    const aid = mode === 'play' && level && save.settings.hints !== false && missCount >= 2;
     $('g-aim-open').textContent = aid ? 'Aim help ✦' : 'Aim controls';
     $('g-aim-open').classList.toggle('assist-ready', !!aid);
     if (comet && comet.status === 'flying') stepComet(dt);
@@ -3414,10 +3419,8 @@ i.ic-gear { width: 18px; height: 18px; }
   function maybeHint() {
     missCount++;
     if (hintPath || !level.witness || save.settings.hints === false) return false;
-    const need = level.id <= 9 ? 1 : level.hard ? 3 : 2;
-    if (missCount < need || level.id > HINT_UNTIL) return false;
-    hintPath = Sim.preview(level, level.witness.angle, level.witness.power, 3.5);
-    return true;
+    // Offer help before the last comet, but never reveal the solution automatically.
+    return missCount >= 2 && level.id <= HINT_UNTIL;
   }
 
   function afterShot() {
@@ -3444,7 +3447,7 @@ i.ic-gear { width: 18px; height: 18px; }
     comet = null;
     if (cometsLeft > 0) {
       ready = true; renderHoops(null);
-      if (save.settings.hints !== false && missCount >= (level.id <= 9 ? 2 : level.hard ? 4 : 3)) { toast('Need a hand? Open Aim controls → Set practice aim.', 3200); Audio.soft(); }
+      if (save.settings.hints !== false && missCount >= 2) { toast('Need a hand? Aim help → Set practice aim.', 3200); Audio.soft(); }
       else if (hinted) { toast('Hint: follow the gold dots and pull to the gold mark', 3000); Audio.soft(); }
       // fine aim is taught when it is needed: the first near miss on a precise level
       else if (c.near && level.id >= 15 && !save.tips.fine) {
@@ -3915,10 +3918,11 @@ i.ic-gear { width: 18px; height: 18px; }
     catchLevel = Sim.prepare(Object.assign({}, catchBase, { dust: catchBase.dust.filter((d) => !catchTaken.includes(d)) }));
     R.level = catchLevel;
     renderComets(); renderHoops(null);
-    if (catchShots > 0 && catchLevel.dust.length) { ready = true; if (!got.length) toast('No stars that time: ' + catchShots + (catchShots === 1 ? ' comet' : ' comets') + ' left', 1800); return; }
+    if (catchShots > 0 && catchLevel.dust.length) { ready = true; toast((got.length ? '+' + got.length + ' stars caught · ' : 'No stars that time · ') + catchShots + (catchShots === 1 ? ' comet left' : ' comets left'), 1800); return; }
     endCatch();
   }
   function endCatch() {
+    if (!ready && !comet && $('card').classList.contains('on')) return; // result already settled
     if (catchShots === Catch.COMETS && !comet) return leaveCatch(); // left before the first comet: the round is kept
     const total = catchBase.dust.length;
     const res = Catch.finish(save, catchTaken.length, total);
