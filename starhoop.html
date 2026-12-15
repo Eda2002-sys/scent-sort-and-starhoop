@@ -9,6 +9,10 @@
 <title>Starhoop</title>
 
 <style>
+/* Live aiming feedback is confined to the existing tutorial band. */
+#g-tip.live-aim{font-weight:750;opacity:1;border-color:#8ce5fa;background:rgba(13,23,48,.95)}
+#g-tip.live-aim.on-target{color:#d0ffd7;border-color:#99efb2;background:rgba(16,43,39,.95)}
+
 :root {
   --ink: #07061a; --ink2: #140e3d; --panel: rgba(28, 18, 78, 0.72); --line: rgba(190, 170, 255, 0.22);
   --cyan: #7ff6ff; --pink: #ff5fb0; --lime: #c6ff6b; --violet: #9d6bff; --text: #f3efff; --muted: #b3a8e6;
@@ -605,7 +609,7 @@ i.ic-gear { width: 18px; height: 18px; }
     <div class="comets" id="g-comets" aria-label="Comets left"></div>
   </header>
   <div class="hoopbar" id="g-hoops"></div>
-  <div class="tip" id="g-tip"></div>
+  <div class="tip" id="g-tip" role="status"></div>
   <div class="finechip" id="g-fine" aria-live="polite">Fine aim<small>slower, steadier</small></div>
   <div class="toast" id="g-toast"></div>
   <div class="runtag" id="g-run"></div>
@@ -2271,7 +2275,7 @@ i.ic-gear { width: 18px; height: 18px; }
     const n = pts.length / 2;
     if (n > 1) {
       g.save(); g.lineWidth = aim.long ? 2.8 : 1.8; g.lineCap = 'round'; g.setLineDash(aim.long ? [6,5] : [3,5]);
-      g.strokeStyle = aim.long ? 'rgba(255,214,110,.82)' : aim.coached ? 'rgba(173,255,190,.85)' : 'rgba(153,236,255,.65)';
+      g.strokeStyle = aim.long ? 'rgba(255,214,110,.82)' : (aim.coached || aim.result?.status === 'won') ? 'rgba(173,255,190,.85)' : 'rgba(153,236,255,.65)';
       g.beginPath(); g.moveTo(s.x,s.y);
       for(let j=0;j<n;j++){g.lineTo(pts[j*2],pts[j*2+1]);} g.stroke(); g.restore();
     }
@@ -2280,7 +2284,7 @@ i.ic-gear { width: 18px; height: 18px; }
       const k = i + ph, j = Math.floor(k), fr = k - j;
       const x = pts[j * 2] + (pts[j * 2 + 2] - pts[j * 2]) * fr, y = pts[j * 2 + 1] + (pts[j * 2 + 3] - pts[j * 2 + 1]) * fr;
       const f = 1 - k / n, fadeIn = Math.min(1, k);
-      g.fillStyle = aim.long ? 'rgba(255,232,158,' + (0.5 + f * 0.5) + ')' : aim.coached ? 'rgba(173,255,190,.9)' : 'rgba(220,250,255,' + ((0.48 + f * 0.5) * fadeIn) + ')';
+      g.fillStyle = aim.long ? 'rgba(255,232,158,' + (0.5 + f * 0.5) + ')' : (aim.coached || aim.result?.status === 'won') ? 'rgba(173,255,190,.9)' : 'rgba(220,250,255,' + ((0.48 + f * 0.5) * fadeIn) + ')';
       g.beginPath(); g.arc(x, y, 1.2 + f * 1.8, 0, TAU); g.fill();
     }
     if (n > 1) {
@@ -2320,8 +2324,8 @@ i.ic-gear { width: 18px; height: 18px; }
     ghosts.forEach((p, k) => {
       if (!p || p.length < 4) return;
       const last = k === ghosts.length - 1;
-      g.strokeStyle = last ? 'rgba(200,230,255,0.28)' : 'rgba(200,230,255,0.12)';
-      g.lineWidth = 1.4; g.setLineDash([4, 5]);
+      g.strokeStyle = last ? 'rgba(200,230,255,0.48)' : 'rgba(200,230,255,0.14)';
+      g.lineWidth = last ? 2 : 1.2; g.setLineDash([4, 5]);
       g.beginPath(); g.moveTo(p[0], p[1]);
       for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
       g.stroke(); g.setLineDash([]);
@@ -2925,7 +2929,7 @@ i.ic-gear { width: 18px; height: 18px; }
   }
 
   function showTip() {
-    const tip = level.id === 1 ? 'Drag back, release to fly through the hoop into the beacon. Or use Aim controls.' : level.tip || (level.id <= 9 ? 'Light every hoop, then reach the beacon. Drag back and release.' : 'Light all hoops in one shot, then reach the beacon.');
+    const tip = level.id === 1 ? 'Pull down anywhere to aim up. Fly through the pink hoop, then reach the beacon.' : level.tip || (level.id <= 9 ? 'Pull opposite the direction you want to fly. Light every hoop, then reach the beacon.' : 'Light all hoops in one shot, then reach the beacon.');
     tipShown = false;
     spot = null;
     if (tip && (!save.tips[level.id] || level.id <= 3)) {
@@ -3076,7 +3080,7 @@ i.ic-gear { width: 18px; height: 18px; }
     if (!drag || e.pointerId !== drag.id) return;
     const dx = drag.x0 - e.clientX, dy = drag.y0 - e.clientY;
     const len = Math.hypot(dx, dy);
-    if (len < MIN_DRAG) { aim = null; Audio.stretchEnd(); return; }
+    if (len < MIN_DRAG) { aim = null; restoreDragFeedback(); Audio.stretchEnd(); return; }
     const rawAngle = Math.atan2(dy, dx) / DEG;
     // pull length to power on a curve: the median winning shot uses 14% power, so a
     // relaxed half pull gives 25% and the soft end gets most of the finger travel
@@ -3126,9 +3130,32 @@ i.ic-gear { width: 18px; height: 18px; }
     const result = (early || coached || longSightOn || mode !== 'play') ? Sim.simulate(L, angle, power) : null;
     aim = { angle, power, long: longSightOn, coached, result, preview: Sim.preview(L, angle, power, duration / Sim.PREVIEW_T) };
     if (aimPanelOpen) updateAimPanel();
+    if (drag) showDragFeedback();
     Audio.stretch(power);
     // a detent every tenth of power: you can feel the pull tighten
     if (step !== prevStep) buzz(power >= 1 ? 14 : 4);
+  }
+  // Use the same physics prediction for ordinary touch aiming as for precision controls.
+  // This teaches the release timing without granting a winning shot or extra comet.
+  function showDragFeedback() {
+    if (!drag || !aim || !aim.result || mode !== 'play') return;
+    const el = $('g-tip');
+    if (!drag.tipSnapshot) drag.tipSnapshot = { text: el.textContent, on: el.classList.contains('on') };
+    const won = aim.result.status === 'won';
+    const next = aim.angle > 8 && aim.angle < 172 ? 'Pull down to aim upward' : won ? 'On target! Release to launch' : aim.result.lit + '/' + aim.result.of + ' hoops predicted · adjust your aim';
+    const changed = el.textContent !== next;
+    el.textContent = next;
+    el.classList.remove('dim'); el.classList.add('on', 'live-aim');
+    el.classList.toggle('on-target', won);
+    if (changed) placeTip();
+  }
+  function restoreDragFeedback() {
+    if (!drag || !drag.tipSnapshot) return;
+    const el = $('g-tip'), old = drag.tipSnapshot;
+    el.textContent = old.text; el.classList.toggle('on', old.on);
+    el.classList.remove('live-aim', 'on-target', 'dim');
+    delete drag.tipSnapshot;
+    if (old.on) placeTip();
   }
   // A precision alternative to the slingshot: adjust the shot without spending a comet.
   function resetAimPanel() {
@@ -3177,6 +3204,7 @@ i.ic-gear { width: 18px; height: 18px; }
     if (!drag || e.pointerId !== drag.id) return;
     if (e.pointerType === 'touch' || e.pointerType === 'pen') settleAim(e);
     const moved = drag.moved;
+    restoreDragFeedback();
     drag = null; leaveFine();
     $('g-tip').classList.remove('dim');
     // a tap is not a shot: only a real pull launches (a tap used to re-fire the last aim)
@@ -3195,6 +3223,7 @@ i.ic-gear { width: 18px; height: 18px; }
   // focus, or the screen turned. Only the finger that started the pull can cancel it.
   function cancelDrag() {
     if (!drag) return;
+    restoreDragFeedback();
     drag = null; aim = null; leaveFine(); Audio.stretchEnd();
     $('g-tip').classList.remove('dim');
   }
