@@ -2687,7 +2687,7 @@ button.shelf-slot:focus-visible { outline: 2px solid #c99a4a; outline-offset: 2p
 /* While the scripts load, the overlay is the title's sky, so the first frame is
    not an empty shop with tool counters (seen on a fresh load, 15 Dec). The title
    fills the overlay at once; a level link hides it. */
-.overlay.boot, .overlay.boot .title { animation: none; }
+.overlay.boot, .overlay.boot .title:not(.leaving) { animation: none; }
 .overlay.boot:empty { background: linear-gradient(180deg, #1d1734 0%, #3a2754 26%, #7a3f6c 52%, #c4677a 70%, #eea07a 86%, #f7c48c 100%); }
 
 </style>
@@ -7638,9 +7638,11 @@ repaint();
 applySettings();
 updateTools(); // the toolbar shows the real stock from the first frame (it showed defaults)
 const q = new URLSearchParams(location.search).get('level');
-// the boot sky (index.html) is only for the load; from here the overlay is a normal one
-setTimeout(() => $('overlay').classList.remove('boot'), 1000);
-if (q) startLevel(Number(q) - 1);
+// The boot sky (index.html) is only for the load. It is dropped once the overlay is
+// out of sight (here for a level link, in title.js when the title has left): dropping
+// it while the title shows restarts the fade-ins, and the title blinked out for about
+// half a second one second after load (live build, 15 Dec).
+if (q) { startLevel(Number(q) - 1); $('overlay').classList.remove('boot'); }
 else
   showTitle($('overlay'), {
     level: current,
@@ -9859,6 +9861,7 @@ function showTitle(root, { level, perfumes, onPlay }) {
     setTimeout(() => {
       root.hidden = true;
       root.innerHTML = '';
+      root.classList.remove('boot'); // out of sight now, so later cards fade in again
       onPlay();
     }, 420);
   };
