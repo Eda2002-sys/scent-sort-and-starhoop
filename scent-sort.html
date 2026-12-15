@@ -5405,8 +5405,8 @@ function onWin(save, { firstTry, stars, tag = null }) {
   if (!card) {
     for (const k of ['touch', 'drop', 'race', 'order', 'night']) {
       if (isOpen(save, k) && !ev.intro[k]) {
-        ev.intro[k] = true;
-        card = k === 'order' ? orderIntro() : introFor(k);
+        ev.introPending = k;
+        card = pendingIntro(save);
         break;
       }
     }
@@ -5456,12 +5456,18 @@ function nightOutCard(n) {
   };
 }
 
+function pendingIntro(save) {
+  const k = save.ev.introPending;
+  if (!k || save.ev.intro[k]) return null;
+  const card = k === 'order' ? orderIntro() : introFor(k);
+  return { ...card, onOk: () => { save.ev.intro[k] = true; delete save.ev.introPending; } };
+}
 function introFor(k) {
   const it = {
     touch: ['Celeste\'s Touch', 'Win on the first try for a golden drop: a free hint next level. Three drops add a spare bottle. A restart costs one drop.', ['elodie', 'joy', 'Her hands knew every bottle. Mine are learning.']],
-    drop: ['Petal Drop', 'Every win now gives petals, more for three stars and Hard levels. Drop them into the garden to fill the bloom track.', ['fia', 'joy', 'From my garden. Catch the big jars!']],
+    drop: ['Petal Drop', 'Win levels to earn petals. Open Petal Drop from Home: 40 bloom earns a hint; 120 bloom earns a bouquet for your shop. Three stars and Hard levels earn more petals.', ['fia', 'joy', 'From my garden. Catch the big jars!']],
     race: ['Market Day', 'Race four perfumers to 5 wins. Sell out first for a spare bottle and petals.', ['vito', 'smile', 'Market day! Everyone is watching the square.']],
-    night: ['The Night Crossing', 'Win 7 levels with three lanterns; each restart blows one out. The boats that arrive share 150 petals.', ['ambrose', 'smile', 'I will keep the lamp lit. Do not let yours go out.']],
+    night: ['The Night Crossing', 'Win 7 levels before losing three lanterns. Each restart after a pour costs one lantern. Finish for a share of 150 petals and one spare bottle.', ['ambrose', 'smile', 'I will keep the lamp lit. Do not let yours go out.']],
   }[k];
   return {
     kicker: 'New in Rose Bay',
@@ -5566,7 +5572,7 @@ function eventDetail(save, k) {
       .sort((a, b) => b.v - a.v || (a.me ? -1 : 1))
       .map((x) => `<div class="race-row ${x.me ? 'me' : ''}">${x.me ? `<span class="rival me">E</span>` : rivalBadge(x)}<b>${x.name}</b><span>${x.house}</span><em style="--w:${(x.v / RACE_GOAL) * 100}%"></em><i>${x.v}/${RACE_GOAL}</i></div>`)
       .join('');
-    return { kicker: 'Event', icon: ICON.race, title: 'Market Day', body: `<div class="event-lesson"><span><b>Win</b>levels</span><i>→</i><span><b>Sell</b>perfumes</span><i>→</i><span><b>Prize</b>spare + petals</span></div><div class="race-board">${rows}</div><p class="ev-small">Win levels to move your shop up the race. Simulated rivals; first to ${RACE_GOAL} wins gets a spare flacon and 12 petals. Every level you win pays 2 petals.</p>` };
+    return { kicker: 'Event', icon: ICON.race, title: 'Market Day', body: `<div class="event-lesson"><span><b>Win</b>levels</span><i>→</i><span><b>Sell</b>perfumes</span><i>→</i><span><b>Prize</b>spare + petals</span></div><div class="race-board">${rows}</div><p class="ev-small">Win levels to move your shop up the race. Simulated rivals; first to ${RACE_GOAL} wins gets a spare bottle and 12 extra petals. If a rival finishes first, you get 2 petals per race win. Regular level rewards are separate.</p>` };
   }
   if (k === 'night') {
     const n = ev.night;
@@ -5577,7 +5583,7 @@ function eventDetail(save, k) {
       title: 'The Night Crossing',
       body: `<div class="night-art">${nightScene(n.step, n.curve[n.step])}</div>
         <div class="night-stats"><span><b>${n.step}/${NIGHT_STEPS}</b> crossed</span><span><b>${n.curve[n.step]}</b> boats</span><span class="lans">${lanterns(n.lanterns)}</span></div>
-        <p class="ev-small">Each restart blows out a lantern. The boats that reach the lighthouse share ${NIGHT_PRIZE} petals.</p>`,
+        <p class="ev-small">Each restart blows out a lantern. The boats that reach the lighthouse share ${NIGHT_PRIZE} petals. Reaching the lighthouse also earns a spare bottle.</p>`,
     };
   }
   return null;
@@ -5949,6 +5955,7 @@ function postCard(save, { claim }) {
   };
 }
 function claimPost(save) {
+  if (!postDue(save)) return false;
   const ev = save.ev;
   const p = POST[ev.post.day % 7];
   if (p.petals) ev.petals += p.petals;
@@ -6004,7 +6011,7 @@ function orderIntro() {
   };
 }
 
-Object.assign(exports, { OPENS, BLOOM, FLOWERS, flowerOf, bouquetIcon, initEvents, isOpen, ICON, levelBonuses, checkWelcome, welcomeCard, beforeLevel, stakes, onFail, onWin, pillText, bayRunning, eventTiles, bayCard, eventDetail, albumCard, payAlbumPages, openPetalDrop, POST, today, postDue, petalNote, postCard, claimPost, orderDue, makeOrder, orderResult, orderIntro });
+Object.assign(exports, { OPENS, BLOOM, pendingIntro, FLOWERS, flowerOf, bouquetIcon, initEvents, isOpen, ICON, levelBonuses, checkWelcome, welcomeCard, beforeLevel, stakes, onFail, onWin, pillText, bayRunning, eventTiles, bayCard, eventDetail, albumCard, payAlbumPages, openPetalDrop, POST, today, postDue, petalNote, postCard, claimPost, orderDue, makeOrder, orderResult, orderIntro });
 };
 
 __m['generator'] = function (exports) {
@@ -6200,7 +6207,11 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 
 const CHAPTERS = PERFUMES;
 
+function levelRules(lv) {
+  return ['basics', ...(lv.hidden ? ['frost'] : []), ...(lv.seals?.some(c => c != null) ? ['seal'] : []), ...((lv.capacity || 4) > 4 ? ['grand'] : []), ...(lv.recipe ? ['recipe'] : [])];
+}
 const INTROS = {
+  basics: { kicker: 'How to play', title: 'Blend a perfume', text: 'Tap a bottle, then an empty bottle or one with the same exposed color. Fill each bottle with a single scent to finish the blend.', line: ['smile', 'Think before you pour. Hint suggests one move; Undo takes a pour back; Spare adds an empty bottle. Restart is free.'] },
   frost: {
     kicker: 'New in the shop',
     title: 'Frosted glass',
@@ -6457,7 +6468,9 @@ function startLevel(i, { skipIntro = false } = {}) {
     save.attempt = null;
   }
   if (!resume) save.resume = null;
-  current = Math.max(0, Math.min(i, LEVELS.length - 1));
+  const nextIndex = Math.max(0, Math.min(i, LEVELS.length - 1));
+  if (nextIndex !== current) attemptFailed = false;
+  current = nextIndex;
   const lv = LEVELS[current];
   setHud();
   // A reload between a win and what follows it (the scene after it, or the end
@@ -6485,11 +6498,13 @@ function startLevel(i, { skipIntro = false } = {}) {
       startLevel(current, { skipIntro });
     });
   }
-  if (lv.intro && !skipIntro && !save.seen[lv.intro]) {
-    save.seen[lv.intro] = true;
-    persist();
-    return introCard(lv.intro, () => startLevel(current, { skipIntro: true }));
-  }
+  // The recipe book and interrupted introductions must teach actual board rules too.
+  const rule = levelRules(lv).find(k => !save.seen[k]);
+  if (rule) return introCard(rule, () => {
+    save.seen[rule] = true; persist(); startLevel(current, { skipIntro: true });
+  });
+  const pending = save.ev.introPending;
+  if (pending && !save.ev.intro[pending]) return eventCard(EV.pendingIntro(save)).then(() => startLevel(current, { skipIntro: true }));
   undoLeft = UNDO_PER_LEVEL;
   pours = 0;
   usedBottle = 0;
@@ -6516,7 +6531,8 @@ function startLevel(i, { skipIntro = false } = {}) {
     usedBottle = Number(resume.usedBottle) || 0;
     freeSpare = Number(resume.freeSpare) || 0;
     usedFree = Number(resume.usedFree) || 0;
-    order = null;
+    order = resume.order || null;
+    attemptFailed = !!resume.attemptFailed;
   }
   // Customer order: the scent asked for is the first one the solver finishes,
   // so it can always be done first.
@@ -6524,7 +6540,7 @@ function startLevel(i, { skipIntro = false } = {}) {
     /* no order on a resumed board: it may already be past the first finished scent */
   } else if (order && order.level === current) order.done = null;
   else order = null;
-  if (!order && EV.orderDue(save, current, lv)) {
+  if (!resume && !order && EV.orderDue(save, current, lv)) {
     const res = solve(board.tubes, { rules: board.rules, limit: 60000 });
     let t = cloneTubes(board.tubes);
     let simRules = { ...board.rules, hidden: board.hidden.slice() };
@@ -6581,6 +6597,7 @@ function startLevel(i, { skipIntro = false } = {}) {
   $('btn-bottle').classList.remove('pulse');
   updateTools();
   if (resume) checkDeadEnd();
+  else saveResume();
 }
 
 function updateGuide() {
@@ -6641,9 +6658,12 @@ function eventCard(c, label = 'Lovely') {
       ${ORNAMENT}
       ${c.body}
       <button class="btn" id="ev-ok">${c.cta || label}</button>`);
-    el.querySelector('#ev-ok').onclick = () => {
+    el.querySelector('#ev-ok').onclick = (e) => {
+      if (e.currentTarget.disabled) return;
+      e.currentTarget.disabled = true;
       sfx.sfxTap();
       if (c.onOk) c.onOk();
+      persist();
       resolve();
     };
   });
@@ -6708,7 +6728,7 @@ function saveResume() {
   // A finished board is not saved: a reload during the win animation would bring it
   // back with no win card and nothing to pour. The board before the last pour stays.
   if (daily || levelDone || !board.tubes.length || isWon(board.tubes, board.rules)) return;
-  save.resume = { level: current, tubes: board.tubes, hidden: board.hidden, history: board.history.slice(-UNDO_PER_LEVEL), pours, undoLeft, hintsLeft, usedBottle, freeSpare, usedFree };
+  save.resume = { level: current, tubes: board.tubes, hidden: board.hidden, history: board.history.slice(-UNDO_PER_LEVEL), pours, undoLeft, hintsLeft, usedBottle, freeSpare, usedFree, order, attemptFailed };
   persist();
 }
 
@@ -7229,7 +7249,7 @@ function stuck(kind = 'stuck') {
     ${offers.includes('rewind') || offers.includes('bottle') ? '<p class="ev-small">Recovery keeps this attempt and its event progress.</p>' : ''}
     ${fails > 1 && hintsLeft + save.ev.bonusHints > 0 ? '<p class="ev-small">A hint shows a good first pour.</p>' : ''}
     <p class="ev-stake">Every blend can be finished from the start with the bottles on the shelf.</p>
-    ${stakes.length ? `<p class="ev-stake">Trying again will ${stakes.join(' and ')}.</p>` : ''}`, { sound: false });
+    ${!daily && stakes.length ? `<p class="ev-stake">Trying again will ${stakes.join(' and ')}.</p>` : ''}`, { sound: false });
   el.querySelector('.card').classList.add('fail-card');
   if (offers.includes('rewind'))
     el.querySelector('#o-rewind').onclick = () => {
@@ -7253,7 +7273,7 @@ function stuck(kind = 'stuck') {
 
 function introCard(kind, done) {
   const it = INTROS[kind];
-  const art = flaconArt(kind);
+  const art = kind === 'basics' ? '' : flaconArt(kind);
   const el = overlay(`
     <div class="kicker">${it.kicker}</div>
     ${art}
@@ -7382,7 +7402,7 @@ function settingsCard() {
       ${row('fast', 'Fast pouring', 'Shorter pour animation')}
       ${row('openAll', 'Open every level', 'Pick any of the 50 levels from the recipe book on Home')}
     </div>
-    <button class="btn" id="set-done">Done</button>`);
+    <button class="btn ghost" id="set-rules">How to play / rules</button><button class="btn" id="set-done">Done</button>`);
   el.querySelectorAll('input[data-k]').forEach((inp) => {
     inp.onchange = () => {
       st[inp.dataset.k] = inp.checked;
@@ -7391,6 +7411,11 @@ function settingsCard() {
       sfx.sfxTap();
     };
   });
+  el.querySelector('#set-rules').onclick = () => {
+    const rules = levelRules(daily || LEVELS[current]);
+    const card = overlay(`<div class="kicker">Recipe guide</div><h2>How this level works</h2>${rules.map(k => `<p><b>${INTROS[k].title}</b><br>${INTROS[k].text}</p>`).join('')}<p class="ev-small">Hint suggests a pour. Undo reverses a pour. Spare adds an empty bottle. Restart is free; active events may lose progress.</p><button class="btn" id="rules-back">Back to settings</button>`);
+    card.querySelector('#rules-back').onclick = settingsCard;
+  };
   el.querySelector('#set-done').onclick = () => {
     sfx.sfxTap();
     el.hidden = true;
@@ -7585,12 +7610,19 @@ function streakRow(n) {
   return `<div class="streak">${Array.from({ length: 7 }, (_, i) => `<span class="${i < k ? 'on' : ''}">${i === 6 ? EV.ICON.daily : ''}</span>`).join('')}</div><p class="ev-small">${n} day streak. Seven days in a row pay a spare bottle.</p>`;
 }
 
+function dailyIntro() {
+  const e = overlay(`<div class="kicker">Daily Commission</div><h2>A new recipe each day</h2>${ORNAMENT}<p>Fill the crystal flacon in note order and finish the other bottles. Today's first delivery earns petals for Petal Drop; seven consecutive days earn a spare bottle.</p><button class="btn" id="d-start">Accept commission</button><button class="btn ghost" id="d-later">Back to shop</button>`);
+  e.querySelector('#d-start').onclick = playDaily;
+  e.querySelector('#d-later').onclick = openHome;
+}
 function playDaily() {
   const el = overlay(`<div class="kicker">Daily Commission</div><h2>Celeste is writing today's recipe</h2>${ORNAMENT}<p class="ev-small">A new puzzle every day, the same for everyone.</p>`);
   // Let the card paint before the level is dealt and solved on the phone.
   setTimeout(() => {
     const lv = DAILY.dailyLevel(save);
     persist();
+    const rule = levelRules(lv).find(k => !save.seen[k]);
+    if (rule) return introCard(rule, () => { save.seen[rule] = true; persist(); playDaily(); });
     daily = lv;
     undoLeft = UNDO_PER_LEVEL;
     hintsLeft = HINTS_PER_LEVEL;
@@ -7631,7 +7663,7 @@ function dailyDone() {
     ${ORNAMENT}
     ${pyramidHtml(daily)}
     ${streakRow(r.streak)}
-    ${r.repeat ? '' : `<div class="ev-chips"><span class="chip">${EV.ICON.drop}+${r.petals} petals</span>${r.flacon ? '<span class="chip">+1 spare bottle</span>' : ''}</div>`}
+    ${r.repeat ? '<p>Today’s reward was already collected.</p>' : `<div class="ev-chips"><span class="chip">${EV.ICON.drop}+${r.petals} petals</span>${r.flacon ? '<span class="chip">+1 spare bottle</span>' : ''}</div><p class="ev-small">Saved: ${save.ev.petals} petals for Petal Drop · ${save.bottle} spare bottles.</p>`}
     <button class="btn" id="d-home">Back to the shop</button>`);
   el.querySelector('#d-home').onclick = () => {
     sfx.sfxTap();
@@ -7693,7 +7725,7 @@ function openHome() {
             );
             return openHome();
           }
-          return playDaily();
+          return dailyIntro();
         }
         if (k === 'post') {
           await openPost();
