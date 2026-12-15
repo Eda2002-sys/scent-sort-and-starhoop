@@ -2712,6 +2712,37 @@ button.shelf-slot:focus-visible { outline: 2px solid #c99a4a; outline-offset: 2p
 .book-lv.tag-hard{border:2px solid #b64736;background:linear-gradient(155deg,#fff3e3,#f8d1b3);box-shadow:0 2px 0 #c97c58}.book-lv.tag-super{border:2px solid #7652a6;background:linear-gradient(155deg,#f9effc,#e5d1f7);box-shadow:0 2px 0 #9574c3}.book-lv.tag-hard .book-tag,.book-lv.tag-super .book-tag{display:block;font-size:8px;font-weight:900;line-height:1;color:#9c3826}.book-lv.tag-super .book-tag{color:#69429b}.book-lv .book-tag{display:none}
 .event-lesson{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0;font-size:11px;color:#704733;text-align:center}.event-lesson span{flex:1;background:#f6e9cf;border:1px solid #d8bd8c;border-radius:10px;padding:7px 4px;line-height:1.25}.event-lesson b{display:block;color:#5e351d;font-size:13px;margin-bottom:3px}.event-lesson i{font-style:normal;color:#a87737;font-weight:900}.pd-instruction{font-size:11px;line-height:1.3;margin:3px 0 7px;color:#6b4737;text-align:center}.event-section-label{font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#9a6e3b;margin:8px 0 0;text-align:center}.bay-row.ready{border:2px solid #c18a35;background:#fff1c8}
 @media(max-height:600px){.ev-tile{min-height:76px;gap:2px;padding:5px 3px}.ev-tile .ev-ico{width:25px;height:25px}.pd-instruction{font-size:10px}}
+/* Mobile shop and recovery */
+.card.shop-home,.card.event-detail,.card.fail-card,.card:has(#bay-back){padding:18px 15px 16px;border-radius:23px}
+.shop-home,.event-detail:has(.album){display:flex;flex-direction:column;overflow:hidden}
+.shop-home>*:not(.shop-panel),.event-detail:has(.album)>*:not(.album){flex:none}
+.shop-panel,.event-detail .album{overflow-y:auto;min-height:0;overscroll-behavior:contain;padding:2px 2px 6px}
+.shop-home h2,.event-detail h2,.fail-card h2{font-size:clamp(24px,7vw,29px);margin:4px 0 8px;line-height:1.1;text-wrap:balance}
+.shop-nav{display:flex;background:#ead6b6;padding:3px;border-radius:14px;margin:6px 0 9px}
+.shop-nav button{flex:1;background:none;border:none;color:#69422b;font:700 14px var(--sans,sans-serif);min-height:41px;border-radius:11px}
+.shop-nav button[aria-pressed=true]{background:#fffaf0;box-shadow:0 2px 4px #6e39152b;color:#8b351e}
+.shop-home .ev-row{grid-template-columns:1fr;margin:0;gap:8px}
+.shop-home .ev-tile{display:grid;grid-template-columns:36px 1fr auto;grid-template-rows:auto auto;gap:3px 9px;text-align:left;min-height:68px;padding:10px;background-color:#fff9ed;color:#502c1c}
+.shop-home .ev-ico{grid-row:1/3;grid-column:1}
+.shop-home .ev-tile b{font-size:14px;grid-column:2;align-self:end}
+.shop-home .ev-tile span:last-child{font-size:12px;grid-column:2;align-self:start}
+.shop-home .ev-label{grid-area:1/3/3/4;position:static;font-size:10px}
+.shop-home .book{margin:0}.shop-home .book-tab,.shop-home .book-lv{min-height:42px}
+.shop-home #shelf-go{position:static;box-shadow:0 4px 0 #8f3f1c,inset 0 2px 0 #ffffff60} .shop-home #shelf-go,.event-detail #ev-ok{margin:10px 0 0}
+.card .bay-row{min-height:52px;padding:7px 10px}
+.card .bay-row b{font-size:14px}.card .bay-row span:not(.ev-ico){font-size:12px}
+.event-detail .ev-big-ico svg,.fail-card .fail-emblem{width:36px;height:36px;margin:4px auto}
+.event-detail .album{max-height:none;gap:4px}
+.album summary{cursor:pointer;min-height:40px;align-items:center;margin:0}
+.album summary span{font-size:12px;color:#67432b;opacity:1;margin-left:auto}
+.album summary:after{content:'+';font-size:18px}.album details[open] summary:after{content:'−'}
+.album .al-card{overflow-wrap:anywhere;padding-top:14px;font-size:11px}
+.card.fail-card p,.card.event-detail p{font-size:14px;line-height:1.36;margin:6px 0;text-wrap:pretty}
+.fail-card .btn{margin:6px 0 0;padding:10px;min-height:52px}
+.fail-card .btn-sub{font-size:12px;line-height:1.3}
+.card.fail-card .recover-label{font-size:13px;font-weight:700;color:#794c2e;margin:14px 0 2px}
+@media(max-height:620px){.event-detail .ev-big-ico,.fail-card .fail-emblem{display:none}.card.shop-home,.card.event-detail,.card.fail-card{padding:12px}}
+@media(max-height:400px){.shop-home,.event-detail:has(.album){display:block;overflow-y:auto}}
 </style>
   </head>
   <body>
@@ -5572,7 +5603,7 @@ function eventDetail(save, k) {
       .sort((a, b) => b.v - a.v || (a.me ? -1 : 1))
       .map((x) => `<div class="race-row ${x.me ? 'me' : ''}">${x.me ? `<span class="rival me">E</span>` : rivalBadge(x)}<b>${x.name}</b><span>${x.house}</span><em style="--w:${(x.v / RACE_GOAL) * 100}%"></em><i>${x.v}/${RACE_GOAL}</i></div>`)
       .join('');
-    return { kicker: 'Event', icon: ICON.race, title: 'Market Day', body: `<div class="event-lesson"><span><b>Win</b>levels</span><i>→</i><span><b>Sell</b>perfumes</span><i>→</i><span><b>Prize</b>spare + petals</span></div><div class="race-board">${rows}</div><p class="ev-small">Win levels to move your shop up the race. Simulated rivals; first to ${RACE_GOAL} wins gets a spare bottle and 12 extra petals. If a rival finishes first, you get 2 petals per race win. Regular level rewards are separate.</p>` };
+    return { kicker: 'Event', icon: ICON.race, title: 'Market Day', body: `<div class="race-board">${rows}</div><p class="ev-small"><b>First to ${RACE_GOAL} wins</b> earns a spare bottle + 12 petals.<br>If a simulated rival wins, earn 2 petals per race win. Level rewards are separate.</p>` };
   }
   if (k === 'night') {
     const n = ev.night;
@@ -5602,7 +5633,8 @@ function albumCard(save, perfumes, notes) {
         })
         .join('');
       const gold = notes[ch].every((_, j) => save.stars[ch * 10 + j] === 3);
-      return `<div class="al-page"><div class="al-head" style="--c:${p.color}"><b>${p.title}</b><span>${gold ? 'Gold label' : 'Three stars on all ten for the gold label'}</span></div><div class="al-grid">${cards}</div></div>`;
+      const count = notes[ch].filter((_, j) => save.stars[ch * 10 + j] === 3).length;
+      return `<details class="al-page" name="perfume" ${ch === Math.min(4, Math.floor(save.level / 10)) ? 'open' : ''}><summary class="al-head" style="--c:${p.color}"><b>${p.title}</b><span>${gold ? 'Gold label' : count + ' / 10 gold'}</span></summary><div class="al-grid">${cards}</div></details>`;
     })
     .join('');
   return { kicker: 'Scent Album', icon: ICON.album, title: 'Fifty notes', body: `<p class="ev-small">Every level adds its note. Three stars turn it gold; a full gold page pays 15 petals.</p><div class="album">${pages}</div>` };
@@ -6658,6 +6690,7 @@ function eventCard(c, label = 'Lovely') {
       ${ORNAMENT}
       ${c.body}
       <button class="btn" id="ev-ok">${c.cta || label}</button>`);
+    if (label === 'Back') el.querySelector('.card').classList.add('event-detail');
     el.querySelector('#ev-ok').onclick = (e) => {
       if (e.currentTarget.disabled) return;
       e.currentTarget.disabled = true;
@@ -7242,14 +7275,14 @@ function stuck(kind = 'stuck') {
     <div class="fail-emblem" aria-hidden="true">✧</div>
     <h2>${daily ? 'Commission interrupted' : 'Level failed'}</h2>
     ${ORNAMENT}
-    <p><b>${kind === 'dead' ? 'No solution remains.' : 'No legal pours remain.'}</b> ${kind === 'dead' ? 'Some pours are still possible, but none can lead to a finished blend with the current bottles.' : 'Every unfinished bottle is blocked by its color, capacity or seal.'}</p>
-    <button class="btn" id="o-restart">Try again<small class="btn-sub">Restart this puzzle for free</small></button>
+    <p><b>${kind === 'dead' ? 'No solution remains.' : 'No legal pours remain.'}</b> ${kind === 'dead' ? 'You can still pour, but no sequence will finish this blend.' : 'Every unfinished bottle is blocked by its color, capacity or seal.'}</p>
+    <button class="btn" id="o-restart">Try again<small class="btn-sub">${!daily && stakes.length ? 'You’ll ' + stakes.join(' and ') + '.' : 'Restart this puzzle for free'}</small></button>
+    ${offers.length > 1 ? '<p class="recover-label">Or keep your progress</p>' : ''}
     ${offers.includes('rewind') ? `<button class="btn ghost" id="o-rewind">Undo ${rewind === 1 ? '1 pour' : rewind + ' pours'}<small class="btn-sub">Use ${rewind} Undo ${rewind === 1 ? 'charge' : 'charges'} to recover</small></button>` : ''}
     ${offers.includes('bottle') ? `<button class="btn ghost" id="o-bottle">Add a bottle (${sparesLeft()} left)<small class="btn-sub">Use 1 Spare to recover</small></button>` : ''}
-    ${offers.includes('rewind') || offers.includes('bottle') ? '<p class="ev-small">Recovery keeps this attempt and its event progress.</p>' : ''}
+
     ${fails > 1 && hintsLeft + save.ev.bonusHints > 0 ? '<p class="ev-small">A hint shows a good first pour.</p>' : ''}
-    <p class="ev-stake">Every blend can be finished from the start with the bottles on the shelf.</p>
-    ${!daily && stakes.length ? `<p class="ev-stake">Trying again will ${stakes.join(' and ')}.</p>` : ''}`, { sound: false });
+`, { sound: false });
   el.querySelector('.card').classList.add('fail-card');
   if (offers.includes('rewind'))
     el.querySelector('#o-rewind').onclick = () => {
@@ -7672,7 +7705,7 @@ function dailyDone() {
   };
 }
 
-function openHome() {
+function openHome(section = save.level >= 2 ? 'Events' : 'Levels') {
   const finished = save.perfumes >= 5 && levelDone && current === LEVELS.length - 1;
   showShelf($('overlay'), {
         cleared: LEVELS.map((_, i) => save.stars[i] != null),
@@ -7702,10 +7735,36 @@ function openHome() {
     sb.onclick = async () => {
       sfx.sfxTap();
       await openStyles();
-      openHome();
+      openHome('Shelf');
     };
-    card.querySelector('.ev-tiles, .ev-row, h2').after(sb);
+    card.querySelector('.shelf').after(sb);
   }
+  card.classList.add('shop-home');
+  eventHeading.remove();
+  const nav = document.createElement('div');
+  nav.className = 'shop-nav';
+  nav.setAttribute('role', 'group');
+  nav.setAttribute('aria-label', 'Shop sections');
+  const panel = document.createElement('div');
+  panel.className = 'shop-panel';
+  card.querySelector('#shelf-go').before(nav, panel);
+  const sections = { Events: '.ev-row', Levels: '.book', Shelf: '.shelf, .style-entry, .clues' };
+  for (const [name, selector] of Object.entries(sections)) {
+    const part = document.createElement('div');
+    part.dataset.section = name;
+    part.append(...card.querySelectorAll(selector));
+    panel.append(part);
+    const button = document.createElement('button');
+    button.textContent = name;
+    button.onclick = () => { sfx.sfxTap(); select(name); };
+    nav.append(button);
+  }
+  function select(name) {
+    for (const b of nav.children) b.setAttribute('aria-pressed', String(b.textContent === name));
+    for (const p of panel.children) p.hidden = p.dataset.section !== name;
+    panel.scrollTop = 0;
+  }
+  select(section);
   card.querySelectorAll('.ev-tile[data-ev]').forEach(
     (b) =>
       (b.onclick = async () => {
