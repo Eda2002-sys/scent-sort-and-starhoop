@@ -557,6 +557,33 @@ i.ic-gear { width: 18px; height: 18px; }
 @media(max-height:600px){.aim-dock{padding:6px 10px!important;gap:3px!important}.aim-dock button{min-height:28px!important}.ev-txt em{font-size:10px}}
 #g-aim-label.target-ready{color:#b8ffbc!important} #hud .aim-open.assist-ready{border:2px solid #ffda83;background:#45325a;color:#fff0bc} .aim-dock header b{line-height:1.2} #hud .lvl.is-hard{border:2px solid #d4b2ff;box-shadow:0 0 14px #b387ff65} #hud .lvl.is-hard:has(.hard.super){border-color:#ff8cbf;background:linear-gradient(135deg,#542052,#2b1b4b);box-shadow:0 0 14px #fb7cba55}
 #hud .runtag.on{top:auto;bottom:calc(var(--safe-b) + 64px);right:12px} #hud.aiming .runtag{display:none}
+.card:has(.wallet),.card:has(.track){overflow-x:hidden}.card .prize{background:radial-gradient(ellipse at top,#67402577,transparent 90%),#272040;border:1px solid #efbf6599;border-radius:17px;padding:13px 8px;display:grid;gap:4px;color:#ffe094;margin:13px 0;box-shadow:0 0 22px #ffc55b10}
+.prize b{font-size:24px;line-height:1.15;letter-spacing:-.4px}
+.prize small,.wallet span{color:#d5dafa;font-size:13px}
+.card .meteor{margin:6px 0;padding:9px}.meteor b{font-size:16px}
+.wallet{display:grid;grid-template-columns:1fr 1fr;padding:10px 0;background:#9398ff11;border-radius:14px;margin-top:12px}
+.wallet span+span{border-left:1px solid #9398ff44}.wallet b{display:block;color:white;font-size:20px;font-variant-numeric:tabular-nums}
+.card p.spend{color:#cdd7fa;font-size:13px;line-height:1.4;text-wrap:balance}
+.track{display:flex;justify-content:space-between;font-size:13px;margin:12px 0 6px}
+.progress-track{height:7px;border-radius:12px;background:#ffffff20;overflow:hidden}
+.progress-track i{display:block;height:100%;background:linear-gradient(90deg,#ff914d,#ffe288)}
+.card .row.highlight{background:#ffd87c12;box-shadow:inset 0 0 0 1px #ffd87c44}
+.card .row.highlight b{color:#ffe193}
+.card:has(#w-sky){max-height:calc(100dvh - 24px);padding:16px}
+.card:has(#w-sky) .row{gap:5px;font-size:13px;padding:7px 9px}
+.card:has(#w-sky) .wsky canvas{width:clamp(76px,15vh,134px);height:clamp(76px,15vh,134px)}
+.card:has(#w-sky) .row .meter{min-width:10px}
+@media(max-height:670px){
+.card:has(#w-sky) .wsky{flex-direction:row;gap:14px;margin:0}
+.card:has(#w-sky) .wsky canvas{width:66px;height:66px}
+.card:has(#w-sky) .btn{padding:10px}
+.card:has(#w-sky) .row{padding:5px 8px}
+.card:has(.wallet),.card:has(.track){padding:16px;max-height:calc(100dvh - 24px)}
+.card .prize{margin:8px 0;padding:9px}
+}
+@media(prefers-reduced-motion:no-preference){.prize{animation:rewardPop .42s ease-out}}
+@keyframes rewardPop{from{transform:scale(.91);opacity:.65}70%{transform:scale(1.025)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.card .row{animation:none;opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -2152,7 +2179,7 @@ i.ic-gear { width: 18px; height: 18px; }
       g.beginPath(); g.ellipse(0, 0, p.r, p.r * 0.38, 0, 0, TAU); g.stroke();
       g.globalCompositeOperation = 'source-over';
       g.fillStyle = '#fff'; g.font = '900 ' + (big ? 14 : 12) + 'px system-ui, sans-serif'; g.textAlign = 'center';
-      g.fillText('x' + p.mult, 0, 4);
+      g.lineWidth = 3; g.strokeStyle = '#101335'; g.strokeText('+' + 5*p.mult, 0, 4); g.fillText('+' + 5*p.mult, 0, 4);
       g.restore();
     });
   };
@@ -3017,7 +3044,7 @@ i.ic-gear { width: 18px; height: 18px; }
     const el = $('g-hoops'); el.innerHTML = '';
     if (mode === 'shower') {
       const chip = document.createElement('div'); chip.className = 'hb gold';
-      chip.innerHTML = '<span>Land on a pad</span><b>+' + showerTotal + ' dust</b>';
+      chip.innerHTML = '<span>Stardust</span><b>+' + showerTotal + ' this visit</b>';
       el.appendChild(chip); return;
     }
     if (mode === 'catch') {
@@ -3026,6 +3053,7 @@ i.ic-gear { width: 18px; height: 18px; }
       chip.setAttribute('aria-label', got + ' of ' + total + ' stars caught');
       const lab = document.createElement('span'); lab.textContent = 'Stars'; chip.appendChild(lab);
       const b = document.createElement('b'); b.textContent = got + '/' + total; chip.appendChild(b);
+      const bonus = document.createElement('span'); bonus.textContent = 'All: +' + Catch.SWEEP_DUST + ' dust'; chip.appendChild(bonus);
       el.appendChild(chip); return;
     }
     if (!level || mode !== 'play') return;
@@ -3634,32 +3662,22 @@ i.ic-gear { width: 18px; height: 18px; }
     }
     return P;
   }
-  function countUp(el, to, ms, prefix) {
-    const t0 = performance.now();
-    const tick = (now) => {
-      const k = Math.min(1, (now - t0) / ms), v = Math.round(to * (1 - Math.pow(1 - k, 3)));
-      el.textContent = (prefix || '') + v;
-      if (k < 1 && el.isConnected) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }
-
   function winCard(res) {
     const id = level.id;
     const nextL = LEVELS[id];
     const rows = [];
-    let d = 0.55;
-    const row = (html) => { rows.push('<div class="row" style="animation-delay:' + d.toFixed(2) + 's">' + html + '</div>'); d += 0.12; };
+    let d = 0.05;
+    const row = (html) => { rows.push('<div class="row" style="animation-delay:' + d.toFixed(2) + 's">' + html + '</div>'); d += 0.055; };
     // the first stardust says what it is for, once
     const dustWhy = res.dust && !save.tips.dust ? ' <small class="why">buys Long Sight</small>' : '';
     if (dustWhy) { save.tips.dust = 1; persist(); }
-    if (res.dust) row('<i class="ic-dust"></i> Stardust' + dustWhy + ' <b class="cu" data-to="' + res.dust + '">+0</b>');
+    if (res.dust) row('<i class="ic-dust"></i> Stardust' + dustWhy + ' <b class="earned">+' + res.dust + '</b>');
     else if (res.dustFound) row('<i class="ic-dust"></i> Stardust <b>already found</b>');
     if (res.gift) row('<i class="ic-eye"></i> First Hard level: Long Sight <b>+' + res.gift.longSight + '</b>');
     // a meter that did not move this win is noise: show it only when it filled or opened
-    if (res.shower && (res.shower.open || res.shower.added > 0)) row('<span>Comet Shower</span><span class="meter"><i style="width:' + (res.shower.open ? 100 : res.shower.charge / Meta.SHOWER_FULL * 100) + '%"></i></span><b>' + (res.shower.open ? save.shower.shots + ' shots ready' : res.shower.charge + '/' + Meta.SHOWER_FULL) + '</b>');
-    if (res.catch) row('<span>Starcatch</span><span class="meter gold"><i style="width:' + (res.catch.rounds ? 100 : res.catch.sparks / Catch.SPARKS * 100) + '%"></i></span><b>' + (res.catch.rounds ? res.catch.rounds + ' rounds ready' : res.catch.sparks + '/' + Catch.SPARKS) + '</b>');
-    if (res.run) row(res.run.done ? 'Meteor Run complete <b>+' + res.run.reward + ' stardust</b>' : 'Meteor Run' + (res.run.polish ? ', new best star' : '') + ' <b>' + res.run.stage + ' / ' + Meta.RUN_LEN + '</b>');
+    if (res.shower && (res.shower.open || res.shower.added > 0)) row('<span>Comet Shower</span><span class="meter"><i style="width:' + (res.shower.open ? 100 : res.shower.charge / Meta.SHOWER_FULL * 100) + '%"></i></span><b>' + (res.shower.open ? save.shower.shots + (save.shower.shots === 1 ? ' shot' : ' shots') + ' ready' : res.shower.charge + '/' + Meta.SHOWER_FULL) + '</b>');
+    if (res.catch) row('<span>Starcatch</span><span class="meter gold"><i style="width:' + (res.catch.rounds ? 100 : res.catch.sparks / Catch.SPARKS * 100) + '%"></i></span><b>' + (res.catch.rounds ? res.catch.rounds + (res.catch.rounds === 1 ? ' round ready' : ' rounds ready') : res.catch.sparks + '/' + Catch.SPARKS) + '</b>');
+    if (res.run && !res.run.done) row('Meteor Run' + (res.run.polish ? ', new best star' : '') + ' <b>' + res.run.stage + ' / ' + Meta.RUN_LEN + '</b>');
     if (save.streak >= 3) row('Win streak <b>' + save.streak + '</b>');
     const relief = cometsUsed >= 3 || (save.fails > 0 && res.stars === 1);
     const title = relief ? 'You did it!' : (res.stars === 3 ? 'Brilliant!' : 'Level clear');
@@ -3673,15 +3691,18 @@ i.ic-gear { width: 18px; height: 18px; }
       '<div class="stars"><i></i><i></i><i></i></div>' + (res.stars < 3 ? '<p class="starwhy">Win with the first comet for 3 stars</p>' : '') +
       '<div class="wsky"><canvas id="w-sky"></canvas><div class="wsky-l"><b>The ' + Meta.CONSTELLATIONS[myC].name + '</b><span id="w-count">' + (litBefore) + ' / 10</span></div></div>' +
       '<div class="rows">' + rows.join('') + '</div>' +
-      (res.run && res.run.done ? '<div class="reward-ledger"><p><strong>Meteor Run reward:</strong> +'+res.run.reward+' stardust credited.</p><p>Balance: '+save.dust+' stardust. One Long Sight costs '+Meta.LONGSIGHT_PRICE+'.</p></div>' : '') +
+      (res.run && res.run.done ? '<div class="prize meteor" role="status"><b>Meteor Run · +'+res.run.reward+' stardust</b><small>Balance: '+save.dust+' · '+Meta.LONGSIGHT_PRICE+' per Long Sight</small></div>' : '') +
       (nextLine ? '<p class="note">' + nextLine + '</p>' : '') +
       '<div class="btns">' + (nextL ? '<button class="btn primary" id="b-next">Next: level ' + (id + 1) + (nextL.hard ? ' (Hard)' : '') + '</button>' : '<button class="btn primary" id="b-map">See the sky</button>') +
       (nextL ? '<button class="btn" id="b-map">Sky map</button>' : '') + '</div>',
       (c) => {
+        c.querySelectorAll('.rows .row').forEach(r => {
+          if (r.querySelector('.ic-eye,.ic-dust') || /ready$/.test(r.textContent)) r.classList.add('highlight');
+        });
         const stars = c.querySelectorAll('.stars i');
         stars.forEach((s, i) => setTimeout(() => { s.classList.add('in'); if (i < res.stars) { s.classList.add('lit'); Audio.star(i); buzz(10); } }, 180 + i * 170));
         winSky(c, res, myC, fresh, litBefore);
-        c.querySelectorAll('.cu').forEach((el) => setTimeout(() => { countUp(el, +el.dataset.to, 700, '+'); Audio.dust(3); }, 1500));
+        if (res.dust) Audio.dust(3);
       });
     const after = (go, nextId) => () => {
       // never three cards in a row: after a constellation reveal a full Comet Shower waits for the next win
@@ -3875,11 +3896,11 @@ i.ic-gear { width: 18px; height: 18px; }
     save.shower.announce = false; persist();
     if (!save.shower.seen) {
       openCard('<h2>Comet Shower</h2><p class="sub">Your wins filled the meter</p>' +
-        '<div class="event-brief"><span><b>' + save.shower.shots + '</b>Comets</span><i>→</i><span><b>×1–10</b>Land on pads</span><i>→</i><span><b>Dust</b>Buy Long Sight</span></div><p>Drag back and release. Aim around the planet toward a numbered pad.</p>' +
-        '<p>Each pad pays 5 × its number: ×1 earns 5 dust; ×10 earns 50. One Long Sight costs '+Meta.LONGSIGHT_PRICE+' dust.</p><p class="note">Unused shots are kept for next time.</p>' +
+        '<div class="event-brief"><span><b>' + save.shower.shots + '</b>Comets</span><i>→</i><span><b>+5–50</b>Land on pads</span><i>→</i><span><b>Dust</b>Buy Long Sight</span></div><p>Drag back and release. Aim around the planet toward a numbered pad.</p>' +
+        '<p>Each pad shows its stardust payout. The center pays 50. One Long Sight costs '+Meta.LONGSIGHT_PRICE+' dust.</p><p class="note">Unused shots are kept for next time.</p>' +
         '<div class="btns"><button class="btn primary" id="b-go">Play now</button><button class="btn" id="b-later">Later</button></div>');
     } else {
-      openCard('<h2>Comet Shower is ready</h2><p class="sub">' + save.shower.shots + ' shots ready</p><p>Land on pads to earn 5–50 stardust per shot. '+Meta.LONGSIGHT_PRICE+' dust buys one Long Sight.</p>' +
+      openCard('<h2>Comet Shower is ready</h2><p class="sub">' + save.shower.shots + (save.shower.shots === 1 ? ' shot' : ' shots') + ' ready</p><p>Land on pads to earn 5–50 stardust per shot. '+Meta.LONGSIGHT_PRICE+' dust buys one Long Sight.</p>' +
         '<div class="btns"><button class="btn primary" id="b-go">Play now</button><button class="btn" id="b-later">Later</button></div>');
     }
     const acknowledge = () => { save.shower.seen = true; persist(); };
@@ -3888,7 +3909,7 @@ i.ic-gear { width: 18px; height: 18px; }
   }
   function showerInfoCard() {
     openCard('<h2>Comet Shower</h2><p class="sub">' + save.shower.charge + ' / ' + Meta.SHOWER_FULL + '</p>' +
-      '<p>Each new level win adds one charge, or two on a streak of three or more. Five charges give 3 shots. Each pad pays 5 × its number in stardust (5 to 50).</p><p>Spend '+Meta.LONGSIGHT_PRICE+' stardust on one Long Sight for a full predicted flight path.</p>' +
+      '<p>Each new level win adds one charge, or two on a streak of three or more. Five charges give 3 shots. Each pad shows its stardust payout (5 to 50).</p><p>Spend '+Meta.LONGSIGHT_PRICE+' stardust on one Long Sight for a full predicted flight path.</p>' +
       '<div class="btns"><button class="btn primary" id="b-ok">OK</button></div>');
     on('b-ok', () => { closeCard(); renderHome(); });
   }
@@ -3916,24 +3937,31 @@ i.ic-gear { width: 18px; height: 18px; }
     Audio.pad(p.mult); buzz(p.mult >= 10 ? [30, 40, 30, 40, 60] : 20);
     R.burst(p.x, p.y, { n: p.mult >= 10 ? 70 : 30, speed: p.mult >= 10 ? 260 : 160, colors: ['#ffffff', '#ff9ccf', '#c6ff6b'], life: 0.9, kind: 'star', size: 3.5 });
     R.ring(p.x, p.y, 'rgba(255,255,255,0.9)', p.mult >= 10 ? 110 : 50, 0.6);
-    R.text(p.x, p.y - 24, '+' + gain, '#e2ffb0', p.mult >= 10 ? 20 : 15);
+    R.text(Math.max(68, Math.min(292, p.x)), p.y + 36, '+' + gain + ' stardust', '#ffe289', 15);
     if (p.mult >= 10) R.flash = 1;
     renderShowerComets();
   }
   function showerNext() {
     if (comet && comet.status !== 'won') {
       Meta.spendShowerShot(save); persist(); renderShowerComets();
-      toast('No pad: ' + save.shower.shots + ' shots left');
+      toast('No pad: ' + save.shower.shots + (save.shower.shots === 1 ? ' shot left' : ' shots left'));
     }
     comet = null;
     if (save.shower.shots > 0) { ready = true; renderHoops(null); return; }
     endShower();
   }
+  function wallet(showPrice = true) {
+    const price = Meta.LONGSIGHT_PRICE;
+    return '<div class="wallet"><span>Stardust<b>'+save.dust+'</b></span><span>Long Sight<b>'+save.longSight+'</b></span></div>' +
+      (showPrice ? '<p class="spend">'+(save.dust >= price ? 'Sky map · Trade '+price+' stardust for 1 Long Sight.' : (price-save.dust)+' more stardust for 1 Long Sight.')+'</p>' : '');
+  }
   function endShower() {
     ready = false;
-    openCard('<h2>Comet Shower complete</h2><p class="sub">Rewards credited automatically</p><div class="badge-big">+' + showerTotal + '</div><p>stardust earned this visit</p>' +
-      '<div class="reward-ledger"><p><strong>Stardust balance:</strong> '+save.dust+'</p><p><strong>Long Sights owned:</strong> '+save.longSight+'</p><p>'+Meta.LONGSIGHT_PRICE+' stardust buys one Long Sight: a full predicted flight path for one comet.</p><p>'+(save.dust >= Meta.LONGSIGHT_PRICE ? 'You can afford '+Math.floor(save.dust/Meta.LONGSIGHT_PRICE)+' more in the sky map.' : (Meta.LONGSIGHT_PRICE-save.dust)+' more stardust to afford one.')+'</p></div>' +
-      (save.shower.shots ? '<p class="note">' + save.shower.shots + ' shots kept for next time</p>' : '<p class="note">Wins fill the meter again.</p>') +
+    const left = save.shower.shots;
+    openCard('<p class="kicker">Comet Shower</p><h2>'+(left ? 'Shots saved' : 'Shower complete')+'</h2>' +
+      (showerTotal ? '<div class="prize" role="status"><b>+'+showerTotal+' stardust</b><small>Added to your balance</small></div>' :
+      '<p>No stardust collected. Aim for a glowing pad to earn its value.</p>') +
+      wallet() + '<p class="note">'+(left ? left+(left===1?' shot':' shots')+' kept for next time' : 'Win new levels to refill the meter.')+'</p>' +
       '<div class="btns"><button class="btn primary" id="b-ok">'+(showerReturn ? 'Continue to level '+showerReturn : 'Back to the sky')+'</button>'+(showerReturn ? '<button class="btn" id="b-sky">Sky map</button>' : '')+'</div>');
     on('b-ok', () => showerReturn ? startLevel(showerReturn) : goHome()); on('b-sky', goHome);
   }
@@ -3943,10 +3971,10 @@ i.ic-gear { width: 18px; height: 18px; }
     const n = save.catch.rounds;
     if (!save.catch.seen) {
       openCard('<p class="kicker gold">New side game</p><h2>Starcatch</h2><p class="sub">Your comets left sparks</p>' +
-        '<div class="event-brief"><span><b>3</b>Comets</span><i>→</i><span><b>' + Catch.SHARDS + '</b>Gold stars</span><i>→</i><span><b>+1</b>Long Sight</span></div><p>Aim through as many stars as possible. Every star counts toward your next reward.</p>' +
+        '<div class="event-brief"><span><b>3</b>Comets</span><i>→</i><span><b>' + Catch.SHARDS + '</b>Gold stars</span><i>→</i><span><b>+1</b>Long Sight</span></div><p>Stars carry over between rounds. Clear the board for <b>+'+Catch.SWEEP_DUST+' stardust</b>.</p>' +
         '<div class="btns"><button class="btn gold" id="b-go">Play now</button><button class="btn" id="b-later">Later</button></div>');
     } else {
-      openCard('<h2>Starcatch is ready</h2><p class="sub">' + (n === 1 ? 'One round' : n + ' rounds') + ' · ' + save.catch.shards + ' / ' + Catch.SHARDS + ' stars to a Long Sight</p><p>Catch stars with 3 comets. Every 12 banked stars earns a Long Sight; clearing all stars on one board also earns 25 stardust.</p>' +
+      openCard('<h2>Starcatch is ready</h2><p class="sub">' + (n === 1 ? 'One round' : n + ' rounds') + ' · ' + save.catch.shards + ' / ' + Catch.SHARDS + ' stars to a Long Sight</p><p>Catch stars with 3 comets. Collect '+Catch.SHARDS+' stars across rounds for 1 Long Sight. Clear the board for +'+Catch.SWEEP_DUST+' stardust.</p>' +
         '<div class="btns"><button class="btn gold" id="b-go">Play now</button><button class="btn" id="b-later">Later</button></div>');
     }
     const acknowledge = () => { save.catch.seen = true; persist(); };
@@ -4006,12 +4034,15 @@ i.ic-gear { width: 18px; height: 18px; }
     const pct = res.shards / Catch.SHARDS * 100;
     openCard('<p class="kicker gold">Starcatch</p><h2>' + res.caught + ' of ' + total + ' stars</h2>' +
       '<div class="catchart" aria-hidden="true" style="grid-template-columns:repeat(' + Math.ceil(total / 2) + ', 18px)">' + Array.from({ length: total }, (_, i) => '<i' + (i < res.caught ? ' class="on" style="animation-delay:' + (0.15 + i * 0.07).toFixed(2) + 's"' : '') + '></i>').join('') + '</div>' +
-      '<div class="rows">' +
-      '<div class="row"><span>Next Long Sight</span><span class="meter gold"><i style="width:' + pct + '%"></i></span><b>' + (res.shards + ' / ' + Catch.SHARDS) + '</b></div>' +
-      (res.sight ? '<div class="row"><i class="ic-eye"></i> Long Sight <b>+' + res.sight + '</b></div>' : '') +
-      (res.sweep ? '<div class="row"><i class="ic-dust"></i> Clean sweep <b>+' + res.dust + '</b></div>' : '') +
-      '</div>' +
-      '<div class="reward-ledger"><p><strong>This round:</strong> +'+res.caught+' stars collected, +'+res.sight+' Long Sight, +'+res.dust+' stardust.</p><p><strong>Saved:</strong> '+save.longSight+' Long Sights · '+save.dust+' stardust.</p><p>'+ (Catch.SHARDS-res.shards) +' more stars to your next Long Sight. Tap the eye in a main level to see the full flight.</p></div>' +
+      (res.sight || res.dust ? '<div class="prize" role="status">'+
+        (res.sight ? '<b>+'+res.sight+' Long Sight</b>' : '') +
+        (res.dust ? '<strong>Clean sweep · +'+res.dust+' stardust</strong>' : '') +
+        '<small>Added automatically</small></div>' : '') +
+      '<div class="track"><span>Next Long Sight</span><b>'+res.shards+' / '+Catch.SHARDS+' stars</b></div>' +
+      '<div class="progress-track"><i style="width:'+pct+'%"></i></div>' +
+      (res.sight ? '<p class="spend">Tap Long Sight in a level to preview one full flight.</p>' : '') +
+      (res.shards ? '<p class="spend">'+(Catch.SHARDS-res.shards)+' more to go. Stars carry over.</p>' : '') +
+      (res.sight || res.dust ? wallet(false) : '') +
       '<div class="btns">' + (catchRet ? '<button class="btn primary" id="b-back">Back to level ' + catchRet.id + '</button>' : '<button class="btn primary" id="b-back">Back to the sky</button>') +
       (save.catch.rounds > 0 ? '<button class="btn gold" id="b-again">Play another round</button>' : '') + '</div>');
     on('b-back', leaveCatch);
