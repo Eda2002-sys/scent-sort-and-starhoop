@@ -606,6 +606,14 @@ i.ic-gear { width: 18px; height: 18px; }
   #home .events{gap:5px;margin:6px 0}
   #home .play{padding-top:8px;padding-bottom:8px}
 }
+
+.card-x{position:absolute;top:5px;right:5px;width:44px;height:44px;border:0;background:radial-gradient(circle,#404276 52%,transparent 55%);color:white;font:24px/1 sans-serif;z-index:3}
+.card:has(.card-x)>h2:first-child{padding-inline:24px}
+.trailswatch .sel:after{content:"✓";color:white;font:bold 20px sans-serif;text-shadow:0 1px 4px #080b39}
+.paystar{position:fixed;z-index:19;pointer-events:none;color:#ffed88;text-shadow:0 0 8px #ffad22;font-size:20px}
+.card .exchange{background:#13143e;border-radius:16px;padding:10px;margin:9px 0;color:#e5eaff;font-size:14px;line-height:1.35}
+.exchange strong{display:block;color:#ffdf80;margin-bottom:4px}
+.exchange button{margin-top:9px;width:100%}
 </style>
 </head>
 <body>
@@ -1559,7 +1567,7 @@ i.ic-gear { width: 18px; height: 18px; }
     },
     star(i) { tone(hz(SCALE[i*2]+key,392), { type: 'sine', a: 0.04, d: 0.85, vol: 0.085 }); tone(hz(SCALE[i*2]+key+12,392), { type: 'sine', a: 0.05, d: 0.6, vol: 0.025 }); },
     fail() { [7, 4, 0].forEach((s, i) => tone(hz(s, 262), { type: 'sine', a: 0.05, d: 0.8, vol: 0.055, at: i * 0.2 })); },
-    pad(mult) { const n = mult >= 10 ? 5 : mult; for (let i = 0; i < n; i++) tone(hz(SCALE[i]+key,392), { type: 'sine', a: 0.04, d: 0.85, vol: 0.075, at: i * 0.12 }); },
+    pad(mult) { const n = mult >= 10 ? 6 : mult + 1; for (let i = 0; i < n; i++) tone(hz(SCALE[i]+key,392), { type: 'sine', a: 0.04, d: 0.85, vol: 0.075, at: i * 0.12 }); },
     unlock() { [0, 7, 12, 19, 24].forEach((s, i) => tone(hz(s, 392), { type: 'sine', d: 0.9, vol: 0.12, at: i * 0.1 })); }
   };
   root.SH = root.SH || {}; root.SH.Audio = S;
@@ -2870,7 +2878,7 @@ i.ic-gear { width: 18px; height: 18px; }
     $('ev-catch').style.display = save.unlocked >= Catch.UNLOCK - 2 ? '' : 'none';
     $('ev-catch').classList.toggle('locked', !cOpen);
     $('ev-catch').classList.toggle('ready', cOpen && cc.rounds > 0);
-    $('ev-catch-sub').textContent = !cOpen ? 'After level ' + Catch.UNLOCK : (cc.rounds > 0 ? (cc.rounds === 1 ? 'PLAY · win Long Sight' : 'PLAY · ' + cc.rounds + ' rounds') : cc.sparks + ' / ' + Catch.SPARKS + ' sparks · Long Sight');
+    $('ev-catch-sub').textContent = !cOpen ? 'After level ' + Catch.UNLOCK : (cc.rounds > 0 ? ('Play · '+cc.shards+'/'+Catch.SHARDS+' stars → Long Sight') : cc.sparks + ' / ' + Catch.SPARKS + ' sparks · Long Sight');
     $('ev-catch-bar').style.width = (cOpen ? (cc.rounds > 0 ? 100 : cc.sparks / Catch.SPARKS * 100) : 0) + '%';
     const pips = $('ev-run-pips'); pips.innerHTML = '';
     for (let i = 0; i < Meta.RUN_LEN; i++) { const e = document.createElement('i'); if (save.run.active && i < save.run.stage) e.className = 'on'; pips.appendChild(e); }
@@ -3073,7 +3081,7 @@ i.ic-gear { width: 18px; height: 18px; }
     const el = $('g-hoops'); el.innerHTML = '';
     if (mode === 'shower') {
       const chip = document.createElement('div'); chip.className = 'hb gold';
-      chip.innerHTML = '<span>Stardust</span><b>+' + showerTotal + ' this visit</b>';
+      chip.innerHTML = '<span>Stardust '+save.dust+'</span><b>+' + showerTotal + ' this visit</b>';
       el.appendChild(chip); return;
     }
     if (mode === 'catch') {
@@ -3106,11 +3114,25 @@ i.ic-gear { width: 18px; height: 18px; }
     $('g-sight-n').textContent = save.longSight;
     b.querySelector('span').textContent = longSightOn ? 'Full path ON' : 'Long Sight';
     b.setAttribute('aria-pressed', String(longSightOn));
-    b.disabled = save.longSight <= 0 && !longSightOn;
+    b.disabled = false;
+    if (!save.longSight) $('g-sight-n').textContent = '+';
+    b.setAttribute('aria-label', save.longSight ? 'Long Sight, '+save.longSight+' left' : 'Get Long Sight');
   }
   $('g-sight').onclick = (e) => {
     e.stopPropagation();
     if (!ready || comet) return;
+    if (mode !== 'play' || $('card').classList.contains('on')) return;
+    if (!save.longSight) {
+      openCard('<h2>Long Sight</h2><p>You have '+save.dust+' stardust.</p>'+exchangePanel()+
+        '<div class="btns"><button class="btn" id="ls-no">Back to level</button></div>');
+      on('ls-no', closeCard);
+      exchangeAction(() => {
+        closeCard(); longSightOn = true; renderSight();
+        if (aim) setAim(aim.angle, aim.power);
+        toast('Full path ON · applies when you launch', 2200);
+      });
+      return;
+    }
     if (longSightOn) { longSightOn = false; Audio.soft(); }
     else if (save.longSight > 0) { longSightOn = true; $('g-sight').classList.remove('suggest'); Audio.tap(); toast('Long Sight ON: gold line shows the full flight', 2500); }
     renderSight();
@@ -3120,10 +3142,16 @@ i.ic-gear { width: 18px; height: 18px; }
     e.stopPropagation(); Audio.tap();
     if (comet) { toast('Let your comet finish its flight first.', 1500); return; }
     if (mode === 'shower') return endShower();
-    if (mode === 'catch') return endCatch();
+    if (mode === 'catch') {
+      if (catchShots === Catch.COMETS) return endCatch();
+      openCard('<h2>End this round?</h2><p>Keep the stars you caught. You’ll lose '+catchShots+(catchShots===1?' unused comet.':' unused comets.')+'</p>'+
+        '<div class="btns"><button class="btn primary" id="lv-stay">Keep playing</button><button class="btn" id="lv-go">End round</button></div>');
+      on('lv-stay', closeCard); on('lv-go', () => { closeCard(); endCatch(); }); return;
+    }
     // leaving after a shot is a miss for Meteor Run: ask first, so the step back is never a surprise
     if (mode === 'play' && save.run.active && cometsUsed > 0 && level && !save.stars[level.id] && !comet) {
-      openCard('<h2>Leave this level?</h2><p>Meteor Run counts it as a miss and steps back one stage.</p>' +
+      const losesStep = save.run.stage > 0 && save.run.backOn !== level.id;
+      openCard('<h2>Leave this level?</h2><p>'+ (losesStep ? 'Meteor Run will drop to stage '+(save.run.stage-1)+' / '+Meta.RUN_LEN+'.' : 'Your Meteor Run stage is safe.')+' This attempt will end.</p>' +
         '<div class="btns"><button class="btn primary" id="lv-stay">Keep playing</button><button class="btn" id="lv-go">Leave</button></div>');
       on('lv-stay', closeCard);
       on('lv-go', () => { Meta.finishLevel(save, level, false, cometsUsed, 0); persist(); goHome(); });
@@ -3279,7 +3307,7 @@ i.ic-gear { width: 18px; height: 18px; }
     const w = aim || aimMemory || { angle: -90, power: 0.15 };
     layout(); fitBoard(); setAim(Math.max(-180,Math.min(0,w.angle)), w.power);
   };
-  $('g-aim-close').onclick = () => { aim = null; Audio.stretchEnd(); closeAimPanel(); };
+  $('g-aim-close').onclick = () => { if (aim) aimMemory = {angle:aim.angle,power:aim.power}; aim = null; Audio.stretchEnd(); closeAimPanel(); };
   for (const id of ['g-angle','g-power']) $(id).oninput = () => { if (aimPanelOpen && ready && !comet && aim) setAim(id === 'g-angle' ? Number($(id).value) : aim.angle, id === 'g-power' ? Number($(id).value) : aim.power); };
   $('g-aim-fire').onclick = () => { if (ready && aim && !comet) { Audio.stretchEnd(); launch(); } };
   $('g-aim-help').onclick = () => {
@@ -3499,7 +3527,7 @@ i.ic-gear { width: 18px; height: 18px; }
           const px = L.portal.x, py = L.portal.y;
           setTimeout(() => { R.ring(px, py, 'rgba(125,255,224,0.8)', 190, 0.9); R.burst(px, py, { n: 24, speed: 340, colors: ['#7dffe0', '#ffffff'], life: 0.7, kind: 'star', size: 2 }); }, 180);
           endTimer = 0.8;
-        } else { showerLanded(); endTimer = 0.9; }
+        } else { showerLanded(); endTimer = R.reduced ? .9 : (save.shower.shots ? 1.05 : 1.38); }
       } else {
         endTimer = 0.75;
       }
@@ -3630,6 +3658,14 @@ i.ic-gear { width: 18px; height: 18px; }
     if (drag) cancelDrag();
     const c = $('card'); c.classList.remove('revealing'); c._chimed = false; c.innerHTML = html;
     $('veil').classList.add('on'); c.classList.add('on'); c.scrollTop=0;
+    const exit = c.querySelector('#b-retry') ? 'b-map' : c.querySelector('#s-done,#b-close,#ls-no,#lv-stay')?.id ||
+      (c.querySelector('#b-buy') && mode === 'home' ? 'b-ok' : null);
+    if (exit) {
+      const x = document.createElement('button');
+      x.className = 'card-x'; x.textContent = '×';
+      x.setAttribute('aria-label', exit === 'b-map' ? 'Sky map' : 'Close');
+      x.onclick = () => $(exit).click(); c.appendChild(x);
+    }
     if (onMount) onMount(c);
   }
   function closeCard() { $('card').classList.remove('on'); $('veil').classList.remove('on'); }
@@ -3818,7 +3854,7 @@ i.ic-gear { width: 18px; height: 18px; }
     on('b-retry', () => { startLevel(level.id); ghosts = keep; hintPath = keepHint; missCount = keepMiss; });
     on('b-practice', () => { const id = level.id; startLevel(id); ghosts = keep; missCount = Math.max(keepMiss, level.hard ? 4 : 3); $('g-aim-open').click(); $('g-aim-help').click(); });
     on('b-sight', () => { startLevel(level.id); ghosts = keep; missCount = keepMiss; hintPath = keepHint; longSightOn = true; renderSight(); });
-    on('b-buy', () => { Meta.buyLongSight(save); persist(); startLevel(level.id); ghosts = keep; missCount = keepMiss; hintPath = keepHint; longSightOn = true; renderSight(); });
+    on('b-buy', () => { if (!Meta.buyLongSight(save)) return; persist(); startLevel(level.id); ghosts = keep; missCount = keepMiss; hintPath = keepHint; longSightOn = true; renderSight(); });
     on('b-map', goHome);
   }
 
@@ -3911,14 +3947,14 @@ i.ic-gear { width: 18px; height: 18px; }
     const trails = save.trails.map((k) => {
       const t = Meta.TRAILS[k];
       const bg = t.colors[1] === 'prism' ? 'conic-gradient(#ff5fb0,#ffd06b,#7dffe0,#7f9bff,#ff5fb0)' : 'radial-gradient(circle,' + t.colors[0] + ',' + t.colors[1] + ')';
-      return '<button data-t="' + k + '" class="' + (save.trail === k ? 'sel' : '') + '" style="background:' + bg + '" aria-label="' + t.name + '"></button>';
+      return '<button aria-pressed="' + (save.trail === k) + '" data-t="' + k + '" class="' + (save.trail === k ? 'sel' : '') + '" style="background:' + bg + '" aria-label="' + t.name + '"></button>';
     }).join('');
     openCard('<h2>Settings</h2>' +
       '<label class="toggle">Sound <input type="checkbox" id="s-sound"' + (save.settings.sound ? ' checked' : '') + '></label>' +
       '<label class="toggle">Music <input type="checkbox" id="s-music"' + (save.settings.music !== false ? ' checked' : '') + '></label>' +
       '<label class="toggle">Vibration <input type="checkbox" id="s-hap"' + (save.settings.haptics ? ' checked' : '') + '></label>' +
-      '<label class="toggle">Hints on early levels <input type="checkbox" id="s-hint"' + (save.settings.hints !== false ? ' checked' : '') + '></label>' +
-      '<p class="sub" style="margin-top:12px">Comet trail</p><div class="trailswatch">' + trails + '</div>' +
+      '<label class="toggle">Automatic hints <input type="checkbox" id="s-hint"' + (save.settings.hints !== false ? ' checked' : '') + '></label>' +
+      '<p class="sub" style="margin-top:12px">Trail · <b>' + Meta.TRAILS[save.trail].name + '</b></p><div class="trailswatch">' + trails + '</div>' +
       '<div class="btns two"><button class="btn" id="s-all">Unlock all levels</button>' +
       '<button class="btn" id="s-reset">Start over</button></div><div class="btns"><button class="btn primary" id="s-done">Done</button></div>' +
       '<p class="note kbd">On a keyboard: arrow keys fine-tune the aim, Space launches, M mutes.</p>');
@@ -3927,7 +3963,12 @@ i.ic-gear { width: 18px; height: 18px; }
     $('s-music').onchange = (e) => { save.settings.music = e.target.checked; persist(); Audio.setMusic(e.target.checked); };
     $('s-hint').onchange = (e) => { save.settings.hints = e.target.checked; persist(); };
     document.querySelectorAll('.trailswatch button').forEach((b) => b.onclick = () => { save.trail = b.dataset.t; persist(); setTrail(); Audio.tap(); settingsCard(); });
-    on('s-all', () => { save.unlocked = Math.max(save.unlocked, LEVELS.length); persist(); closeCard(); renderHome(); });
+    if (save.unlocked >= LEVELS.length) { $('s-all').disabled=true; $('s-all').textContent='All levels open'; }
+    on('s-all', () => {
+      openCard('<h2>Open all levels?</h2><p>This skips level locks until you start over. Your stars stay the same.</p><div class="btns"><button class="btn primary" id="unlock-no">Cancel</button><button class="btn" id="unlock-yes">Unlock all</button></div>');
+      on('unlock-no', settingsCard);
+      on('unlock-yes', () => { save.unlocked = LEVELS.length; persist(); closeCard(); renderHome(); });
+    });
     on('s-reset', () => {
       openCard('<h2>Start over?</h2><p>Stars, stardust and trails are cleared.</p><div class="btns"><button class="btn primary" id="r-yes">Start over</button><button class="btn" id="r-no">Keep my progress</button></div>');
       on('r-yes', () => { save = Meta.fresh(); save.catch = Catch.fresh(); catchNudged = false; persist(); setTrail(); goHome(); });
@@ -3941,7 +3982,7 @@ i.ic-gear { width: 18px; height: 18px; }
       '<p>For one comet, the gold guide shows <b>the full flight path</b>. Tap the eye button in a level before you aim.</p>' +
       '<div class="btns"><button class="btn cyan" id="b-buy"' + (save.dust < Meta.LONGSIGHT_PRICE ? ' disabled' : '') + '>Buy one: ' + Meta.LONGSIGHT_PRICE + ' stardust<small>you have ' + save.dust + '</small></button>' +
       '<button class="btn primary" id="b-ok">OK</button></div>');
-    on('b-buy', () => { if (Meta.buyLongSight(save)) { persist(); Audio.star(2); sightCard(); renderHome(); } });
+    on('b-buy', () => { if (Meta.buyLongSight(save)) { persist(); Audio.star(2); sightCard(); renderHome(); $('b-buy').disabled=true; $('b-buy').textContent='Added 1 Long Sight'; } });
     on('b-ok', () => { closeCard(); renderHome(); });
   }
 
@@ -3960,10 +4001,10 @@ i.ic-gear { width: 18px; height: 18px; }
     if (!save.shower.seen) {
       openCard('<h2>Comet Shower</h2><p class="sub">Your wins filled the meter</p>' +
         '<div class="event-brief"><span><b>' + save.shower.shots + '</b>Comets</span><i>→</i><span><b>+5–50</b>Land on pads</span><i>→</i><span><b>Dust</b>Buy Long Sight</span></div><p>Drag back and release. Aim around the planet toward a numbered pad.</p>' +
-        '<p>Each pad shows its stardust payout. The center pays 50. One Long Sight costs '+Meta.LONGSIGHT_PRICE+' dust.</p><p class="note">Keep up to '+Meta.SHOWER_CARRY_CAP+' shots. Play some to make room for more.</p>' +
+        '<p>Each pad shows its stardust payout. The center pays 50. Spend '+Meta.LONGSIGHT_PRICE+' stardust to preview one comet’s full flight with Long Sight.</p><p class="note">Keep up to '+Meta.SHOWER_CARRY_CAP+' shots. Play some to make room for more.</p>' +
         '<div class="btns"><button class="btn primary" id="b-go">Play now</button><button class="btn" id="b-later">Later</button></div>');
     } else {
-      openCard('<h2>Comet Shower is ready</h2><p class="sub">' + save.shower.shots + (save.shower.shots === 1 ? ' shot' : ' shots') + ' ready</p><p>Land on pads to earn 5–50 stardust per shot. '+Meta.LONGSIGHT_PRICE+' dust buys one Long Sight. Store up to '+Meta.SHOWER_CARRY_CAP+' shots.</p>' +
+      openCard('<h2>Comet Shower is ready</h2><p class="sub">' + save.shower.shots + (save.shower.shots === 1 ? ' shot' : ' shots') + ' ready</p><p>Land on pads to earn 5–50 stardust per shot. '+Meta.LONGSIGHT_PRICE+' stardust buys Long Sight to preview one full flight. Store up to '+Meta.SHOWER_CARRY_CAP+' shots.</p>' +
         '<div class="btns"><button class="btn primary" id="b-go">Play now</button><button class="btn" id="b-later">Later</button></div>');
     }
     const acknowledge = () => { save.shower.seen = true; persist(); };
@@ -3989,8 +4030,30 @@ i.ic-gear { width: 18px; height: 18px; }
     $('g-tip').textContent = 'Drag back to aim. Land on a numbered pad to earn stardust.'; $('g-tip').classList.add('on'); tipShown = true; fitBoard(); placeTip();
   }
   function renderShowerComets() {
-    const el = $('g-comets'); el.innerHTML = '';
-    for (let i = 0; i < save.shower.shots; i++) el.appendChild(document.createElement('i'));
+    const el = $('g-comets');
+    el.classList.remove('last');
+    el.innerHTML = '<i'+(save.shower.shots ? '' : ' class="used"')+'></i><b>×'+save.shower.shots+'</b>';
+  }
+  function collectStars(x, y, count) {
+    if (R.reduced) return;
+    const target = $('g-hoops').querySelector('b');
+    if (!target) return;
+    const from = worldToScreen(x,y), to = target.getBoundingClientRect();
+    const tx = to.left + to.width/2 - from.x, ty = to.top + to.height/2 - from.y;
+    for (let i=0; i<count; i++) {
+      const star = document.createElement('span');
+      star.className='paystar'; star.textContent='✦'; star.setAttribute('aria-hidden','true');
+      star.style.left=(from.x-9)+'px'; star.style.top=(from.y-12)+'px';
+      $('hud').appendChild(star);
+      const a = i*2.4;
+      const anim = star.animate([
+        {transform:'scale(.25)',opacity:0},
+        {transform:'translate('+Math.cos(a)*38+'px,'+Math.sin(a)*38+'px) scale(1.3)',opacity:1,offset:.32},
+        {transform:'translate('+tx+'px,'+ty+'px) scale(.55)',opacity:0.3}
+      ], {duration:620,delay:i*30,fill:'both',easing:'ease-in-out'});
+      anim.onfinish = () => star.remove();
+    }
+    target.animate([{transform:'scale(1)'},{transform:'scale(1.2)',color:'#fff',textShadow:'0 0 12px gold'},{transform:'scale(1)'}],{duration:310,delay:550});
   }
   function showerLanded() {
     const p = showerLevel.pads[comet.pad];
@@ -4000,7 +4063,9 @@ i.ic-gear { width: 18px; height: 18px; }
     Audio.pad(p.mult); buzz(p.mult >= 10 ? [30, 40, 30, 40, 60] : 20);
     R.burst(p.x, p.y, { n: p.mult >= 10 ? 70 : 30, speed: p.mult >= 10 ? 260 : 160, colors: ['#ffffff', '#ff9ccf', '#c6ff6b'], life: 0.9, kind: 'star', size: 3.5 });
     R.ring(p.x, p.y, 'rgba(255,255,255,0.9)', p.mult >= 10 ? 110 : 50, 0.6);
-    R.text(Math.max(68, Math.min(292, p.x)), p.y + 36, '+' + gain + ' stardust', '#ffe289', 15);
+    collectStars(p.x,p.y,p.mult >= 10 ? 14 : 7);
+    R.ring(p.x,p.y,'#ffda65',p.mult >= 10 ? 82 : 38,.85);
+    R.text(Math.max(92, Math.min(268, p.x)), p.y + 67, '+' + gain + ' stardust', '#ffe289', p.mult>=10?24:20);
     if (p.mult >= 10) R.flash = 1;
     renderShowerComets();
   }
@@ -4018,14 +4083,32 @@ i.ic-gear { width: 18px; height: 18px; }
     return '<div class="wallet"><span>Stardust<b>'+save.dust+'</b></span><span>Long Sight<b>'+save.longSight+'</b></span></div>' +
       (showPrice ? '<p class="spend">'+(save.dust >= price ? 'Sky map · Trade '+price+' stardust for 1 Long Sight.' : (price-save.dust)+' more stardust for 1 Long Sight.')+'</p>' : '');
   }
+  function exchangePanel() {
+    const price = Meta.LONGSIGHT_PRICE;
+    return '<div class="exchange"><strong>'+price+' stardust → 1 Long Sight</strong>Preview the full flight of one comet before launch.'+
+      (save.dust >= price ? '<button class="btn cyan" id="trade">Buy 1 for '+price+' stardust</button>' :
+       '<br>Earn '+(price-save.dust)+' more from green crystals or Comet Shower.')+'</div>';
+  }
+  function exchangeAction(done) {
+    on('trade', () => {
+      if ($('trade').disabled || !Meta.buyLongSight(save)) return;
+      $('trade').disabled = true; persist(); Audio.star(2); buzz(20); done();
+    });
+  }
   function endShower() {
     ready = false;
     const left = save.shower.shots;
     openCard('<p class="kicker">Comet Shower</p><h2>'+(left ? 'Shots saved' : 'Shower complete')+'</h2>' +
       (showerTotal ? '<div class="prize" role="status"><b>+'+showerTotal+' stardust</b><small>Added to your balance</small></div>' :
       '<p>No stardust collected. Aim for a glowing pad to earn its value.</p>') +
-      wallet() + '<p class="note">'+(left ? left+(left===1?' shot':' shots')+' kept for next time' : 'Win new levels to refill the meter.')+'</p>' +
+      wallet(false) + exchangePanel() + '<p class="note">'+(left ? left+(left===1?' shot':' shots')+' kept for next time' : 'Win new levels to refill the meter.')+'</p>' +
       '<div class="btns"><button class="btn primary" id="b-ok">'+(showerReturn ? 'Continue to level '+showerReturn : 'Back to the sky')+'</button>'+(showerReturn ? '<button class="btn" id="b-sky">Sky map</button>' : '')+'</div>');
+    exchangeAction(() => {
+      $('card').querySelector('.wallet').outerHTML = wallet(false);
+      const receipt = $('card').querySelector('.prize small');
+      if (receipt) receipt.textContent = 'Earned this visit · '+Meta.LONGSIGHT_PRICE+' spent';
+      $('card').querySelector('.exchange').innerHTML = '<strong>+1 Long Sight saved</strong>Tap the eye in a level before aiming. Your next launch uses one.';
+    });
     on('b-ok', () => showerReturn ? startLevel(showerReturn) : goHome()); on('b-sky', goHome);
   }
 
@@ -4072,8 +4155,11 @@ i.ic-gear { width: 18px; height: 18px; }
     Audio.dust(n); buzz(8);
     R.burst(e.x, e.y, { n: 16, speed: 120, colors: ['#fff6c8', '#ffcf4a', '#ff9f1c'], life: 0.55, kind: 'star', size: 3 });
     R.ring(e.x, e.y, 'rgba(255,214,102,0.85)', 26, 0.35);
-    R.text(e.x, e.y - 12, n + '', '#fff2a8', 13);
+    collectStars(e.x,e.y,2); R.text(e.x, e.y - 12, '+1', '#fff2a8', 16);
     const b = $('g-hoops').querySelector('b'); if (b) b.textContent = n + '/' + catchBase.dust.length;
+    if (save.catch.shards + n === Catch.SHARDS) {
+      Audio.unlock(); buzz([20,35,40]); toast('+1 Long Sight · full flight preview',1800);
+    }
   }
   function catchNext() {
     const got = [];
@@ -4103,7 +4189,7 @@ i.ic-gear { width: 18px; height: 18px; }
         '<small>Added automatically</small></div>' : '') +
       '<div class="track"><span>Next Long Sight</span><b>'+res.shards+' / '+Catch.SHARDS+' stars</b></div>' +
       '<div class="progress-track"><i style="width:'+pct+'%"></i></div>' +
-      (res.sight ? '<p class="spend">Tap Long Sight in a level to preview one full flight.</p>' : '') +
+      '<p class="spend">Tap the eye in a level to preview one full flight with Long Sight.</p>' +
       (res.shards ? '<p class="spend">'+(Catch.SHARDS-res.shards)+' more to go. Stars carry over.</p>' : '') +
       (res.sight || res.dust ? wallet(false) : '') +
       '<div class="btns">' + (catchRet ? '<button class="btn primary" id="b-back">Back to level ' + catchRet.id + '</button>' : '<button class="btn primary" id="b-back">Back to the sky</button>') +
