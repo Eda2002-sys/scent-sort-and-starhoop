@@ -614,6 +614,19 @@ i.ic-gear { width: 18px; height: 18px; }
 .card .exchange{background:#13143e;border-radius:16px;padding:10px;margin:9px 0;color:#e5eaff;font-size:14px;line-height:1.35}
 .exchange strong{display:block;color:#ffdf80;margin-bottom:4px}
 .exchange button{margin-top:9px;width:100%}
+
+/* Keep the controls usable on short screens and leave room for the board. */
+#home .skycard .nav{display:grid;place-items:center;padding:0;width:44px;font-family:Arial,sans-serif}
+#home .skycard .nav::after{inset:0}
+#home .skycard .prev{left:-39px}
+#home .skycard .next{right:-39px}
+#h-dust,#h-sight,#hud .rules-btn{min-height:38px}
+#hud .aim-dock button{min-height:42px!important}
+#hud .aim-row input{height:30px;margin:0}
+@media(max-height:640px){
+ #hud .aim-dock button{min-height:36px!important}
+ #hud .aim-row input{height:26px}
+}
 </style>
 </head>
 <body>
