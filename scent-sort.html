@@ -2774,6 +2774,9 @@ button.shelf-slot:focus-visible { outline: 2px solid #c99a4a; outline-offset: 2p
 .epilogue .btn,.epilogue .epi-stars,.epilogue .epi-small{animation:none}
 @media(prefers-reduced-motion:reduce){.epilogue,.epilogue *{animation:none!important}}
 @media(max-height:680px){.epilogue{gap:6px}.epilogue .epi-cast{display:none}.epi-fl svg{max-height:58px}.postcard p{font-size:14px}}
+
+@media(max-height:760px){.epilogue{padding:12px 12px calc(14px + env(safe-area-inset-bottom));gap:7px}.epi-fl svg{max-height:64px}.epi-who svg{max-height:36px}.postcard{padding:11px 14px}.epilogue .btn{margin:3px auto 0;min-height:44px;padding:10px}}
+@media(max-height:606px){.epilogue{gap:5px}.epilogue h2{font-size:23px}.epilogue h2 br{display:none}.epilogue h2 br:after{content:" "}.epi-fl svg{max-height:48px}.postcard p{margin:5px 0}.epilogue .epi-stars b{font-size:21px}}
 </style>
   </head>
   <body>
@@ -10005,7 +10008,7 @@ function showEpilogue(root, { stars, maxStars, onDone }) {
     .join('');
   root.innerHTML = `<div class="epilogue">
       <div class="epi-kicker">Rose Bay, the end of summer</div>
-      <h2>Maison Celeste<br/>is open again</h2>
+      <h2>Maison Celeste <br/>is open again</h2>
       <div class="epi-shelf">${row}</div>
       <article class="postcard"><b>From the island · Two weeks later</b>
       <p>Dear Elodie,</p>
