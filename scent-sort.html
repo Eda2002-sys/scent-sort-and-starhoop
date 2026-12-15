@@ -3273,7 +3273,7 @@ function shade(hex, amt, alpha = 1) {
 }
 
 class Board {
-  constructor(canvas, { theme, onWin, onMove, onStuck, onSealOpen, onCombo, onInvalid, reducedMotion = false }) {
+  constructor(canvas, { theme, onWin, onMove, onStuck, onSettled, onSealOpen, onCombo, onInvalid, reducedMotion = false }) {
     this.onInvalid = onInvalid;
     this.onCombo = onCombo;
     this.canvas = canvas;
@@ -3282,6 +3282,7 @@ class Board {
     this.onWin = onWin;
     this.onMove = onMove;
     this.onStuck = onStuck;
+    this.onSettled = onSettled;
     this.onSealOpen = onSealOpen;
     this.reducedMotion = reducedMotion;
     this.tubes = [];
@@ -3649,6 +3650,8 @@ class Board {
       } else if (legalMoves(this.tubes, this.rules).length === 0) {
         this.queue = [];
         this.onStuck && this.onStuck();
+      } else if (this.onSettled && this.onSettled()) {
+        this.queue = [];
       } else {
         this.draining = true;
         while (this.queue.length && !this.anim && !this.locked) {
@@ -6182,7 +6185,7 @@ const { paintScene } = __r('scene');
 const { isSolvedTube, isSealed, pourAmount, pour, cloneTubes, legalMoves, isWon } = __r('engine');
 const { solve } = __r('solver');
 const { stepsToSafe } = __r('rewind');
-const { UNDO_PER_LEVEL, HINTS_PER_LEVEL, starsFor, counterView, nudges, failOffers, hintOutcome, interrupted, spareHelps, startTips } = __r('session');
+const { UNDO_PER_LEVEL, HINTS_PER_LEVEL, starsFor, counterView, classify, failOffers, hintOutcome, spareHelps, startTips } = __r('session');
 const sfx = __r('audio');
 const { sceneBefore, sceneAfter, playScene, showShelf, bottleCeremony, showEpilogue, PERFUMES, CHATTER, NOTES, collectionFlacon, noteEssence, noteLayers } = __r('story');
 const { portrait } = __r('portraits');
@@ -6316,6 +6319,7 @@ const board = new Board($('board'), {
     else win();
   },
   onStuck: () => stuck(),
+  onSettled: () => checkDeadEnd(),
   // Explain the actual rule whenever a player needs it; rapid repeat taps do not
   // restart the same message animation. The board's rules never change.
   onInvalid: ({ from, to } = {}) => {
@@ -6495,7 +6499,6 @@ function startLevel(i, { skipIntro = false } = {}) {
   const bonus = EV.levelBonuses(save);
   hintsLeft = HINTS_PER_LEVEL + bonus.hints;
   board.hint = null;
-  deadShown = false;
   $('btn-undo').classList.remove('pulse');
   board.load({ ...lv, shelves: SHELVES[current], recipeName: CHAPTERS[chapterOf(current)].title, note: { color: noteEssence(current), name: NOTES[chapterOf(current)][current % 10] } });
   // Earned bonus bottles wait in the Spare button. The third try brings an extra
@@ -6577,6 +6580,7 @@ function startLevel(i, { skipIntro = false } = {}) {
   $('overlay').hidden = true;
   $('btn-bottle').classList.remove('pulse');
   updateTools();
+  if (resume) checkDeadEnd();
 }
 
 function updateGuide() {
@@ -6647,9 +6651,10 @@ function eventCard(c, label = 'Lovely') {
 
 // Starting over after a pour is the sort game's "fail": events react to it.
 async function failAndRestart() {
-  if (daily) return playDaily();
-  // A spare flacon used in this attempt comes back: restart should not cost it.
+  // A paid spare used in this attempt comes back, including Daily Commission.
   save.bottle += usedBottle;
+  usedBottle = 0;
+  if (daily) { persist(); return playDaily(); }
   save.attempt = null;
   save.resume = null;
   // A replay from the Recipe book moves no events, so it costs none either.
@@ -6684,43 +6689,17 @@ function renderEssences() {
     .join('');
 }
 
-// Fair dead ends: after a pour, check in the background whether the blend can
-// still be finished. If every reachable state was searched and none wins, say so
-// now, instead of letting the player wander until no pour is left.
-let deadTimer = null;
-let deadShown = false;
-let deadSince = 0; // the pour count when the blend was first proven dead
+// Evaluate the settled board, never the middle of a pour. An exhausted search
+// proves a dead end; hitting the search budget does not. The result card is
+// immediate and recovery is an explicit choice, not an automatic undo.
 function checkDeadEnd() {
-  clearTimeout(deadTimer);
-  deadTimer = setTimeout(() => {
-    if (!board.tubes.length || levelDone || board.anim) return;
-    if (legalMoves(board.tubes, board.rules).length === 0) return; // the stuck card handles this
-    const res = solve(board.tubes, { rules: board.rules, limit: 40000 });
-    const dead = !res.solvable && res.exhausted;
-    if (dead && deadShown && interrupted('dead', pours - deadSince)) {
-      // Still pouring in circles after the note: call it, so failure is never silent.
-      deadShown = false;
-      $('btn-undo').classList.remove('pulse');
-      return stuck('dead');
-    }
-    if (dead && !deadShown) {
-      deadShown = true;
-      deadSince = pours;
-      // say exactly how far back the blend could still be finished (rewind.js)
-      const k = stepsToSafe(board.history, board.tubes, board.rules, solve);
-      // Only when the search ran to the end: a search that ran out of budget proves nothing.
-      // A quiet note and the Undo button; no spare is pushed.
-      const fix = nudges('dead', { rewind: k, undoLeft }).includes('undo');
-      showTip(fix
-        ? `This blend can no longer be finished. Undo ${k === 1 ? 'your last pour' : k + ' pours'} and it can.`
-        : 'This blend can no longer be finished from here. Restart is free.', 5200);
-      if (fix) $('btn-undo').classList.add('pulse');
-    } else if (!dead && deadShown) {
-      deadShown = false;
-      $('btn-undo').classList.remove('pulse');
-      $('btn-bottle').classList.remove('pulse');
-    }
-  }, 450);
+  if (!board.tubes.length || levelDone || board.anim || board.locked || !$('overlay').hidden) return false;
+  const res = classify(board.tubes, board.rules, solve);
+  if (res.state === 'stuck' || res.state === 'dead') {
+    stuck(res.state);
+    return true;
+  }
+  return false;
 }
 
 // The board is saved after every pour, undo and spare flacon, so closing the app
@@ -7219,6 +7198,13 @@ function chatterLine(ch, k) {
 // No pour left: the blend is interrupted. Trying again is the main action and costs
 // nothing; Undo and a spare bottle are offered as the player's choice, never pushed.
 function stuck(kind = 'stuck') {
+  if (board.locked || levelDone || !board.tubes.length) return;
+  board.locked = true;
+  board.queue = [];
+  board.selected = -1;
+  board.guide = null;
+  $('btn-undo').classList.remove('pulse');
+  clearTimeout(nextTipTimer);
   fails++;
   // The card says how far to undo; an older dead-end note behind it would disagree.
   showTip('');
@@ -7234,12 +7220,13 @@ function stuck(kind = 'stuck') {
   const el = overlay(`
     <div class="kicker">${daily ? 'Daily Commission' : `Level ${current + 1}`}</div>
     <div class="fail-emblem" aria-hidden="true">✧</div>
-    <h2>Blend interrupted</h2>
+    <h2>${daily ? 'Commission interrupted' : 'Level failed'}</h2>
     ${ORNAMENT}
-    <p>${kind === 'dead' ? 'This blend cannot be finished from the current arrangement.' : 'No legal pours remain.'} ${offers.length ? 'Use a recovery tool or start the level again.' : 'Start again to try a different arrangement.'}</p>
-    ${offers.includes('rewind') ? `<button class="btn" id="o-rewind">Undo ${rewind === 1 ? '1 pour' : rewind + ' pours'}<small class="btn-sub">Return to a solvable arrangement</small></button>` : ''}
-    ${offers.includes('bottle') ? `<button class="btn${offers.includes('rewind') ? ' ghost' : ''}" id="o-bottle">Add a bottle (${sparesLeft()} left)<small class="btn-sub">Make room for more pours</small></button>` : ''}
-    <button class="btn${offers.includes('rewind') || offers.includes('bottle') ? ' ghost' : ''}" id="o-restart">Try again</button>
+    <p><b>${kind === 'dead' ? 'No solution remains.' : 'No legal pours remain.'}</b> ${kind === 'dead' ? 'Some pours are still possible, but none can lead to a finished blend with the current bottles.' : 'Every unfinished bottle is blocked by its color, capacity or seal.'}</p>
+    <button class="btn" id="o-restart">Try again<small class="btn-sub">Restart this puzzle for free</small></button>
+    ${offers.includes('rewind') ? `<button class="btn ghost" id="o-rewind">Undo ${rewind === 1 ? '1 pour' : rewind + ' pours'}<small class="btn-sub">Use ${rewind} Undo ${rewind === 1 ? 'charge' : 'charges'} to recover</small></button>` : ''}
+    ${offers.includes('bottle') ? `<button class="btn ghost" id="o-bottle">Add a bottle (${sparesLeft()} left)<small class="btn-sub">Use 1 Spare to recover</small></button>` : ''}
+    ${offers.includes('rewind') || offers.includes('bottle') ? '<p class="ev-small">Recovery keeps this attempt and its event progress.</p>' : ''}
     ${fails > 1 && hintsLeft + save.ev.bonusHints > 0 ? '<p class="ev-small">A hint shows a good first pour.</p>' : ''}
     <p class="ev-stake">Every blend can be finished from the start with the bottles on the shelf.</p>
     ${stakes.length ? `<p class="ev-stake">Trying again will ${stakes.join(' and ')}.</p>` : ''}`, { sound: false });
@@ -7247,12 +7234,14 @@ function stuck(kind = 'stuck') {
   if (offers.includes('rewind'))
     el.querySelector('#o-rewind').onclick = () => {
       for (let i = 0; i < rewind; i++) undoStep();
+      board.locked = false;
       el.hidden = true;
       afterMove();
     };
   if (offers.includes('bottle'))
     el.querySelector('#o-bottle').onclick = () => {
-      spendSpare();
+      if (!spendSpare()) return;
+      board.locked = false;
       el.hidden = true;
       afterMove();
     };
@@ -7342,16 +7331,14 @@ $('btn-hint').onclick = () => {
     // The search ran out of budget: that proves nothing, so the hint claims nothing.
     showTip("Celeste can't see a sure pour from here. Undo a few pours, or keep going.", 3600);
   } else {
-    showTip('This blend can no longer be finished. Undo a few pours, or restart for free.', 4200);
-    $('btn-undo').classList.add('pulse');
-    setTimeout(() => $('btn-undo').classList.remove('pulse'), 3000);
+    stuck(legalMoves(board.tubes, board.rules).length ? 'dead' : 'stuck');
   }
   updateTools();
 };
 $('btn-restart').onclick = () => {
   if (toolsLocked()) return;
   sfx.sfxTap();
-  if (daily) return playDaily();
+  if (daily) return failAndRestart();
   const at = !daily && save.stars[current] == null ? EV.stakes(save) : [];
   if (pours === 0 || levelDone || !at.length) return failAndRestart();
   // Fail states should be legible: say what a restart costs before it happens.
@@ -7407,9 +7394,11 @@ function settingsCard() {
   el.querySelector('#set-done').onclick = () => {
     sfx.sfxTap();
     el.hidden = true;
+    checkDeadEnd();
   };
 }
 $('btn-sound').onclick = () => {
+  if (board.anim) return;
   sfx.sfxTap();
   settingsCard();
 };
@@ -7610,7 +7599,6 @@ function playDaily() {
     freeSpare = 0;
     usedFree = 0;
     levelDone = false;
-    deadShown = false;
     order = null;
     renderOrder();
     $('ev-pill').hidden = true;
@@ -7626,6 +7614,7 @@ function playDaily() {
     updateGuide();
     el.hidden = true;
     showTip("Today's commission: fill the crystal flacon, base note first.", 5200);
+    checkDeadEnd();
   }, 60);
 }
 
@@ -7661,7 +7650,7 @@ function openHome() {
       if (finished) epilogue();
       else if (daily) startLevel(save.level);
       else if (levelDone) startLevel(save.level);
-      else $('overlay').hidden = true;
+      else { $('overlay').hidden = true; checkDeadEnd(); }
     },
   });
   const card = $('overlay').querySelector('.shelf-card');
@@ -7743,6 +7732,7 @@ function openBay() {
   );
 }
 $('btn-home').onclick = () => {
+  if (board.anim) return;
   sfx.sfxTap();
   openHome();
 };
@@ -9072,19 +9062,11 @@ function classify(tubes, rules, solve, limit = 40000) {
   return { state: res.exhausted ? 'dead' : 'unknown', legal };
 }
 
-// Pours a player may make inside a proven dead end before the game calls the
-// blend interrupted. Levels 5 and 9 have traps but no board without a pour, so
-// without this a player could pour in circles forever after one quiet note.
-const DEAD_GRACE = 6;
-const interrupted = (state, poursSinceDead) => state === 'stuck' || (state === 'dead' && poursSinceDead >= DEAD_GRACE);
-
-// Which toolbar buttons the game may point at in a situation. Nothing is pointed
-// at while the blend can be finished, and Spare is never pointed at: help stays
-// the player's choice. Undo is pointed at only when undoing is known to fix it.
-function nudges(state, { rewind = 0, undoLeft = 0 } = {}) {
-  if (state === 'dead' && rewind && rewind <= undoLeft) return ['undo'];
-  return [];
-}
+// Stop on a proven failure; never on an inconclusive search.
+const DEAD_GRACE = 0;
+const interrupted = state => state === 'stuck' || state === 'dead';
+// No unsolicited recovery pointers: the result card presents available tools.
+function nudges() { return []; }
 
 // The buttons on the "Blend interrupted" card, in order. Trying again is first
 // and free. Every other way out is offered only when it is known to work: Undo

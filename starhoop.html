@@ -703,7 +703,7 @@ i.ic-gear { width: 18px; height: 18px; }
       t: 0, status: 'flying', reason: null,
       lit: level.hoops.map(() => false), litCount: 0, nextOrder: 1,
       dust: level.dust.map(() => false), dustCount: 0,
-      wormLock: -1, lockedShown: false, minPostGap: Infinity
+      wormLock: -1, warpSerial: 0, lockedShown: false, minPostGap: Infinity
     };
   }
 
@@ -861,11 +861,11 @@ i.ic-gear { width: 18px; height: 18px; }
       if (da < r2) {
         const ox = s.x - w.ax, oy = s.y - w.ay;
         ev && ev.push({ type: 'warp', i, fx: s.x, fy: s.y, tx: w.bx + ox, ty: w.by + oy });
-        s.x = w.bx + ox; s.y = w.by + oy; s.wormLock = i;
+        s.x = w.bx + ox; s.y = w.by + oy; s.wormLock = i; s.warpSerial++;
       } else if (db < r2) {
         const ox = s.x - w.bx, oy = s.y - w.by;
         ev && ev.push({ type: 'warp', i, fx: s.x, fy: s.y, tx: w.ax + ox, ty: w.ay + oy });
-        s.x = w.ax + ox; s.y = w.ay + oy; s.wormLock = i;
+        s.x = w.ax + ox; s.y = w.ay + oy; s.wormLock = i; s.warpSerial++;
       }
     }
 
@@ -935,11 +935,15 @@ i.ic-gear { width: 18px; height: 18px; }
   function preview(level, angleDeg, power, mult) {
     level = level.__n ? level : prepare(level);
     const s = createShot(level, angleDeg, power);
-    const pts = [];
+    const pts = []; pts.breaks = [];
+    let seenWarp = s.warpSerial;
     const steps = Math.round(PREVIEW_T * (mult || 1) / DT);
     for (let i = 0; i < steps && s.status === 'flying'; i++) {
       step(level, s, null);
-      if (i % 4 === 3) pts.push(s.x, s.y);
+      if (i % 4 === 3 || s.warpSerial !== seenWarp) {
+        if (s.warpSerial !== seenWarp) pts.breaks.push(pts.length / 2);
+        pts.push(s.x, s.y); seenWarp = s.warpSerial;
+      }
     }
     return pts;
   }
@@ -1584,7 +1588,7 @@ i.ic-gear { width: 18px; height: 18px; }
      launcher to beacon, and every hoop it threaded becomes a star. It runs in 0.6 s, inside the
      pause before the win card, and only draws: the physics has already finished. */
   R.prototype.signature = function (path, stars, perfect) {
-    this.sig = { path: path.slice(), stars: stars.slice(), t: this.reduced ? 1 : 0, gold: !!perfect };
+    this.sig = { path: path.slice(), breaks: (path.breaks || []).slice(), stars: stars.slice(), t: this.reduced ? 1 : 0, gold: !!perfect };
   };
   R.prototype.drawSignature = function (dt) {
     const sg = this.sig; if (!sg) return;
@@ -1598,7 +1602,7 @@ i.ic-gear { width: 18px; height: 18px; }
     for (const [w, a] of [[7, 0.16], [2.2, 0.9]]) {
       g.strokeStyle = (sg.gold ? 'rgba(255,214,120,' : 'rgba(255,240,200,') + (a * fade) + ')'; g.lineWidth = w;
       g.beginPath(); g.moveTo(sg.path[0], sg.path[1]);
-      for (let i = 1; i < upto; i++) g.lineTo(sg.path[i * 2], sg.path[i * 2 + 1]);
+      for (let i = 1; i < upto; i++) { if (sg.breaks.includes(i)) g.moveTo(sg.path[i * 2], sg.path[i * 2 + 1]); else g.lineTo(sg.path[i * 2], sg.path[i * 2 + 1]); }
       g.stroke();
     }
     // a star on each threaded hoop, lit as the line reaches it
@@ -2279,11 +2283,12 @@ i.ic-gear { width: 18px; height: 18px; }
       g.save(); g.lineWidth = aim.long ? 2.8 : 1.8; g.lineCap = 'round'; g.setLineDash(aim.long ? [6,5] : [3,5]);
       g.strokeStyle = aim.long ? 'rgba(255,214,110,.82)' : (aim.coached || aim.result?.status === 'won') ? 'rgba(173,255,190,.85)' : 'rgba(153,236,255,.65)';
       g.beginPath(); g.moveTo(s.x,s.y);
-      for(let j=0;j<n;j++){g.lineTo(pts[j*2],pts[j*2+1]);} g.stroke(); g.restore();
+      for(let j=0;j<n;j++){if(pts.breaks?.includes(j))g.moveTo(pts[j*2],pts[j*2+1]);else g.lineTo(pts[j*2],pts[j*2+1]);} g.stroke(); g.restore();
     }
     const ph = (t * 2.2) % 1;
     for (let i = 0; i < n - 1; i++) {
       const k = i + ph, j = Math.floor(k), fr = k - j;
+      if (pts.breaks?.includes(j + 1)) continue; // never interpolate across a teleport
       const x = pts[j * 2] + (pts[j * 2 + 2] - pts[j * 2]) * fr, y = pts[j * 2 + 1] + (pts[j * 2 + 3] - pts[j * 2 + 1]) * fr;
       const f = 1 - k / n, fadeIn = Math.min(1, k);
       g.fillStyle = aim.long ? 'rgba(255,232,158,' + (0.5 + f * 0.5) + ')' : (aim.coached || aim.result?.status === 'won') ? 'rgba(173,255,190,.9)' : 'rgba(220,250,255,' + ((0.48 + f * 0.5) * fadeIn) + ')';
@@ -2329,7 +2334,7 @@ i.ic-gear { width: 18px; height: 18px; }
       g.strokeStyle = last ? 'rgba(200,230,255,0.48)' : 'rgba(200,230,255,0.14)';
       g.lineWidth = last ? 2 : 1.2; g.setLineDash([4, 5]);
       g.beginPath(); g.moveTo(p[0], p[1]);
-      for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
+      for (let i = 2; i < p.length; i += 2) { if (p.breaks?.includes(i / 2)) g.moveTo(p[i], p[i + 1]); else g.lineTo(p[i], p[i + 1]); }
       g.stroke(); g.setLineDash([]);
     });
   };
@@ -2589,6 +2594,7 @@ i.ic-gear { width: 18px; height: 18px; }
   // ---------- screens
   function show(id, on) { $(id).classList.toggle('on', on); }
   function goHome() {
+    if (drag) cancelDrag();
     mode = 'home'; level = null; comet = null; aim = null; ready = false; resetAimPanel();
     R.setLevel(null); layout();
     show('hud', false); show('home', true); closeCard();
@@ -2859,6 +2865,7 @@ i.ic-gear { width: 18px; height: 18px; }
 
   // ---------- play
   function startLevel(id) {
+    if (drag) cancelDrag();
     resetAimPanel(); aimMemory = null;
     level = Sim.prepare(LEVELS[id - 1]);
     mode = 'play';
@@ -3276,7 +3283,7 @@ i.ic-gear { width: 18px; height: 18px; }
   });
 
   function launch() {
-    if (!ready || comet || !aim) return;
+    if (!ready || comet || !aim || $('card').classList.contains('on')) return;
     const L = sideLevel();
     closeAimPanel(false);
     $('g-aim-open').hidden = true;
@@ -3287,7 +3294,7 @@ i.ic-gear { width: 18px; height: 18px; }
     comet.power = aim.power; comet.angle = aim.angle;
     // the same shot as the last miss, again: say so once instead of repeating the advice
     comet.repeat = !!(lastMiss && Math.abs(lastMiss.angle - aim.angle) < 0.6 && Math.abs(lastMiss.power - aim.power) < 0.04);
-    comet.trail = []; flightPath = [comet.x, comet.y];
+    comet.trail = []; flightPath = [comet.x, comet.y]; flightPath.breaks = [];
     Audio.launch(aim.power);
     buzz(12);
     R.burst(L.start.x, L.start.y, { n: 14, speed: 120, colors: R.trail[1] === 'prism' ? ['#fff'] : [R.trail[0], '#fff'], life: 0.4 });
@@ -3320,9 +3327,9 @@ i.ic-gear { width: 18px; height: 18px; }
         case 'bump': Audio.at(L.bumpers[e.i].x).bump(e.speed); Audio.at(null); R.bump[e.i] = 1; R.ring(L.bumpers[e.i].x, L.bumpers[e.i].y, 'rgba(198,255,107,0.9)', 40, 0.35); R.shake = Math.max(R.shake, 4); buzz(14); break;
         case 'warp': Audio.warp(); R.burst(e.fx, e.fy, { n: 16, speed: 110, colors: ['#c08bff', '#fff'], life: 0.4 }); R.burst(e.tx, e.ty, { n: 16, speed: 110, colors: ['#5dffc8', '#fff'], life: 0.4 }); comet.trail = []; buzz(10); break;
         case 'dust': if (mode === 'catch') { catchFx(e); break; } Audio.dust(comet.dustCount); R.burst(e.x, e.y, { n: 10, speed: 90, colors: ['#eaffb8', '#c6ff6b'], life: 0.4 }); R.text(e.x, e.y - 10, '+1', '#e2ffb0', 12); break;
-        case 'locked': Audio.locked(); R.text(L.portal.x, L.portal.y - L.portal.r - 8, 'Light every hoop first', '#ffd1ea', 12); break;
-        case 'wrongway': Audio.wrong(); R.text(e.x, e.y - 18, 'Wrong way', '#ffb3c8', 12); break;
-        case 'order': Audio.wrong(); R.text(e.x, e.y - 18, 'Not yet: ' + (comet.nextOrder) + ' first', '#ffb3c8', 12); break;
+        case 'locked': comet.beaconLocked = true; Audio.locked(); R.text(L.portal.x, L.portal.y - L.portal.r - 8, 'Light every hoop first', '#ffd1ea', 12); break;
+        case 'wrongway': (comet.wrongHoops ||= new Set()).add(e.i); Audio.wrong(); R.text(e.x, e.y - 18, 'Wrong way', '#ffb3c8', 12); break;
+        case 'order': (comet.orderHoops ||= new Set()).add(e.i); Audio.wrong(); R.text(e.x, e.y - 18, 'Not yet: ' + (comet.nextOrder) + ' first', '#ffb3c8', 12); break;
         case 'crash': Audio.crash(); buzz([30, 30, 40]); R.shake = 9; R.burst(e.x, e.y, { n: 40, speed: 220, colors: ['#ffffff', '#ffb3dc', '#ff8a5c', '#9d7bff'], life: 0.8, size: 3 }); R.ring(e.x, e.y, 'rgba(255,170,220,0.9)', 50, 0.5); break;
         case 'out': case 'drift': Audio.miss(); break;
         case 'pad': break;
@@ -3394,11 +3401,13 @@ i.ic-gear { width: 18px; height: 18px; }
     acc += dt * timeScale;
     const ev = [];
     while (acc >= Sim.DT && comet.status === 'flying') {
-      const px = comet.x, py = comet.y;
+      const px = comet.x, py = comet.y, warpBefore = comet.warpSerial;
       Sim.step(L, comet, ev);
-      if (comet.status === 'flying') nearMiss(L, px, py);
+      const warped = comet.warpSerial !== warpBefore;
+      if (comet.status === 'flying' && !warped) nearMiss(L, px, py);
       acc -= Sim.DT;
-      if ((Math.round(comet.t / Sim.DT) & 1) === 0) { pushTrail(); flightPath.push(comet.x, comet.y); }
+      if (warped) { flightPath.breaks.push(flightPath.length / 2); comet.trail = []; }
+      if (warped || (Math.round(comet.t / Sim.DT) & 1) === 0) { pushTrail(); flightPath.push(comet.x, comet.y); }
     }
     if (ev.length) handle(ev);
     // sparks shed from a fast comet
@@ -3498,13 +3507,14 @@ i.ic-gear { width: 18px; height: 18px; }
     }
     const hinted = maybeHint();
     lastMiss = { angle: c.angle, power: c.power };
-    ghosts.push(flightPath.slice());
+    const previous = flightPath.slice(); previous.breaks = (flightPath.breaks || []).slice();
+    ghosts.push(previous);
     if (ghosts.length > 3) ghosts.shift();
     const reason = missReason(c);
     comet = null;
     if (cometsLeft > 0) {
       ready = true; renderHoops(null);
-      if (save.settings.hints !== false && missCount >= 2) { toast('Need a hand? Aim help → Set practice aim.', 3200); Audio.soft(); }
+      if (save.settings.hints !== false && missCount >= 2) { toast(reason + (cometsLeft === 1 ? ' · last comet' : '') + '. Aim help is available.', 3600); Audio.soft(); }
       else if (hinted) { toast('Hint: follow the gold dots and pull to the gold mark', 3000); Audio.soft(); }
       // fine aim is taught when it is needed: the first near miss on a precise level
       else if (c.near && level.id >= 15 && !save.tips.fine) {
@@ -3550,12 +3560,17 @@ i.ic-gear { width: 18px; height: 18px; }
       case 'hole': return 'Lost in the black hole' + (of ? ', ' + hoops : '');
       case 'rock': return 'Hit a rock' + (of ? ', ' + hoops : '');
       case 'drift': return 'Drifted too long' + (of ? ', ' + hoops : '');
-      default: return (lit < of ? (of === 1 ? 'Missed the hoop' : 'Missed: ' + hoops + ' lit') : 'Every hoop lit, then missed the beacon') + powerAdvice(c);
+      default:
+        if (lit < of && c.orderHoops && [...c.orderHoops].some(i => !c.lit[i])) return 'Crossed a numbered hoop out of order. Light hoop ' + c.nextOrder + ' first';
+        if (lit < of && c.wrongHoops && [...c.wrongHoops].some(i => !c.lit[i])) return 'Crossed a one-way hoop against its arrow';
+        if (lit < of && c.beaconLocked) return 'Reached the beacon before lighting all hoops (' + lit + '/' + of + ')';
+        return (lit < of ? (of === 1 ? 'Missed the hoop' : 'Missed: ' + hoops + ' lit') : 'Every hoop lit, then missed the beacon') + powerAdvice(c);
     }
   }
 
   // ---------- cards
   function openCard(html, onMount) {
+    if (drag) cancelDrag();
     const c = $('card'); c.innerHTML = html;
     $('veil').classList.add('on'); c.classList.add('on'); c.scrollTop=0;
     if (onMount) onMount(c);
@@ -3736,7 +3751,7 @@ i.ic-gear { width: 18px; height: 18px; }
       '<div class="failart" aria-hidden="true"><i></i><i></i><i></i></div>' +
       '<h2>Out of comets</h2><p class="sub">Level ' + level.id + ' · ' + level.name + '</p>' +
       '<p><span class="reason">' + reason + '</span></p>' +
-      '<p class="note">Your three flights stay on the board as faint lines.</p>' + runLine +
+      '<p class="note">Your last three flights stay on the board as guides. Adjust your next shot or use optional practice.</p>' + runLine +
       '<div class="btns">' +
       '<button class="btn primary" id="b-retry">Try again<small>' + Meta.COMETS + ' fresh comets</small></button>' +
       (save.settings.hints !== false && level.witness ? '<button class="btn cyan" id="b-practice">Practice with guidance<small>Set up a safe shot, then launch yourself</small></button>' : '') +
@@ -4033,7 +4048,7 @@ i.ic-gear { width: 18px; height: 18px; }
   }
 
   // read-only peek for debugging in the console
-  root.SH.debug = () => ({ mode, ready, comet: !!comet, aim: !!aim, tipShown, drag: !!drag, cometsLeft, aimPanelOpen, longSightOn, previewPoints: aim?.preview?.length / 2 || 0 });
+  root.SH.debug = () => ({ mode, ready, comet: !!comet, aim: !!aim, tipShown, drag: !!drag, cometsLeft, aimPanelOpen, longSightOn, previewPoints: aim?.preview?.length / 2 || 0, previewBreaks: aim?.preview?.breaks?.length || 0, ghostBreaks: ghosts.reduce((n,p)=>n+(p.breaks?.length||0),0) });
   // review aid: fire a shot, e.g. the level's witness: SH.shoot(SH.LEVELS[0].witness)
   // review aid: show the constellation reveal, e.g. SH.reveal(0)
   root.SH.reveal = (i) => constellationCard({ index: i, name: Meta.CONSTELLATIONS[i].name, trail: Meta.CONSTELLATIONS[i].trail }, closeCard);
