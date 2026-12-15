@@ -2777,6 +2777,52 @@ button.shelf-slot:focus-visible { outline: 2px solid #c99a4a; outline-offset: 2p
 
 @media(max-height:760px){.epilogue{padding:12px 12px calc(14px + env(safe-area-inset-bottom));gap:7px}.epi-fl svg{max-height:64px}.epi-who svg{max-height:36px}.postcard{padding:11px 14px}.epilogue .btn{margin:3px auto 0;min-height:44px;padding:10px}}
 @media(max-height:606px){.epilogue{gap:5px}.epilogue h2{font-size:23px}.epilogue h2 br{display:none}.epilogue h2 br:after{content:" "}.epi-fl svg{max-height:48px}.postcard p{margin:5px 0}.epilogue .epi-stars b{font-size:21px}}
+/* The shop is a full page, independent of the board and its controls. */
+.overlay:has(.shop-home){background:#f6e7cd}
+.card.shop-home{width:100%;height:100%;max-height:100%;max-width:none;border:0;border-radius:0;box-shadow:none;padding:0 15px calc(15px + var(--safe-bottom));background:linear-gradient(#fff6e6,#f4e5cc);animation:fade .22s ease;display:flex;overflow:hidden}
+.home-hero{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;margin:0 -15px;padding:calc(14px + var(--safe-top)) 24px 14px;min-height:clamp(100px,19dvh,175px);text-align:left;color:#fff6dd;border-bottom:3px solid #c99658;background:#53291e;overflow:hidden}
+.home-hero canvas,.home-hero:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.home-hero:before{content:'';z-index:-1;background:linear-gradient(95deg,#32171ef7,#51212bd4 42%,#3b161939 95%)}
+.home-copy small{color:#ffdd9e;font-size:10px;letter-spacing:2.3px;font-weight:800}
+.home-hero h2{font:italic 600 clamp(29px,8.2vw,40px)/1.12 var(--serif);color:#fff5df;margin:4px 0;text-shadow:0 1px 3px #3d1518}
+.home-copy strong{font-size:13px;color:#ffe4b8}
+.home-bottle svg{height:clamp(67px,12dvh,105px);width:auto;filter:drop-shadow(0 5px 8px #38131a95)}
+.shop-stats{display:flex;justify-content:space-around;align-items:center;min-height:40px;font-size:13px;font-weight:800;color:#754024}
+.shop-stats span{display:flex;gap:3px;align-items:center}.shop-stats svg{width:18px;height:18px}
+.shop-home .shop-nav{margin:0 0 10px}.shop-home .shop-panel{flex:1 1 auto;min-height:0;padding:3px 1px 8px;touch-action:pan-y}
+.shop-home .ev-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.activity{display:flex;flex-direction:column;align-items:stretch;text-align:left;justify-content:center;gap:6px;min-width:0;padding:10px;border:1px solid #d7b583;border-radius:15px;background:linear-gradient(#fffdf8,#fff3df);box-shadow:0 2px 0 #d9bd96;color:#542914;font:inherit;cursor:pointer}
+.activity.available{background:linear-gradient(125deg,#fff7dc,#ffe5b6);border-color:#cb903c}
+.activity-top{display:flex;align-items:center;gap:7px;line-height:1.14;font-size:14px}
+.activity .ev-ico,.activity .ev-ico svg{width:26px;height:26px;flex:none}
+.activity-status{font-weight:600;font-size:12px;color:#784528;line-height:1.2}
+.activity.available .activity-status{color:#833619}
+.home-meter{height:5px;background:#ebdac2;border-radius:6px;overflow:hidden}
+.home-meter i{display:block;height:100%;background:linear-gradient(90deg,#ad5b32,#db9451);border-radius:6px}
+.activity[data-ev=night] .home-meter i,.activity[data-ev=race] .home-meter i{background:#367c78}
+.activity:active{transform:translateY(2px);box-shadow:none}
+.home-unlock{grid-column:1/-1;padding:15px 8px;font-size:13px;color:#7d5029;border-top:1px solid #dbbd92;margin-top:6px}
+.shop-home #shelf-go{margin:10px 0 0;min-height:50px;padding:11px;font-size:19px}
+.home-exit{position:absolute;right:5px;top:5px;display:grid;place-items:center;width:44px;height:44px;color:#69381e;background:transparent;border:0;cursor:pointer;z-index:3}
+.home-exit svg{width:32px;height:32px;background:#f3dfbc;border:1px solid #d3b389;border-radius:50%;padding:6px}
+.card:has(.home-exit)>.kicker{padding-inline:32px}
+.card:has(.home-exit)>h2{padding-inline:14px}
+@media(max-height:705px),(max-width:360px){
+ .card.shop-home{padding:0 11px calc(10px + var(--safe-bottom))}
+ .home-hero{margin:0 -11px;min-height:0;padding:calc(9px + var(--safe-top)) 18px 9px}
+ .home-hero h2{font-size:28px;margin:1px 0}.home-bottle svg{height:64px}
+ .shop-stats{min-height:33px;font-size:12px}.shop-home .ev-row{gap:7px}
+ .activity{padding:7px;gap:4px;border-radius:12px}
+ .activity-top{font-size:13px;gap:4px}.activity-status{font-size:11.5px}
+ .activity .ev-ico,.activity .ev-ico svg{width:21px;height:21px}
+ .shop-home .shop-nav{margin-bottom:5px}.shop-home #shelf-go{margin-top:5px;font-size:17px;min-height:46px}
+}
+@media(max-height:420px){.card.shop-home{display:block;overflow-y:auto}.shop-home .shop-panel{overflow:visible}}
+.home-unlock{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;color:#8a5933}
+.home-unlock div{display:flex;justify-content:space-between;align-items:center;margin:10px 0;padding:12px 13px;border:1px dashed #d2ae7f;border-radius:12px;letter-spacing:0;text-transform:none;font-size:14px}
+.home-unlock span{font-size:12px;font-weight:600}
+.activity:only-of-type{grid-column:1/-1}
+@media(min-height:730px){.activity{min-height:clamp(88px,11.8dvh,120px)}}
 </style>
   </head>
   <body>
@@ -5589,48 +5635,40 @@ function pillText(save) {
   return parts.join('');
 }
 
-// ---------- Home: at most three event entry points ----------
-// Notes: Royal Match took 168 s of event screens between two boards, and Eda found
-// a chain of popups tiring; the research brief caps the home at three entry points
-// besides Play. So: the daily puzzle, the side game, and one Rose Bay board that
-// holds the post, the album and every running event.
+// Home shows the actual state of each unlocked activity.
 function bayRunning(save) {
   const ev = save.ev;
   return [isOpen(save, 'touch'), !!ev.race, !!ev.night].filter(Boolean).length;
 }
-function eventTiles(save, notesDone, daily = null) {
+function eventTiles(save, notesDone, daily, order) {
   const ev = save.ev;
   const tiles = [];
-  if (daily) tiles.push(['daily', 'Daily Commission', daily.status, daily.ready]);
-  if (isOpen(save, 'drop')) tiles.push(['drop', 'Petal Drop', ev.petals > 0 ? `${ev.petals} petals · earn boosts` : 'Earn petals by winning', ev.petals > 0]);
-  if (save.level >= 2) {
-    const run = bayRunning(save);
-    tiles.push(['bay', 'Rose Bay', postDue(save) ? 'Claim your letter' : run ? `${run} active events` : `${notesDone} / 50 gold notes`, postDue(save)]);
+  function add(k,name,status,progress=null,ready=false) {
+    const bar = progress == null ? '' : `<span class="home-meter"><i style="width:${Math.max(0,Math.min(100,progress*100))}%"></i></span>`;
+    tiles.push(`<button class="activity ${ready ? 'available' : ''}" type="button" data-ev="${k}">
+      <span class="activity-top"><span class="ev-ico">${ICON[k]}</span><b>${name}</b></span>
+      <span class="activity-status">${status}</span>${bar}</button>`);
   }
-  const next = [...Object.entries(OPENS), ['daily', DAILY_AT]]
-    .sort((a, b) => a[1] - b[1])
-    .find(([, lv]) => save.level < lv);
-  const names = { touch: "Celeste's Touch", drop: 'Petal Drop', race: 'Market Day', night: 'Night Crossing', order: 'Customer orders', daily: 'Daily Commission' };
-  const lockTile = next && tiles.length < 3 ? `<div class="ev-tile locked"><span class="ev-ico">?</span><b>${names[next[0]]}</b><span>Opens at Level ${next[1] + 1}</span></div>` : '';
-  return `<div class="ev-row">${tiles
-    .map(([k, name, status, ready]) => `<button class="ev-tile ${ready ? 'ready' : ''}" data-ev="${k}"><span class="ev-ico">${ICON[k]}</span><b>${name}</b>${ready ? '<small class="ev-label">Ready</small>' : ''}<span>${status}</span></button>`)
-    .join('')}${lockTile}</div>`;
-}
-// Kept in step with daily.js (DAILY_OPENS), only for the "opens at" tile.
-const DAILY_AT = 17;
-
-// The Rose Bay board: one row per thing in town, each opening its own card.
-function bayCard(save, notesDone) {
-  const ev = save.ev;
-  const rows = [['post', 'Morning Post', postDue(save) ? 'A letter waits' : 'Next letter tomorrow', postDue(save)]];
-  rows.push(['album', 'Scent Album', `${notesDone} / 50 gold notes`]);
-  if (isOpen(save, 'touch')) rows.push(['touch', "Celeste's Touch", `${ev.touch} / 3 drops`]);
-  if (isOpen(save, 'race')) rows.push(['race', 'Market Day', ev.race ? `${ev.race.me} / ${RACE_GOAL} sold` : 'Starts next level']);
-  if (isOpen(save, 'night')) rows.push(['night', 'Night Crossing', ev.night ? `${ev.night.step} / ${NIGHT_STEPS} crossed` : ev.nightRest > 0 ? `In ${ev.nightRest} ${ev.nightRest === 1 ? 'level' : 'levels'}` : 'Starts next level']);
-  if (isOpen(save, 'order')) rows.push(['order', 'Customer orders', `${ev.ordersDone || 0} delivered`]);
-  return `<div class="bay-list">${rows
-    .map(([k, name, status, ready]) => `<button class="bay-row ${ready ? 'ready' : ''}" data-sub="${k}" type="button"><span class="ev-ico">${ICON[k] || ICON.post}</span><b>${name}</b><span>${status}</span><i aria-hidden="true">›</i></button>`)
-    .join('')}</div>`;
+  if (ev.night) add('night','Night Crossing',`${ev.night.step}/${NIGHT_STEPS} · ${ev.night.lanterns} lantern${ev.night.lanterns === 1 ? '' : 's'}`,ev.night.step/NIGHT_STEPS);
+  if (ev.race) add('race','Market Day',`${ev.race.me}/${RACE_GOAL} sold · ${ordinal(1+ev.race.rivals.filter(v=>v>ev.race.me).length)}`,ev.race.me/RACE_GOAL);
+  if (isOpen(save,'order') && order) add('order','Customer order',order.done===null ? `${order.colorName} first · +6 petals` : order.done ? 'Ready · finish level' : 'Missed this time',null,order.done===true);
+  if (isOpen(save,'touch')) add('touch',"Celeste’s Touch",`${ev.touch}/3 golden drops`,ev.touch/3);
+  if (isOpen(save,'drop')) {
+    const goal = BLOOM.find(b=>ev.bloom<b.pts) || BLOOM[BLOOM.length-1];
+    add('drop','Petal Drop',`${ev.bloom}/${goal.pts} · ${goal.final?'bouquet':'hint'}`,ev.bloom/goal.pts,ev.petals>0);
+  }
+  if (daily) add('daily','Daily Commission',daily.status,null,daily.ready);
+  if (save.level>=2) {
+    const due=postDue(save);
+    add('post','Morning Post',due ? 'Claim your letter' : 'Next letter tomorrow',null,due);
+  }
+  add('album','Scent Album',`${notesDone}/50 gold notes`,notesDone/50);
+  if (isOpen(save,'race') && !ev.race) add('race','Market Day',ev.raceRest ? 'Rest · 1 new win' : 'Next level');
+  if (isOpen(save,'night') && !ev.night) add('night','Night Crossing',ev.nightRest ? `In ${ev.nightRest} new win${ev.nightRest===1?'':'s'}` : 'Next regular level');
+  if (isOpen(save,'order') && !order) add('order','Customer orders',`${ev.ordersDone || 0} delivered`);
+  const upcoming = [['Morning Post',2],["Celeste’s Touch",OPENS.touch],['Petal Drop',OPENS.drop],['Daily Commission',17],['Market Day',OPENS.race],['Customer orders',OPENS.order],['Night Crossing',OPENS.night]].filter(([,i])=>save.level<i);
+  const unlock=upcoming.length ? `<div class="home-unlock">Coming up${upcoming.slice(0,tiles.length<4 ? 3 : 1).map(([name,i])=>`<div><b>${name}</b><span>Level ${i+1}</span></div>`).join('')}</div>` : '';
+  return `<div class="ev-row">${tiles.join('')}${unlock}</div>`;
 }
 
 // Detail card for an event tile (Petal Drop opens its own game instead).
@@ -6092,7 +6130,7 @@ function orderIntro() {
   };
 }
 
-Object.assign(exports, { OPENS, BLOOM, pendingIntro, FLOWERS, flowerOf, bouquetIcon, initEvents, isOpen, ICON, levelBonuses, checkWelcome, welcomeCard, beforeLevel, stakes, onFail, onWin, pillText, bayRunning, eventTiles, bayCard, eventDetail, albumCard, payAlbumPages, openPetalDrop, POST, today, postDue, petalNote, postCard, claimPost, orderDue, makeOrder, orderResult, orderIntro });
+Object.assign(exports, { OPENS, BLOOM, pendingIntro, FLOWERS, flowerOf, bouquetIcon, initEvents, isOpen, ICON, levelBonuses, checkWelcome, welcomeCard, beforeLevel, stakes, onFail, onWin, pillText, bayRunning, eventTiles, eventDetail, albumCard, payAlbumPages, openPetalDrop, POST, today, postDue, petalNote, postCard, claimPost, orderDue, makeOrder, orderResult, orderIntro });
 };
 
 __m['generator'] = function (exports) {
@@ -6378,6 +6416,8 @@ let daily = null;
 let retry = { level: -1, n: 0 };
 let pours = 0;
 let levelDone = false;
+let pausedFailure = null;
+let homeQueued = false;
 // spare flacons used on this attempt (a count: restart and undo give each back)
 let usedBottle = 0;
 // A bonus spare (Celeste's Touch, Welcome back) waits in the Spare button for this
@@ -6406,12 +6446,20 @@ const board = new Board($('board'), {
   // After the board's own celebration, the essences flow into the perfume; the win
   // card waits for the flow to finish (or for a tap that skips it).
   onWin: () => {
+    homeQueued = false;
     const f = daily ? null : essenceFlow();
     if (f) f.then(win);
     else win();
   },
-  onStuck: () => stuck(),
-  onSettled: () => checkDeadEnd(),
+  onStuck: () => {
+    stuck();
+    if (homeQueued) { pausedFailure='stuck'; openHome(); }
+  },
+  onSettled: () => {
+    if (!homeQueued) return checkDeadEnd();
+    openHome();
+    return true;
+  },
   // Explain the actual rule whenever a player needs it; rapid repeat taps do not
   // restart the same message animation. The board's rules never change.
   onInvalid: ({ from, to } = {}) => {
@@ -6542,6 +6590,7 @@ function owedAfter(i) {
 }
 
 function startLevel(i, { skipIntro = false } = {}) {
+  pausedFailure = null; homeQueued = false;
   daily = null;
   // Leaving an attempt for another level counts as starting over; coming back to
   // the same level after closing the app picks the board up where it was.
@@ -6731,6 +6780,15 @@ function showPill() {
   } else ess.style.opacity = '';
 }
 
+function homeExit(card, onClose) {
+  const close=document.createElement('button');
+  close.type='button';
+  close.className='home-exit';
+  close.setAttribute('aria-label','Back to Home');
+  close.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>';
+  close.onclick=()=>{sfx.sfxTap();onClose();};
+  card.prepend(close);
+}
 function eventCard(c, label = 'Lovely') {
   return new Promise((resolve) => {
     const el = overlay(`
@@ -6740,7 +6798,11 @@ function eventCard(c, label = 'Lovely') {
       ${ORNAMENT}
       ${c.body}
       <button class="btn" id="ev-ok">${c.cta || label}</button>`);
-    if (label === 'Back') el.querySelector('.card').classList.add('event-detail');
+    if (label === 'Back') {
+      const detail=el.querySelector('.card');
+      detail.classList.add('event-detail');
+      homeExit(detail, resolve);
+    }
     el.querySelector('#ev-ok').onclick = (e) => {
       if (e.currentTarget.disabled) return;
       e.currentTarget.disabled = true;
@@ -7190,6 +7252,7 @@ function win() {
     ${lv.finale ? '' : orderDone ? say(orderWho.who, 'joy', orderWho.thanks) : chatterLine(ch, inChapter)}
     ${nextLine}
     <button class="btn" id="next">Continue</button>`);
+  if (!lv.finale && !complete) homeExit(el.querySelector('.card'), () => openHome());
   el.querySelector('#next').onclick = async () => {
     sfx.sfxTap();
     // On a finale the bottling ceremony comes first; event news waits for the shelf.
@@ -7341,7 +7404,7 @@ function chatterLine(ch, k) {
 
 // No pour left: the blend is interrupted. Trying again is the main action and costs
 // nothing; Undo and a spare bottle are offered as the player's choice, never pushed.
-function stuck(kind = 'stuck') {
+function stuck(kind = 'stuck', returning = false) {
   if (board.locked || levelDone || !board.tubes.length) return;
   board.locked = true;
   board.queue = [];
@@ -7349,7 +7412,7 @@ function stuck(kind = 'stuck') {
   board.guide = null;
   $('btn-undo').classList.remove('pulse');
   clearTimeout(nextTipTimer);
-  fails++;
+  if (!returning) fails++;
   // The card says how far to undo; an older dead-end note behind it would disagree.
   showTip('');
   const canUndo = undoLeft > 0 && board.history.length > 0;
@@ -7359,8 +7422,7 @@ function stuck(kind = 'stuck') {
   const bottleHelps = sparesLeft() > 0 && spareHelps(board.tubes, board.rules, solve);
   const offers = failOffers({ undoLeft, rewind, spares: sparesLeft(), bottleHelps }).map((o) => o.id);
   const stakes = save.stars[current] == null ? EV.stakes(save) : [];
-  sfx.sfxFail();
-  buzz([30,60,35]);
+  if (!returning) { sfx.sfxFail(); buzz([30,60,35]); }
   const el = overlay(`
     <div class="kicker">${daily ? 'Daily Commission' : `Level ${current + 1}`}</div>
     <div class="fail-emblem" aria-hidden="true">✧</div>
@@ -7374,7 +7436,12 @@ function stuck(kind = 'stuck') {
 
     ${fails > 1 && hintsLeft + save.ev.bonusHints > 0 ? '<p class="ev-small">A hint shows a good first pour.</p>' : ''}
 `, { sound: false });
-  el.querySelector('.card').classList.add('fail-card');
+  const failCard=el.querySelector('.card');
+  failCard.classList.add('fail-card');
+  homeExit(failCard, () => {
+    pausedFailure = kind;
+    openHome();
+  });
   if (offers.includes('rewind'))
     el.querySelector('#o-rewind').onclick = () => {
       for (let i = 0; i < rewind; i++) undoStep();
@@ -7501,6 +7568,7 @@ $('btn-restart').onclick = () => {
     <p>Starting over will ${at.join(' and ')}.</p>
     <button class="btn" id="r-keep">Keep blending</button>
     <button class="btn ghost" id="r-go">Start over</button>`);
+  homeExit(el.querySelector('.card'), () => openHome());
   el.querySelector('#r-keep').onclick = () => {
     sfx.sfxTap();
     el.hidden = true;
@@ -7535,6 +7603,7 @@ function settingsCard() {
       ${row('openAll', 'Open every level', 'Pick any of the 50 levels from the recipe book on Home')}
     </div>
     <button class="btn ghost" id="set-rules">How to play / rules</button><button class="btn" id="set-done">Done</button>`);
+  homeExit(el.querySelector('.card'), () => openHome());
   el.querySelectorAll('input[data-k]').forEach((inp) => {
     inp.onchange = () => {
       st[inp.dataset.k] = inp.checked;
@@ -7586,7 +7655,18 @@ function levelBook(card, chapter) {
     (b) =>
       (b.onclick = () => {
         sfx.sfxTap();
-        startLevel(Number(b.dataset.lv), { skipIntro: true });
+        const index=Number(b.dataset.lv);
+        if (!daily && !levelDone && index===current) return card.querySelector('#shelf-go').click();
+        const launch = () => leaveDaily(() => startLevel(index, { skipIntro: true }));
+        if (save.attempt == null || save.attempt===index) return launch();
+        const costs=EV.stakes(save);
+        const el=overlay(`<div class="kicker">Recipe book</div><h2>Switch levels?</h2>
+          <p>Your current blend will reset.${costs.length ? ' You’ll '+costs.join(' and ')+'.' : ''}</p>
+          <button class="btn" id="swap-cancel">Back to Home</button>
+          <button class="btn ghost" id="swap-go">Start Level ${index+1}</button>`);
+        homeExit(el.querySelector('.card'),()=>openHome());
+        el.querySelector('#swap-cancel').onclick=()=>openHome();
+        el.querySelector('#swap-go').onclick=launch;
       }),
   );
 }
@@ -7748,12 +7828,24 @@ function streakRow(n) {
   return `<div class="streak">${Array.from({ length: 7 }, (_, i) => `<span class="${i < k ? 'on' : ''}">${i === 6 ? EV.ICON.daily : ''}</span>`).join('')}</div><p class="ev-small">${n} day streak. Seven days in a row pay a spare bottle.</p>`;
 }
 
+function leaveDaily(next) {
+  if (!daily || (!pours && !usedBottle)) return next();
+  const el=overlay(`<div class="kicker">Daily Commission</div><h2>Leave the commission?</h2>
+    <p>This daily blend will reset. Your story progress stays saved.</p>
+    <button class="btn" id="stay-daily">Back to Home</button><button class="btn ghost" id="quit-daily">Leave commission</button>`);
+  const stay=()=>openHome();
+  homeExit(el.querySelector('.card'),stay);
+  el.querySelector('#stay-daily').onclick=stay;
+  el.querySelector('#quit-daily').onclick=()=>{save.bottle+=usedBottle;usedBottle=0;persist();next();};
+}
 function dailyIntro() {
   const e = overlay(`<div class="kicker">Daily Commission</div><h2>A new recipe each day</h2>${ORNAMENT}<p>Fill the crystal flacon in note order and finish the other bottles. Today's first delivery earns petals for Petal Drop; seven consecutive days earn a spare bottle.</p><button class="btn" id="d-start">Accept commission</button><button class="btn ghost" id="d-later">Back to shop</button>`);
+  homeExit(e.querySelector('.card'), () => openHome());
   e.querySelector('#d-start').onclick = playDaily;
   e.querySelector('#d-later').onclick = () => openHome('Events');
 }
 function playDaily() {
+  pausedFailure = null;
   const el = overlay(`<div class="kicker">Daily Commission</div><h2>Celeste is writing today's recipe</h2>${ORNAMENT}<p class="ev-small">A new puzzle every day, the same for everyone.</p>`);
   // Let the card paint before the level is dealt and solved on the phone.
   setTimeout(() => {
@@ -7810,29 +7902,43 @@ function dailyDone() {
   };
 }
 
-function openHome(section = save.level >= 2 ? 'Events' : 'Levels') {
+function openHome(section = 'Events') {
   const finished = storyComplete() && levelDone;
   const gap = LEVELS.findIndex((_,i) => !save.stars[i]);
-  const resumeIndex = levelDone && gap >= 0 && save.stars[save.level] ? gap : save.level;
+  homeQueued = false;
+  clearTimeout(nextTipTimer);
+  const resumeIndex = save.resume?.level ?? (levelDone && gap >= 0 && save.stars[save.level] ? gap : save.level);
+  const target = levelDone || daily ? resumeIndex : current;
+  const resumeBoard = () => {
+    if (pausedFailure) {
+      const kind = pausedFailure;
+      pausedFailure = null;
+      board.locked = false;
+      return stuck(kind, true);
+    }
+    $('overlay').hidden = true;
+    updateTools();
+    checkDeadEnd();
+  };
   showShelf($('overlay'), {
         cleared: LEVELS.map((_, i) => save.stars[i] != null),
     done: save.perfumes,
-    continueLabel: finished ? 'Read the epilogue' : `Continue Level ${(levelDone || daily ? resumeIndex : current) + 1}`,
+    continueLabel: finished ? 'Read the epilogue' : pausedFailure && !daily ? `Level ${target+1} · Recovery options` : `Continue Level ${target + 1}`,
     onContinue: () => {
       if (finished) epilogue();
-      else if (daily || levelDone) startLevel(resumeIndex);
-      else { $('overlay').hidden = true; checkDeadEnd(); }
+      else if (daily) leaveDaily(() => startLevel(resumeIndex));
+      else if (levelDone) startLevel(resumeIndex);
+      else resumeBoard();
     },
   });
   const card = $('overlay').querySelector('.shelf-card');
-  levelBook(card, chapterOf(current));
+  levelBook(card, chapterOf(target));
   const notesGold = Object.values(save.stars).filter((v) => v === 3).length;
   const row = document.createElement('div');
   const dailyTile = save.level >= DAILY.DAILY_OPENS ? { status: DAILY.dailyStatus(save), ready: !DAILY.doneToday(save) } : null;
-  row.innerHTML = EV.eventTiles(save, notesGold, dailyTile);
+  if (daily && dailyTile) dailyTile.status = pausedFailure ? 'Recovery options' : 'Resume commission';
+  row.innerHTML = EV.eventTiles(save, notesGold, dailyTile, daily ? save.resume?.order : order);
   card.querySelector('h2').after(row.firstElementChild);
-  const eventHeading = document.createElement('p'); eventHeading.className = 'event-section-label'; eventHeading.textContent = 'Around Rose Bay';
-  card.querySelector('.ev-row').before(eventHeading);
   if (openSlots(save).length) {
     const sb = document.createElement('button');
     sb.className = 'btn ghost style-entry';
@@ -7846,7 +7952,22 @@ function openHome(section = save.level >= 2 ? 'Events' : 'Levels') {
     card.querySelector('.shelf').after(sb);
   }
   card.classList.add('shop-home');
-  eventHeading.remove();
+  const hero = document.createElement('div');
+  hero.className = 'home-hero';
+  const chapter = chapterOf(target);
+  const notes = LEVELS.slice(chapter*10,chapter*10+10).filter((_,j)=>save.stars[chapter*10+j]).length;
+  hero.innerHTML = `<canvas aria-hidden="true"></canvas><div class="home-copy"><small>ROSE BAY · HOME</small><h2>Maison Celeste</h2>
+    <strong>${storyComplete() ? 'All five perfumes complete' : CHAPTERS[chapter].title+' · '+notes+'/10 notes'}</strong></div>
+    <div class="home-bottle">${collectionFlacon(CHAPTERS[chapter], 'done',{size:54})}</div>`;
+  card.querySelector('.kicker').remove();
+  card.querySelector('h2').replaceWith(hero);
+  const cv=hero.querySelector('canvas'), src=$('scene');
+  cv.width=src.width;cv.height=Math.max(1,Math.round(src.height*.29));
+  cv.getContext('2d').drawImage(src,0,-src.height*.075);
+  const stats = document.createElement('div');
+  stats.className='shop-stats';
+  stats.innerHTML=`<span>★ ${Object.values(save.stars).reduce((a,b)=>a+b,0)}/150</span><span>${EV.ICON.petal}${save.ev.petals} petals</span><span>${save.perfumes}/5 perfumes</span>`;
+  hero.after(stats);
   const nav = document.createElement('div');
   nav.className = 'shop-nav';
   nav.setAttribute('role', 'group');
@@ -7861,23 +7982,25 @@ function openHome(section = save.level >= 2 ? 'Events' : 'Levels') {
     part.append(...card.querySelectorAll(selector));
     panel.append(part);
     const button = document.createElement('button');
-    button.textContent = name;
+    button.textContent = name === 'Events' ? 'Home' : name;
+    button.dataset.tab=name;
     button.onclick = () => { sfx.sfxTap(); select(name); };
     nav.append(button);
   }
   function select(name) {
-    for (const b of nav.children) b.setAttribute('aria-pressed', String(b.textContent === name));
+    for (const b of nav.children) b.setAttribute('aria-pressed', String(b.dataset.tab === name));
     for (const p of panel.children) p.hidden = p.dataset.section !== name;
     panel.scrollTop = 0;
   }
   select(section);
-  card.querySelectorAll('.ev-tile[data-ev]').forEach(
+  card.querySelectorAll('.activity[data-ev]').forEach(
     (b) =>
       (b.onclick = async () => {
         sfx.sfxTap();
         const k = b.dataset.ev;
         if (k === 'drop') return EV.openPetalDrop($('overlay'), save, { persist, onClose: () => (repaint(), openHome()) });
         if (k === 'daily') {
+          if (daily) return resumeBoard();
           if (DAILY.doneToday(save)) {
             await eventCard(
               {
@@ -7896,42 +8019,30 @@ function openHome(section = save.level >= 2 ? 'Events' : 'Levels') {
           await openPost();
           return openHome();
         }
-        if (k === 'bay') return openBay();
+        if (k === 'order') {
+          const req = daily ? save.resume?.order : order;
+          const info=EV.orderIntro();
+          if (req) {
+            info.kicker='Customer order';
+            info.title=req.name;
+            info.body=`<p>${req.ask}</p><div class="ev-reward">${req.done===false ? 'Order missed' : req.done ? 'Ready · +6 petals on completion' : 'Finish '+req.colorName+' first · +6 petals'}</div><p>You can still finish the level either way.</p>`;
+          }
+          await eventCard(info,'Back');return openHome();
+        }
         const c = k === 'album' ? EV.albumCard(save, CHAPTERS, NOTES) : EV.eventDetail(save, k);
         await eventCard(c, 'Back');
         openHome();
       }),
   );
 }
-// Rose Bay: the post, the album and the running events, one row each.
-function openBay() {
-  const notesGold = Object.values(save.stars).filter((v) => v === 3).length;
-  const el = overlay(`
-    <div class="kicker">Around town</div>
-    <h2>Rose Bay</h2>
-    ${ORNAMENT}
-    ${EV.bayCard(save, notesGold)}
-    <button class="btn ghost" id="bay-back">Back</button>`);
-  el.querySelector('#bay-back').onclick = () => {
-    sfx.sfxTap();
-    openHome();
-  };
-  el.querySelectorAll('.bay-row').forEach(
-    (b) =>
-      (b.onclick = async () => {
-        sfx.sfxTap();
-        const k = b.dataset.sub;
-        if (k === 'post') await openPost();
-        else if (k === 'order') await eventCard(EV.orderIntro(), 'Back');
-        else await eventCard(k === 'album' ? EV.albumCard(save, CHAPTERS, NOTES) : EV.eventDetail(save, k), 'Back');
-        openBay();
-      }),
-  );
-}
 $('btn-home').onclick = () => {
-  if (board.anim) return;
   sfx.sfxTap();
-  openHome();
+  if (board.anim) {
+    homeQueued = true;
+    board.queue = [];
+    return;
+  }
+  if (!board.locked) openHome();
 };
 
 document.addEventListener('click', () => sfx.unlockAudio(), { capture: true, passive: true });
