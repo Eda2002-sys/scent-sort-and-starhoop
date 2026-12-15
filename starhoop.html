@@ -7,7 +7,6 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23160c44%27/%3E%3Cellipse cx=%2716%27 cy=%2716%27 rx=%2711%27 ry=%274%27 fill=%27none%27 stroke=%27%23ff5fb0%27 stroke-width=%272.5%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%274%27 fill=%27%237ff6ff%27/%3E%3C/svg%3E">
 <title>Starhoop</title>
-<meta name="claude:search" content="Starhoop is a phone-playable physics aim puzzle: drag back to flick a comet, let planets' gravity bend it through glowing hoops and land it on a beacon. Neon-on-ink space art across 50 levels, with a constellation sky map, a Comet Shower bonus board and a Meteor Run win-streak event. A slingshot gravity puzzle game in the style of space golf.">
 
 <style>
 :root {
@@ -32,8 +31,10 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
   border-radius: 2px; box-shadow: 0 0 8px var(--lime); }
 .ic-eye::before { content: ""; position: absolute; inset: 3px 0; border: 2px solid var(--cyan); border-radius: 50% / 60%; }
 .ic-eye::after { content: ""; position: absolute; left: 5px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); }
-.ic-gear::before { content: ""; position: absolute; inset: 2px; border: 3px dotted var(--text); border-radius: 50%; }
-.ic-gear::after { content: ""; position: absolute; inset: 5px; border: 2px solid var(--text); border-radius: 50%; }
+/* a gear drawn from one outline; the dotted ring read as a fan (blind review, 15 Dec) */
+i.ic-gear { width: 18px; height: 18px; }
+.ic-gear::before { content: ""; position: absolute; inset: 0; background: var(--text);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/%3E%3C/svg%3E") center / contain no-repeat; }
 .ic-back::before { content: ""; position: absolute; left: 4px; top: 3px; width: 9px; height: 9px; border-left: 3px solid var(--text);
   border-bottom: 3px solid var(--text); transform: rotate(45deg); border-radius: 2px; }
 
@@ -1074,7 +1075,9 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
     save.plays++;
     // a replay of a cleared level: stars can improve, but it pays only stardust never
     // found there before and it does not move the events (no farming an easy level)
-    const replay = level.id < save.unlocked;
+    // (a level counts as cleared once it has a star; "Unlock all levels" opens levels
+    // without clearing them, so their first clears still move the events)
+    const replay = !!save.stars[level.id];
     out.replay = replay;
     if (won) {
       save.wins++;
@@ -1137,7 +1140,7 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
   /* Meteor Run: 5 wins in a row. It only starts on a level that is not Hard,
      and a fail steps back one stage instead of ending the run. */
   function canStartRun(save, level) {
-    return !save.run.active && level.id >= RUN_UNLOCK && !level.hard && level.id >= save.unlocked;
+    return !save.run.active && level.id >= RUN_UNLOCK && !level.hard && !save.stars[level.id];
   }
 
   function startRun(save) { save.run.active = true; save.run.stage = 0; save.run.backOn = 0; }
@@ -2735,7 +2738,9 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
     });
     $('c-prev').disabled = skyIndex === 0;
     $('c-next').disabled = skyIndex >= Meta.CONSTELLATIONS.length - 1 || (skyIndex + 1) * 10 + 1 > save.unlocked;
-    const next = Math.min(save.unlocked, LEVELS.length);
+    // the next level is the first one not cleared yet (after "Unlock all levels" too)
+    let next = 1;
+    while (next < Math.min(save.unlocked, LEVELS.length) && save.stars[next]) next++;
     const L = LEVELS[next - 1];
     const allDone = save.unlocked > LEVELS.length;
     // sky complete: point at the first level still short of three stars
@@ -2986,7 +2991,7 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
     if (mode === 'shower') return endShower();
     if (mode === 'catch') return endCatch();
     // leaving after a shot is a miss for Meteor Run: ask first, so the step back is never a surprise
-    if (mode === 'play' && save.run.active && cometsUsed > 0 && level && level.id >= save.unlocked && !comet) {
+    if (mode === 'play' && save.run.active && cometsUsed > 0 && level && !save.stars[level.id] && !comet) {
       openCard('<h2>Leave this level?</h2><p>Meteor Run counts it as a miss and steps back one stage.</p>' +
         '<div class="btns"><button class="btn primary" id="lv-stay">Keep playing</button><button class="btn" id="lv-go">Leave</button></div>');
       on('lv-stay', closeCard);
@@ -3338,7 +3343,7 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
     const c = comet;
     if (c.status === 'won') {
       const firstWin = !save.stars[level.id];
-      const frontier = level.id >= save.unlocked;
+      const frontier = !save.stars[level.id];
       const res = Meta.finishLevel(save, level, true, cometsUsed, c.dustCount);
       res.catch = frontier ? Catch.addSparks(save, cometsUsed) : null;
       res.firstWin = firstWin;
@@ -3374,7 +3379,7 @@ i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: re
       cometsLeft = Meta.COMETS; ready = true; renderHoops(null); renderComets();
       toast('Practice comets: three more tries' + (hintPath ? '. Follow the gold dots' : ''), 3000); Audio.soft();
     } else {
-      const frontier = level.id >= save.unlocked;
+      const frontier = !save.stars[level.id];
       const res = Meta.finishLevel(save, level, false, cometsUsed, 0);
       res.catch = frontier ? Catch.addSparks(save, cometsUsed) : null;
       persist();
