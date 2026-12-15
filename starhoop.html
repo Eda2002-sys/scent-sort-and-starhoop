@@ -590,6 +590,22 @@ i.ic-gear { width: 18px; height: 18px; }
 #sky-again{padding:9px 16px;color:#a7f9ff;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .card:has(.whole-sky){max-height:calc(100dvh - 28px);padding:19px}
 @media(max-height:650px){.whole-sky{margin:5px 0;padding:5px 0}.whole-sky canvas{width:60px;margin:auto}.card:has(.whole-sky) p{font-size:13px}}
+
+#home.on{pointer-events:auto;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+#home .nextline{flex:none}
+@media(max-width:899px) and (max-height:780px){
+  #home .skycard{width:min(80vw,29vh)}
+  #home .event{padding:8px 10px}
+  #home .nextline{margin:4px 0 0}
+  #sky-again{padding:6px 12px}
+}
+@media(max-height:640px){
+  #home .wordmark{display:none}
+  #home .skycard{width:min(76vw,26vh)}
+  #home .event{padding:6px 8px}
+  #home .events{gap:5px;margin:6px 0}
+  #home .play{padding-top:8px;padding-bottom:8px}
+}
 </style>
 </head>
 <body>
