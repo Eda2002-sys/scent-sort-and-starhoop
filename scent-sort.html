@@ -5498,7 +5498,7 @@ function eventTiles(save, notesDone, daily = null) {
   const ev = save.ev;
   const tiles = [];
   if (daily) tiles.push(['daily', 'Daily Commission', daily.status, daily.ready]);
-  if (isOpen(save, 'drop')) tiles.push(['drop', 'Petal Drop', ev.petals > 0 ? `${ev.petals} petals · play` : 'Earn petals by winning', ev.petals > 0]);
+  if (isOpen(save, 'drop')) tiles.push(['drop', 'Petal Drop', ev.petals > 0 ? `${ev.petals} petals · earn boosts` : 'Earn petals by winning', ev.petals > 0]);
   if (save.level >= 2) {
     const run = bayRunning(save);
     tiles.push(['bay', 'Rose Bay', postDue(save) ? 'Claim your letter' : run ? `${run} active events` : `${notesDone} / 50 gold notes`, postDue(save)]);
@@ -5548,7 +5548,7 @@ function eventDetail(save, k) {
       .sort((a, b) => b.v - a.v || (a.me ? -1 : 1))
       .map((x) => `<div class="race-row ${x.me ? 'me' : ''}">${x.me ? `<span class="rival me">E</span>` : rivalBadge(x)}<b>${x.name}</b><span>${x.house}</span><em style="--w:${(x.v / RACE_GOAL) * 100}%"></em><i>${x.v}/${RACE_GOAL}</i></div>`)
       .join('');
-    return { kicker: 'Event', icon: ICON.race, title: 'Market Day', body: `<div class="event-lesson"><span><b>Win</b>levels</span><i>→</i><span><b>Sell</b>perfumes</span><i>→</i><span><b>Prize</b>spare + petals</span></div><div class="race-board">${rows}</div><p class="ev-small">Simulated rivals. First to win ${RACE_GOAL} levels gets a spare flacon and 12 petals. Every level you win pays 2 petals.</p>` };
+    return { kicker: 'Event', icon: ICON.race, title: 'Market Day', body: `<div class="event-lesson"><span><b>Win</b>levels</span><i>→</i><span><b>Sell</b>perfumes</span><i>→</i><span><b>Prize</b>spare + petals</span></div><div class="race-board">${rows}</div><p class="ev-small">Win levels to move your shop up the race. Simulated rivals; first to ${RACE_GOAL} wins gets a spare flacon and 12 petals. Every level you win pays 2 petals.</p>` };
   }
   if (k === 'night') {
     const n = ev.night;
@@ -5606,8 +5606,8 @@ function openPetalDrop(root, save, { persist, onClose }) {
   root.innerHTML = `<div class="card pd-card">
     <div class="kicker">Celeste's garden</div>
     <h2>Petal Drop</h2>
-    <p class="pd-instruction">Tap the garden to drop a petal. Fill jars to earn hints, spare bottles and bouquets.</p>
-    <div class="pd-track" id="pd-track"></div>
+    <p class="pd-instruction">Tap above a jar to drop a petal. Each landing adds bloom points; milestones unlock hints and a bouquet for your shop.</p>
+    <div id="pd-progress" style="font-size:12px;font-weight:700;color:#694c3f;text-align:center;margin:3px 0" aria-live="polite"></div><div class="pd-track" id="pd-track"></div>
     <div class="pd-set" id="pd-set"></div>
     <canvas id="pd-canvas" width="300" height="340"></canvas>
     <div class="pd-bar"><span class="pd-petals" id="pd-petals"></span><button class="btn small" id="pd-one">Drop</button><button class="btn small ghost" id="pd-all">Drop all</button></div>
@@ -5645,6 +5645,9 @@ function openPetalDrop(root, save, { persist, onClose }) {
     root.querySelector('#pd-track').innerHTML = `<div class="pd-line"><em style="width:${Math.min(100, (ev.bloom / max) * 100)}%"></em></div>${BLOOM.map(
       (b, k) => `<span class="pd-node ${ev.bloom >= b.pts ? 'done' : ''} ${k === tier ? 'next' : ''} ${b.final ? 'final' : ''}" style="left:${(b.pts / max) * 100}%"><b>${b.final ? bouquetIcon(flowerOf(ev.bouquets)) : ''}${b.hint ? MINI.hint : ''}${b.flacon ? MINI.flacon : ''}</b><i>${b.pts}</i></span>`,
     ).join('')}`;
+    const goal = BLOOM[tier < 0 ? BLOOM.length - 1 : tier];
+    const reward = goal.final ? 'bouquet for your shop' : [goal.hint ? `${goal.hint} hint${goal.hint > 1 ? 's' : ''}` : '', goal.flacon ? 'spare bottle' : ''].filter(Boolean).join(' + ');
+    root.querySelector('#pd-progress').textContent = `${ev.bloom} / ${goal.pts} bloom · Next: ${reward}`;
     root.querySelector('#pd-petals').innerHTML = `${ICON.petal}<b>${left()}</b>`;
     root.querySelector('#pd-one').disabled = left() <= 0;
     root.querySelector('#pd-all').disabled = left() <= 0;
@@ -5710,7 +5713,7 @@ function openPetalDrop(root, save, { persist, onClose }) {
   root.querySelector('#pd-close').onclick = () => {
     alive = false;
     // Petals still in the air land at once, so nothing is lost by leaving.
-    for (const b of balls) award(JARS[Math.max(0, Math.min(JARS.length - 1, Math.floor(b.x / jarW)))]);
+    for (const b of balls) if (!b.done) award(JARS[Math.max(0, Math.min(JARS.length - 1, Math.floor(b.x / jarW)))]);
     sfx.sfxTap();
     persist();
     onClose();
@@ -5737,6 +5740,7 @@ function openPetalDrop(root, save, { persist, onClose }) {
       b.vy += 520 * dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
+      b.age = (b.age || 0) + dt;
       b.rot += b.vx * dt * 0.05;
       if (b.x < 10) (b.x = 10), (b.vx = Math.abs(b.vx) * 0.6);
       if (b.x > W - 10) (b.x = W - 10), (b.vx = -Math.abs(b.vx) * 0.6);
@@ -5762,6 +5766,8 @@ function openPetalDrop(root, save, { persist, onClose }) {
           p.hit = 1;
         }
       }
+      // A petal resting on a peg must never hold a reward indefinitely.
+      if (b.age >= 7) { b.y = jarY + 11; }
       if (b.y > jarY + 10) {
         const j = Math.max(0, Math.min(JARS.length - 1, Math.floor(b.x / jarW)));
         b.done = true;
