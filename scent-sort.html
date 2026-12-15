@@ -2875,6 +2875,7 @@ function setMuted(m) {
   if (!ctx) return;
   const t = ctx.currentTime;
   sfxGain.gain.setTargetAtTime(m ? 0 : 1, t, 0.05);
+  musicGain.gain.cancelScheduledValues(t);
   musicGain.gain.setTargetAtTime(m ? 0.0001 : 0.55, t, 0.3);
 }
 function isMuted() {
@@ -3033,9 +3034,19 @@ function sfxPour(layers, fillAfter, capacity, duration) {
   sparkle(duration * 0.25, 4, 0.012, duration * 0.7, 3);
 }
 
+// Let the distinct outcome sound lead instead of competing with the music box.
+function duckMusic(seconds) {
+  if (!ctx || muted || !musicGain) return;
+  const t = ctx.currentTime;
+  const gain = musicGain.gain;
+  gain.cancelScheduledValues(t);
+  gain.setTargetAtTime(0.16, t, 0.035);
+  gain.setTargetAtTime(0.55, t + seconds, 0.25);
+}
 // A finished flacon: the crystal stopper rings, a celesta run climbs, and the key
 // rises with each flacon done so the level builds to its end.
 function sfxCork(doneCount) {
+  duckMusic(0.45);
   crystal(note(7 + (doneCount % 5), 1), 0, 0.1, 2.0);
   const base = doneCount % 5;
   [0, 1, 2, 3, 5].forEach((d, i) => celesta(note(base + d, 1), 0.08 + i * 0.065, 0.06, { pan: -0.4 + i * 0.2 }));
@@ -3079,6 +3090,7 @@ function sfxSealBreak() {
 
 // Level complete: a harp glissando up two octaves, a bell chord and a shimmer.
 function sfxWin() {
+  duckMusic(1.35);
   for (let i = 0; i < 11; i++) harp(note(i, 0), i * 0.045, 0.055, { pan: -0.6 + i * 0.12 });
   [0, 2, 4, 7].forEach((d, i) => crystal(note(d, 1), 0.55 + i * 0.03, 0.05, 2.4));
   sparkle(0.6, 14, 0.022, 1.2, 2);
@@ -3087,6 +3099,7 @@ function sfxWin() {
 
 // A spare is a physical new glass bottle settling onto the shelf, not a selection tap.
 function sfxSpare() {
+  duckMusic(0.55);
   tone({ freq: 210, slideTo: 145, dur: 0.13, gain: 0.14, verb: 0.22 });
   crystal(note(2, 1), 0.04, 0.10, 0.85);
   crystal(note(5, 1), 0.13, 0.09, 1.0);
@@ -3095,6 +3108,7 @@ function sfxSpare() {
 }
 // A gentle but distinct descending fail motif; never confused with a wrong tap.
 function sfxFail() {
+  duckMusic(0.65);
   tone({freq: 196, slideTo: 110, type: 'sine', dur: 0.33, gain: 0.12, verb: 0.35});
   [0,-2,-4].forEach((d,i) => celesta(note(d,0),0.04+i*0.13,0.075));
   noise({at:0.13,dur:0.25,gain:0.035,freq:1400,slideTo:450,verb:0.4});
@@ -3463,6 +3477,7 @@ class Board {
         this.shake[i] = 1;
         sfx.sfxInvalid();
         if (isSealed(this.tubes, i, this.rules)) this.onSealOpen && this.onSealOpen({ blocked: true, color: this.rules.seals[i] });
+        else if (!this.draining) this.onInvalid && this.onInvalid({ from: i, to: null });
         return;
       }
       this.selected = i;
@@ -6289,6 +6304,7 @@ function spendSpare() {
   return true;
 }
 
+let invalidFeedback = { message: '', at: -Infinity };
 const board = new Board($('board'), {
   theme: THEME,
   reducedMotion,
@@ -6300,24 +6316,28 @@ const board = new Board($('board'), {
     else win();
   },
   onStuck: () => stuck(),
-  // A pour that cannot happen says why, the first few times (a tester saw the
-  // selection jump with no reason given).
+  // Explain the actual rule whenever a player needs it; rapid repeat taps do not
+  // restart the same message animation. The board's rules never change.
   onInvalid: ({ from, to } = {}) => {
-    const src = board.tubes[from];
-    // The crystal recipe flacon has its own rule: name the note it waits for.
-    const r = board.rules && board.rules.recipe;
-    if (r && to === r.at && src && src.length) {
+    const src = board.tubes[from], r = board.rules && board.rules.recipe;
+    let message;
+    if (to == null) {
+      message = !src || !src.length ? 'Choose a bottle with liquid first.' :
+        board.isRecipe(from) ? 'Add notes to the recipe bottle in order.' :
+        'This bottle is complete. Choose an unfinished bottle.';
+    } else if (r && to === r.at && src && src.length) {
       const next = r.notes[board.tubes[to].length];
-      if (next != null) showTip(`The recipe takes its notes in order: ${THEME.names[next]} goes in next.`, 3000);
-      return;
-    }
-    save.seen.invalid = (save.seen.invalid || 0) + 1;
-    if (save.seen.invalid <= 5) {
+      message = next == null ? 'The recipe is already complete.' : `Next recipe note: ${THEME.names[next]}.`;
+    } else {
       const dest = board.tubes[to];
-      const message = dest && dest.length >= board.capacity ? 'This bottle is full. Choose another.' :
-        isSealed(board.tubes, to, board.rules) ? 'This bottle is sealed. Finish its matching color first.' :
-        board.done(from) ? 'This perfume is complete. Choose an unfinished bottle.' :
+      message = isSealed(board.tubes, to, board.rules) ? 'This bottle is sealed. Finish its matching color first.' :
+        dest && dest.length >= board.capacity ? 'This bottle is full. Choose another.' :
+        board.done(from) ? 'This bottle is complete. Choose an unfinished bottle.' :
         'Pour onto the same visible color, or into an empty bottle.';
+    }
+    const now = performance.now();
+    if (invalidFeedback.message !== message || now - invalidFeedback.at > 1500) {
+      invalidFeedback = { message, at: now };
       showTip(message, 2600);
     }
   },
@@ -7216,10 +7236,10 @@ function stuck(kind = 'stuck') {
     <div class="fail-emblem" aria-hidden="true">✧</div>
     <h2>Blend interrupted</h2>
     ${ORNAMENT}
-    <p>${kind === 'dead' ? 'This blend can no longer be finished from here.' : 'No pours left.'} Every great perfume takes a little practice.</p>
-    <button class="btn" id="o-restart">Try again</button>
-    ${offers.includes('rewind') ? `<button class="btn ghost" id="o-rewind">Undo ${rewind === 1 ? '1 pour' : rewind + ' pours'}<small class="btn-sub">The blend can be finished from there</small></button>` : ''}
-    ${offers.includes('bottle') ? `<button class="btn ghost" id="o-bottle">Add a bottle (${sparesLeft()} left)</button>` : ''}
+    <p>${kind === 'dead' ? 'This blend cannot be finished from the current arrangement.' : 'No legal pours remain.'} ${offers.length ? 'Use a recovery tool or start the level again.' : 'Start again to try a different arrangement.'}</p>
+    ${offers.includes('rewind') ? `<button class="btn" id="o-rewind">Undo ${rewind === 1 ? '1 pour' : rewind + ' pours'}<small class="btn-sub">Return to a solvable arrangement</small></button>` : ''}
+    ${offers.includes('bottle') ? `<button class="btn${offers.includes('rewind') ? ' ghost' : ''}" id="o-bottle">Add a bottle (${sparesLeft()} left)<small class="btn-sub">Make room for more pours</small></button>` : ''}
+    <button class="btn${offers.includes('rewind') || offers.includes('bottle') ? ' ghost' : ''}" id="o-restart">Try again</button>
     ${fails > 1 && hintsLeft + save.ev.bonusHints > 0 ? '<p class="ev-small">A hint shows a good first pour.</p>' : ''}
     <p class="ev-stake">Every blend can be finished from the start with the bottles on the shelf.</p>
     ${stakes.length ? `<p class="ev-stake">Trying again will ${stakes.join(' and ')}.</p>` : ''}`, { sound: false });
