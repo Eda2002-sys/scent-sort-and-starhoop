@@ -35,15 +35,9 @@
   .btn { appearance: none; border: 0; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; padding: 14px 20px; border-radius: 999px; font: 900 15px 'Nunito', sans-serif; letter-spacing: .04em; }
   .btn svg { width: 16px; height: 16px; }
   .scent .play { background: linear-gradient(180deg, #e08a45, #b4511f); color: #fff; }
-  .scent .watch { background: rgba(251,241,223,.12); color: var(--cream); box-shadow: inset 0 0 0 1.5px rgba(232,192,122,.6); }
   .star .play { background: linear-gradient(180deg, #ff6fbb, #d4358a); color: #fff; }
-  .star .watch { background: rgba(127,246,255,.08); color: #eafcff; box-shadow: inset 0 0 0 1.5px rgba(127,246,255,.55); }
   .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   footer { text-align: center; padding: 10px 20px 40px; font-size: 13px; opacity: .55; }
-  dialog { border: 0; padding: 0; background: transparent; max-width: none; max-height: none; }
-  dialog::backdrop { background: rgba(4,3,8,.88); }
-  dialog video { display: block; height: min(88vh, 177.7vw); aspect-ratio: 9 / 16; border-radius: 18px; background: #000; }
-  dialog .close { position: fixed; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; font: 900 22px/44px 'Nunito', sans-serif; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -56,7 +50,6 @@
       <h2 class="sr">Scent Sort</h2>
       <p class="pitch">A sort puzzle where every pour finishes a perfume. Five perfumes are promised to five people in a seaside town, and the last one keeps a secret.</p>
       <div class="actions">
-        <button class="btn watch" data-video="media/scent-sort-trailer.mp4"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>Watch trailer</button>
         <a class="btn play" href="scent-sort.html">Play prototype</a>
       </div>
     </div>
@@ -68,21 +61,11 @@
       <h2 class="sr">Starhoop</h2>
       <p class="pitch">Pull back, let go, and let the planets bend your comet through every hoop to the beacon. One flick per try, and every miss leaves a trail to learn from.</p>
       <div class="actions">
-        <button class="btn watch" data-video="media/starhoop-trailer.mp4"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>Watch trailer</button>
         <a class="btn play" href="starhoop.html">Play prototype</a>
       </div>
     </div>
   </section>
 </main>
 <footer>No login, no install.</footer>
-<dialog id="player"><button class="close" aria-label="Close">×</button><video id="v" controls playsinline preload="none"></video></dialog>
-<script>
-  const d = document.getElementById('player'), v = document.getElementById('v');
-  document.querySelectorAll('[data-video]').forEach((b) => b.addEventListener('click', () => { v.src = b.dataset.video; d.showModal(); v.play().catch(() => {}); }));
-  const close = () => { v.pause(); v.removeAttribute('src'); v.load(); d.close(); };
-  d.querySelector('.close').onclick = close;
-  d.addEventListener('click', (e) => { if (e.target === d) close(); });
-  d.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
-</script>
 </body>
 </html>
