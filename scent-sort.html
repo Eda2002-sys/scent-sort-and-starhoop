@@ -2743,6 +2743,26 @@ button.shelf-slot:focus-visible { outline: 2px solid #c99a4a; outline-offset: 2p
 .card.fail-card .recover-label{font-size:13px;font-weight:700;color:#794c2e;margin:14px 0 2px}
 @media(max-height:620px){.event-detail .ev-big-ico,.fail-card .fail-emblem{display:none}.card.shop-home,.card.event-detail,.card.fail-card{padding:12px}}
 @media(max-height:400px){.shop-home,.event-detail:has(.album){display:block;overflow-y:auto}}
+/* Keep the final clue clear of the chapter action. */
+.shelf-card:not(.shop-home) #shelf-go{position:static;box-shadow:0 3px 0 #ae794f}
+.card.chapter-pick{display:flex;flex-direction:column;overflow:hidden;padding:16px 14px;border-radius:22px}
+.chapter-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px 4px 6px}
+.chapter-pick #shelf-go{flex:none;margin:6px 0 0;min-height:44px;padding:10px;font-size:16px}
+.chapter-pick h2{font-size:26px;margin:3px 0}
+.chapter-pick .shelf{margin:8px 0}
+.chapter-pick .shelf-slot svg{height:62px}
+.chapter-pick .shelf::after{top:60px}
+.chapter-pick .shelf-label{padding-top:10px}
+.chapter-pick .clue-line{background:#fff9ec;color:#402417;padding:9px 10px;margin:8px 0 12px;line-height:1.2;border:1px solid #dcbd88;border-radius:12px;text-wrap:balance}
+.chapter-pick .clue-line b{display:block;color:#87451f;margin:0 0 4px;font-size:11px;letter-spacing:1.5px}
+.chapter-pick .gift-title{font-weight:800;font-size:15px;line-height:1.25;margin:6px auto 10px;text-wrap:balance}
+.style-pick{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.style-opt{min-width:0;position:relative;justify-content:flex-start}
+.style-opt span{font-size:16px;line-height:1.12;text-wrap:balance}
+.shelf-card.chapter-pick .style-opt canvas,.style-card .style-opt canvas{aspect-ratio:auto;height:clamp(88px,17dvh,150px);max-height:none}
+.style-opt.on:after{content:'✓';position:absolute;right:9px;top:9px;border-radius:50%;background:#285844;color:white;width:24px;line-height:24px;font-size:15px;border:1px solid white}
+.chapter-pick .shelf-style .ev-small{font-size:13px;line-height:1.3;margin:8px 0 0}
+@media(max-height:620px){.chapter-pick .shelf-slot svg{height:44px}.chapter-pick .shelf::after{top:42px}.chapter-pick .shelf-label span{display:none}.chapter-pick .shelf-label{padding-top:8px}.chapter-pick .clue-line{font-size:17px;margin:6px 0}.chapter-pick .style-opt span{font-size:15px}.chapter-pick .gift-title{font-size:14px}}
 </style>
   </head>
   <body>
@@ -7180,12 +7200,12 @@ async function chapterEnd(won, evCard = null) {
   // about ten taps between the last pour of a chapter and the next one).
   if (pick) {
     const card = $('overlay').querySelector('.shelf-card');
-    const helper = slot.who === 'Elodie' ? 'elodie' : slot.who.toLowerCase();
+    card.classList.add('chapter-pick');
     const box = document.createElement('div');
     box.className = 'shelf-style';
-    box.innerHTML = `${say(helper, 'joy', `A thank you from ${slot.who}: pick a look for the shop.`)}
+    box.innerHTML = `<p class="gift-title">A gift from ${slot.who} · ${slot.title}</p>
       <div class="style-pick">${slot.options.map((o) => `<button class="style-opt" data-id="${o.id}" type="button"><canvas></canvas><span>${o.name}</span></button>`).join('')}</div>
-      <p class="ev-small">Choose a style to install it in your shop. You can change it later.</p>`;
+      <p class="ev-small">Tap to install. Change it later in Shop style.</p>`;
     // the notes were just shown by the bottling ceremony
     card.querySelector('.shelf-notes')?.remove();
     const clues = card.querySelector('.clues');
@@ -7196,7 +7216,14 @@ async function chapterEnd(won, evCard = null) {
       line.innerHTML = `<b>Clue ${k + 1} of 5</b>${newest.lastChild.textContent}`;
       clues.replaceWith(line);
     }
-    card.insertBefore(box, card.querySelector('.clue-line') || card.querySelector('.clues'));
+    const next = card.querySelector('#shelf-go');
+    card.insertBefore(box, next);
+    next.textContent = last ? 'Choose later · Epilogue' : 'Choose later · ' + PERFUMES[k + 1].title;
+    next.classList.add('ghost');
+    const body = document.createElement('div');
+    body.className = 'chapter-body';
+    while (card.firstElementChild !== next) body.append(card.firstElementChild);
+    card.prepend(body);
     box.querySelectorAll('.style-opt').forEach((btn) => {
       stylePreview(btn.querySelector('canvas'), { ...save.decor, [slot.key]: btn.dataset.id }, slot.key);
       btn.onclick = () => {
@@ -7528,7 +7555,7 @@ function chooseStyle(slot, { first = false } = {}) {
       <div class="style-pick">
         ${slot.options
           .map(
-            (o) => `<button class="style-opt ${save.decor[slot.key] === o.id ? 'on' : ''}" data-id="${o.id}" type="button">
+            (o) => `<button aria-pressed="${save.decor[slot.key] === o.id}" class="style-opt ${save.decor[slot.key] === o.id ? 'on' : ''}" data-id="${o.id}" type="button">
               <canvas></canvas><span>${o.name}</span></button>`,
           )
           .join('')}
@@ -7559,8 +7586,8 @@ function confirmStyle(slot, id, next) {
   const el = overlay(`<div class="kicker">Maison Celeste · Shop restored</div>
     <h2>${chosen.name}</h2><p class="installed">✓ Installed in your shop</p>
     <canvas class="style-confirm-preview" aria-label="Your new shop decoration"></canvas>
-    <p>Your new decoration is now part of the room you play in. Your choice is saved.</p>
-    <button class="btn" id="style-continue">Lovely, continue</button>`, {sound:false});
+    <p>Saved. You can switch looks in Shop style.</p>
+    <button class="btn" id="style-continue">Continue</button>`, {sound:false});
   el.querySelector('.card').classList.add('style-confirm');
   stylePreview(el.querySelector('canvas'), save.decor, slot.key);
   el.querySelector('#style-continue').onclick = () => { sfx.sfxTap(); next(); };
@@ -7571,10 +7598,10 @@ function confirmStyle(slot, id, next) {
 // Where each style lives in the room, as fractions of the screen (x, y, w, h).
 const STYLE_FOCUS = {
   curtains: [0, 0.01, 0.6, 0.47],
-  plant: [0.02, 0.24, 0.32, 0.2],
-  wall: [0.35, 0.0, 0.65, 0.47],
-  lamp: [0.48, 0.0, 0.52, 0.3],
-  sign: [0.04, 0.03, 0.52, 0.34],
+  plant: [0.01, 0.245, 0.29, 0.18],
+  wall: [0.625, 0.107, 0.36, 0.195],
+  lamp: [0.48, 0.0, 0.52, 0.185],
+  sign: [0.07, 0.135, 0.44, 0.19],
 };
 function stylePreview(thumb, decor, key) {
   const big = document.createElement('canvas');
@@ -7582,11 +7609,12 @@ function stylePreview(thumb, decor, key) {
   big.style.cssText = `position:fixed;left:-9999px;top:0;width:${sc.width}px;height:${sc.height}px;`;
   document.body.appendChild(big);
   const { deskTop } = paintScene(big, {
+    preview: true,
     chapter: chapterOf(current),
     display: CHAPTERS.map((p, k) => ({ color: p.color, done: k < save.perfumes })),
     decor,
   });
-  const r = thumb.getBoundingClientRect();
+  const r = { width: thumb.clientWidth, height: thumb.clientHeight };
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   thumb.width = Math.round(r.width * dpr);
   thumb.height = Math.round(r.height * dpr);
@@ -8225,7 +8253,7 @@ const MOODS = [
   { sky: ['#e98c6a', '#f6b483', '#ffcf8a', '#c46a5a', '#5a3a5a'], sun: { x: 0.62, y: 0.6, core: '255,236,190', halo: '255,170,110', r: 0.6 }, shaft: 0.3, tint: 'rgba(255,130,80,0.08)' },
 ];
 
-function paintScene(canvas, { chapter = 0, display = null, decor = {}, bouquets = [] } = {}) {
+function paintScene(canvas, { chapter = 0, display = null, decor = {}, bouquets = [], preview = false } = {}) {
   const mood = MOODS[Math.max(0, Math.min(MOODS.length - 1, chapter))];
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const rect = canvas.getBoundingClientRect();
@@ -8549,7 +8577,7 @@ function paintScene(canvas, { chapter = 0, display = null, decor = {}, bouquets 
   ctx.fillRect(lx - 90, H * 0.06 - 70, 180, 180);
   }
 
-  softenRoom(ctx, canvas, W, H, dpr);
+  if (!preview) softenRoom(ctx, canvas, W, H, dpr);
   if (display) drawDisplay(ctx, shelfX, shelfW, H * 0.25, display);
 
   // The workbench: the lower part of the screen is the perfumer's walnut desk.
@@ -8782,30 +8810,38 @@ function drawDisplay(ctx, x0, w, sy, display) {
 function drawWallpaper(ctx, W, H, kind) {
   ctx.save();
   if (kind === 'stripes') {
-    for (let x = 0, k = 0; x < W; x += 16, k++) {
-      ctx.fillStyle = k % 2 ? 'rgba(255,250,240,0.16)' : 'rgba(70,120,150,0.13)';
-      ctx.fillRect(x, 0, 16, H);
+    ctx.fillStyle = 'rgba(217,239,233,.86)';
+    ctx.fillRect(0,0,W,H);
+    for (let x=0; x<W; x+=36) {
+      ctx.fillStyle = 'rgba(43,114,147,.62)';
+      ctx.fillRect(x,0,16,H);
+      ctx.fillStyle = '#6295a6';
+      ctx.fillRect(x+20,0,1,H);
+      ctx.fillRect(x+31,0,1,H);
     }
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    for (let x = 8; x < W; x += 32) ctx.fillRect(x, 0, 1, H);
   } else {
-    // Damask: a soft rose medallion in a diamond grid.
-    const step = 34;
-    for (let row = 0, y = 10; y < H; y += step * 0.8, row++) {
-      for (let x = row % 2 ? step / 2 : 0; x < W + step; x += step) {
+    ctx.fillStyle = 'rgba(230,144,158,.64)';
+    ctx.fillRect(0,0,W,H);
+    for (let row=0,y=8; y<H+18; row++,y+=36) {
+      for(let x=row%2 ? 24 : 0;x<W+24;x+=48) {
         ctx.save();
-        ctx.translate(x, y);
-        ctx.fillStyle = 'rgba(150,50,70,0.11)';
-        ctx.beginPath();
-        for (let a = 0; a < 4; a++) {
-          ctx.rotate(Math.PI / 2);
-          ctx.ellipse(0, -6, 3.2, 6, 0, 0, Math.PI * 2);
+        ctx.translate(x,y);
+        ctx.rotate(row%2 ? .28 : -.28);
+        for (const side of [-1,1]) {
+          ctx.fillStyle = '#93605f';
+          ctx.beginPath();
+          ctx.ellipse(side*10,7,6,2.5,-side*.65,0,Math.PI*2);
+          ctx.fill();
         }
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255,235,220,0.14)';
-        ctx.beginPath();
-        ctx.arc(0, 0, 2.4, 0, Math.PI * 2);
-        ctx.fill();
+        for(let i=0;i<6;i++){
+          ctx.rotate(Math.PI/3);
+          ctx.fillStyle = '#b85370';
+          ctx.beginPath();
+          ctx.ellipse(0,-5,4,5,0,0,Math.PI*2);
+          ctx.fill();
+        }
+        ctx.fillStyle='#ffddba';
+        ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();
         ctx.restore();
       }
     }
@@ -9070,6 +9106,19 @@ function drawSign(ctx, wx, wy, ww, wh, kind, night) {
   ctx.textBaseline = 'middle';
   const y1 = wy + wh * 0.4;
   const y2 = y1 + fs * 0.95;
+  if (kind === 'gold') {
+    ctx.save();
+    ctx.globalAlpha = .92;
+    ctx.fillStyle = '#263f49';
+    ctx.strokeStyle = '#e4b765';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(cx, (y1+y2)/2+fs*.13, ww*.47, fs*1.24, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
   ctx.font = `italic 600 ${fs * 0.5}px "Cormorant Garamond", Georgia, serif`;
   const fill = (y, text, size) => {
     ctx.font = `italic 700 ${size}px "Cormorant Garamond", Georgia, serif`;
