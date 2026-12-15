@@ -2689,6 +2689,12 @@ button.shelf-slot:focus-visible { outline: 2px solid #c99a4a; outline-offset: 2p
 .overlay.boot, .overlay.boot .title:not(.leaving) { animation: none; }
 .overlay.boot:empty { background: linear-gradient(180deg, #1d1734 0%, #3a2754 26%, #7a3f6c 52%, #c4677a 70%, #eea07a 86%, #f7c48c 100%); }
 
+/* Event hierarchy and challenge identity. */
+.ev-tile{position:relative;gap:4px;min-height:92px;padding:9px 4px 8px;box-shadow:0 3px 0 #d8c4a3;background:linear-gradient(160deg,#fffaf1,#f3e6cc)}
+.ev-tile b{font-size:12px}.ev-tile span:last-child{font-size:10px;line-height:1.15;opacity:1;color:#6d4734}.ev-tile.ready{border:2px solid #c1852b;background:linear-gradient(160deg,#fff7d8,#f2d398);box-shadow:0 3px 0 #c49954,0 0 0 3px #d7a64b26}.ev-tile .ev-label{font-size:9px;font-weight:900;letter-spacing:.06em;color:#895b24;text-transform:uppercase}.ev-tile.locked{min-height:92px}
+.book-lv.tag-hard{border:2px solid #b64736;background:linear-gradient(155deg,#fff3e3,#f8d1b3);box-shadow:0 2px 0 #c97c58}.book-lv.tag-super{border:2px solid #7652a6;background:linear-gradient(155deg,#f9effc,#e5d1f7);box-shadow:0 2px 0 #9574c3}.book-lv.tag-hard .book-tag,.book-lv.tag-super .book-tag{display:block;font-size:8px;font-weight:900;line-height:1;color:#9c3826}.book-lv.tag-super .book-tag{color:#69429b}.book-lv .book-tag{display:none}
+.event-lesson{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0;font-size:11px;color:#704733;text-align:center}.event-lesson span{flex:1;background:#f6e9cf;border:1px solid #d8bd8c;border-radius:10px;padding:7px 4px;line-height:1.25}.event-lesson b{display:block;color:#5e351d;font-size:13px;margin-bottom:3px}.event-lesson i{font-style:normal;color:#a87737;font-weight:900}.pd-instruction{font-size:11px;line-height:1.3;margin:3px 0 7px;color:#6b4737;text-align:center}.event-section-label{font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#9a6e3b;margin:8px 0 0;text-align:center}.bay-row.ready{border:2px solid #c18a35;background:#fff1c8}
+@media(max-height:600px){.ev-tile{min-height:76px;gap:2px;padding:5px 3px}.ev-tile .ev-ico{width:25px;height:25px}.pd-instruction{font-size:10px}}
 </style>
   </head>
   <body>
@@ -3259,7 +3265,7 @@ class Board {
 
   // Finished: a single-color flacon, or the crystal recipe flacon with every note in order.
   done(i, tubes = this.tubes) {
-    return this.isRecipe(i) ? recipeDone(tubes, this.rules) : isSolvedTube(tubes[i], this.capacity);
+    return this.isRecipe(i) ? recipeDone(tubes, this.rules) : isSolvedTube(tubes[i], this.capacity, this.hidden[i]);
   }
 
   load(level) {
@@ -3271,6 +3277,7 @@ class Board {
       recipe: level.recipe ? { at: level.recipe.at, notes: level.recipe.notes.slice() } : null,
     };
     this.hidden = tubes.map((t) => (level.hidden && t.length ? Math.min(level.hidden, t.length - 1) : 0));
+    this.rules.hidden = this.hidden;
     // The level's note: the essence that carries it, and its name (null in the daily).
     this.note = level.note || null;
     this.history = [];
@@ -3411,7 +3418,7 @@ class Board {
   canLift(i) {
     const t = this.tubes[i];
     if (t.length === 0 || this.isRecipe(i) || isSealed(this.tubes, i, this.rules)) return false;
-    if (!isSolvedTube(t, this.capacity)) return true;
+    if (!isSolvedTube(t, this.capacity, this.hidden[i])) return true;
     // A finished flacon can still give the recipe flacon the note it waits for
     // (the rules allow it; tapping it only shook, 14 Dec review on Level 40).
     const r = this.rules.recipe;
@@ -3419,7 +3426,6 @@ class Board {
   }
 
   tap(i) {
-    this.hint = null;
     this.hint = null;
     if (this.selected < 0) {
       if (!this.canLift(i)) {
@@ -3476,6 +3482,7 @@ class Board {
       layers: this.tubes[from].slice(),
       hiddenFrom: this.hidden[from],
       result: res.tubes,
+      resultHidden: res.hidden,
       t: 0,
       // Travel and return are kept short (0.2 s each): reviews of sort games name slow
       // pours as a top annoyance, while the flow itself is the part players enjoy.
@@ -3496,6 +3503,7 @@ class Board {
     }
     this.tubes = snap.tubes;
     this.hidden = snap.hidden;
+    this.rules.hidden = this.hidden;
     this.corkT = this.tubes.map((t, i) => (this.done(i) ? 1 : 0));
     this.wasSealed = this.tubes.map((_, i) => isSealed(this.tubes, i, this.rules));
     this.selected = -1;
@@ -3517,7 +3525,8 @@ class Board {
       this.wasSealed.push(false);
     }
     this.tubes = cloneTubes(tubes);
-    this.hidden = hidden.slice();
+    this.hidden = tubes.map((t, i) => Math.min(hidden?.[i] || 0, Math.max(0, t.length - 1)));
+    this.rules.hidden = this.hidden;
     this.history = history.map((h) => ({ tubes: cloneTubes(h.tubes), hidden: h.hidden.slice() }));
     this.corkT = this.tubes.map((t, i) => (this.done(i) ? 1 : 0));
     this.wasSealed = this.tubes.map((_, i) => isSealed(this.tubes, i, this.rules));
@@ -3616,13 +3625,16 @@ class Board {
     this.bubbles[a.to] = 1;
     // A frosted layer clears when it comes to the top.
     const left = this.tubes[a.from].length;
-    if (this.hidden[a.from] > Math.max(0, left - 1)) {
-      this.hidden[a.from] = Math.max(0, left - 1);
+    const oldHidden = this.hidden[a.from];
+    this.hidden = a.resultHidden;
+    this.rules.hidden = this.hidden;
+    if (oldHidden > this.hidden[a.from]) {
       if (left > 0) {
         this.reveal[a.from] = 1;
         sfx.sfxReveal();
       }
     }
+    if (!this.done(a.from)) this.corkT[a.from] = 0;
     const solved = this.done(a.to);
     this.streak = solved ? this.streak + 1 : 0;
     if (this.isRecipe(a.to)) {
@@ -3879,13 +3891,17 @@ class Board {
         }
         ctx.restore();
         const cy = (Math.max(yt, ceil) + Math.min(yb, floor)) / 2;
-        ctx.fillStyle = 'rgba(120,90,110,0.75)';
-        ctx.font = `700 ${Math.round(lh * 0.62)}px "Cormorant Garamond", Georgia, serif`;
+        ctx.fillStyle = '#392A36';
+        ctx.font = `900 ${Math.max(10, Math.round(lh * 0.85))}px system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        // With essence symbols on, the faint symbol drawn below takes the place of the
-        // question mark, so the two never overlap.
-        if (Math.abs(angle) < 0.2 && !(this.symbols || this.autoSymbols)) ctx.fillText('?', 0, cy);
+        if (Math.abs(angle) < 0.2) {
+          ctx.strokeStyle = '#FFF5E9';
+          ctx.lineWidth = 1.5;
+          const qx = (this.symbols || this.autoSymbols) ? -ri * 0.30 : 0;
+          ctx.strokeText('?', qx, cy);
+          ctx.fillText('?', qx, cy);
+        }
       } else {
         const hex = this.theme.colors[b.c];
         const g = ctx.createLinearGradient(-ri, 0, ri, 0);
@@ -3945,8 +3961,8 @@ class Board {
         // A frosted layer shows its mark faintly, as its color shows as a faint tint:
         // with symbols on, frost must tell a color-blind player as much as the tint
         // tells everyone else (a persona found frost unreadable without hue).
-        if (b.hidden) ctx.globalAlpha = 0.32;
-        drawGlyph(ctx, b.c, 0, cy, Math.min(lh * 0.3, ri * 0.55));
+        if (b.hidden) ctx.globalAlpha = 0.75;
+        drawGlyph(ctx, b.c, b.hidden ? ri * 0.38 : 0, cy, Math.min(lh * 0.3, ri * (b.hidden ? 0.30 : 0.55)));
         ctx.globalAlpha = 1;
       }
     }
@@ -4101,7 +4117,7 @@ class Board {
     if (this.isRecipe(i)) {
       if (!opts.moving) this.drawRecipe(ctx, i, tube, w, h);
       if (opts.cork !== false && this.done(i) && ck > 0) this.drawStopper(ctx, w, h, tube[tube.length - 1], ck);
-    } else if (opts.cork !== false && isSolvedTube(tube, this.capacity) && ck > 0) {
+    } else if (opts.cork !== false && isSolvedTube(tube, this.capacity, opts.hidden || 0) && ck > 0) {
       this.drawStopper(ctx, w, h, tube[0], ck);
       if (ck > 0.4) this.drawTag(ctx, i, w, h, tube[0], (ck - 0.4) / 0.6);
     }
@@ -4995,8 +5011,7 @@ __m['engine'] = function (exports) {
 //             when it is the next one the recipe asks for, and nothing comes out.
 //             Each recipe note has one extra layer in the deal, so its own color
 //             still fills a whole bottle.
-// Frosted (hidden) layers do not change the rules, only what the player sees, so
-// they live in the board, not here.
+// rules.hidden stores the count of unrevealed bottom layers for each bottle.
 
 const DEFAULT_CAPACITY = 4;
 
@@ -5019,22 +5034,22 @@ function cloneTubes(tubes) {
   return tubes.map((t) => t.slice());
 }
 
-function topRun(tube) {
-  if (tube.length === 0) return { color: null, count: 0 };
+function topRun(tube, hidden = 0) {
+  if (tube.length <= hidden) return { color: null, count: 0 };
   const color = tube[tube.length - 1];
   let count = 1;
-  for (let i = tube.length - 2; i >= 0 && tube[i] === color; i--) count++;
+  for (let i = tube.length - 2; i >= hidden && tube[i] === color; i--) count++;
   return { color, count };
 }
 
-function isSolvedTube(tube, capacity = DEFAULT_CAPACITY) {
-  return tube.length === capacity && tube.every((c) => c === tube[0]);
+function isSolvedTube(tube, capacity = DEFAULT_CAPACITY, hidden = 0) {
+  return hidden === 0 && tube.length === capacity && tube.every((c) => c === tube[0]);
 }
 
 function finishedColors(tubes, capacity = DEFAULT_CAPACITY, rules = null) {
   const done = new Set();
   tubes.forEach((t, i) => {
-    if (!isRecipe(rules, i) && isSolvedTube(t, capacity)) done.add(t[0]);
+    if (!isRecipe(rules, i) && isSolvedTube(t, capacity, rules?.hidden?.[i] || 0)) done.add(t[0]);
   });
   return done;
 }
@@ -5046,8 +5061,7 @@ function isSealed(tubes, i, rules) {
 }
 
 // How many layers would move from tube a to tube b (0 means the pour is not legal).
-// opts.frosted: the source has frosted layers, so the player cannot know it is one
-// color all the way down; the 'changes nothing' refusal would tell them.
+// Legal moves use only exposed layers; equivalent-state pruning is solver-only.
 function pourAmount(tubes, a, b, rules, opts = {}) {
   const { capacity } = rulesOf(rules);
   if (a === b) return 0;
@@ -5056,15 +5070,15 @@ function pourAmount(tubes, a, b, rules, opts = {}) {
   if (!from || !to) return 0;
   if (from.length === 0 || to.length >= capacity) return 0;
   if (isSealed(tubes, a, rules) || isSealed(tubes, b, rules)) return 0;
-  const { color, count } = topRun(from);
+  const { color, count } = topRun(from, rules?.hidden?.[a] || 0);
+  if (!count) return 0;
   const { recipe } = rulesOf(rules);
   if (recipe) {
     if (a === recipe.at) return 0; // a note, once in, stays
     if (b === recipe.at) return to.length < recipe.notes.length && recipe.notes[to.length] === color ? 1 : 0;
   }
-  if (to.length > 0 && to[to.length - 1] !== color) return 0;
-  // Pouring a whole single-color bottle into an empty one changes nothing.
-  if (to.length === 0 && count === from.length && !opts.frosted) return 0;
+  if (isSolvedTube(from, capacity, rules?.hidden?.[a] || 0)) return 0;
+  if (to.length > 0 && (to.length <= (rules?.hidden?.[b] || 0) || to[to.length - 1] !== color)) return 0;
   return Math.min(count, capacity - to.length);
 }
 
@@ -5074,12 +5088,13 @@ function pour(tubes, a, b, rules, opts = {}) {
   const next = cloneTubes(tubes);
   const moved = next[a].splice(next[a].length - n, n);
   next[b].push(...moved);
-  return { tubes: next, moved: n, color: moved[0] };
+  const hidden = next.map((t, i) => Math.min(rules?.hidden?.[i] || 0, Math.max(0, t.length - 1)));
+  return { tubes: next, hidden, moved: n, color: moved[0] };
 }
 
 function isWon(tubes, rules) {
   const { capacity } = rulesOf(rules);
-  return recipeDone(tubes, rules) && tubes.every((t, i) => isRecipe(rules, i) || t.length === 0 || isSolvedTube(t, capacity));
+  return recipeDone(tubes, rules) && tubes.every((t, i) => isRecipe(rules, i) || t.length === 0 || isSolvedTube(t, capacity, rules?.hidden?.[i] || 0));
 }
 
 function legalMoves(tubes, rules) {
@@ -5097,7 +5112,7 @@ function legalMoves(tubes, rules) {
 function stateKey(tubes, rules) {
   const { seals, recipe } = rulesOf(rules);
   return tubes
-    .map((t, i) => (recipe && recipe.at === i ? 'r:' : '') + (seals && seals[i] != null ? `s${seals[i]}:` : '') + t.join(','))
+    .map((t, i) => (recipe && recipe.at === i ? 'r:' : '') + (seals && seals[i] != null ? `s${seals[i]}:` : '') + (rules?.hidden?.[i] || 0) + ':' + t.join(','))
     .sort()
     .join('|');
 }
@@ -5449,10 +5464,10 @@ function eventTiles(save, notesDone, daily = null) {
   const ev = save.ev;
   const tiles = [];
   if (daily) tiles.push(['daily', 'Daily Commission', daily.status, daily.ready]);
-  if (isOpen(save, 'drop')) tiles.push(['drop', 'Petal Drop', `${ev.petals} petals`, ev.petals > 0]);
+  if (isOpen(save, 'drop')) tiles.push(['drop', 'Petal Drop', ev.petals > 0 ? `${ev.petals} petals · play` : 'Earn petals by winning', ev.petals > 0]);
   if (save.level >= 2) {
     const run = bayRunning(save);
-    tiles.push(['bay', 'Rose Bay', postDue(save) ? 'A letter waits' : run ? `${run} running` : `${notesDone} / 50 gold notes`, postDue(save)]);
+    tiles.push(['bay', 'Rose Bay', postDue(save) ? 'Claim your letter' : run ? `${run} active events` : `${notesDone} / 50 gold notes`, postDue(save)]);
   }
   const next = [...Object.entries(OPENS), ['daily', DAILY_AT]]
     .sort((a, b) => a[1] - b[1])
@@ -5460,7 +5475,7 @@ function eventTiles(save, notesDone, daily = null) {
   const names = { touch: "Celeste's Touch", drop: 'Petal Drop', race: 'Market Day', night: 'Night Crossing', order: 'Customer orders', daily: 'Daily Commission' };
   const lockTile = next && tiles.length < 3 ? `<div class="ev-tile locked"><span class="ev-ico">?</span><b>${names[next[0]]}</b><span>Opens at Level ${next[1] + 1}</span></div>` : '';
   return `<div class="ev-row">${tiles
-    .map(([k, name, status, ready]) => `<button class="ev-tile ${ready ? 'ready' : ''}" data-ev="${k}"><span class="ev-ico">${ICON[k]}</span><b>${name}</b><span>${status}</span></button>`)
+    .map(([k, name, status, ready]) => `<button class="ev-tile ${ready ? 'ready' : ''}" data-ev="${k}"><span class="ev-ico">${ICON[k]}</span><b>${name}</b>${ready ? '<small class="ev-label">Ready</small>' : ''}<span>${status}</span></button>`)
     .join('')}${lockTile}</div>`;
 }
 // Kept in step with daily.js (DAILY_OPENS), only for the "opens at" tile.
@@ -5488,18 +5503,18 @@ function eventDetail(save, k) {
       kicker: 'Event',
       icon: ICON.touch,
       title: "Celeste's Touch",
-      body: `<div class="touch-big">${drops(ev.touch)}</div>
+      body: `<div class="event-lesson"><span><b>Win</b>First try</span><i>→</i><span><b>3 drops</b>Fill the track</span><i>→</i><span><b>Boost</b>Next puzzle</span></div><div class="touch-big">${drops(ev.touch)}</div>
         <ul class="ev-list"><li><b>1 drop:</b> a free hint</li><li><b>2 drops:</b> two free hints</li><li><b>3 drops:</b> two hints and a bonus spare bottle, ready in Spare</li></ul>
         <p class="ev-small">Win on the first try to fill a drop. Starting over after a pour costs one drop.</p>`,
     };
   if (k === 'race') {
     const r = ev.race;
-    if (!r) return { kicker: 'Event', icon: ICON.race, title: 'Market Day', body: '<p>The next market opens with your next level.</p>' };
+    if (!r) return { kicker: 'Event', icon: ICON.race, title: 'Market Day', body: `<div class="event-lesson"><span><b>Win ${RACE_GOAL}</b>levels</span><i>→</i><span><b>1st place</b>finish ahead</span><i>→</i><span><b>12 petals</b>+ spare</span></div><p>The next market opens with your next level. Rivals are simulated.</p>` };
     const rows = [{ name: 'You', house: 'Maison Celeste', v: r.me, me: true }, ...RIVALS.map((x, k2) => ({ ...x, v: r.rivals[k2] }))]
       .sort((a, b) => b.v - a.v || (a.me ? -1 : 1))
       .map((x) => `<div class="race-row ${x.me ? 'me' : ''}">${x.me ? `<span class="rival me">E</span>` : rivalBadge(x)}<b>${x.name}</b><span>${x.house}</span><em style="--w:${(x.v / RACE_GOAL) * 100}%"></em><i>${x.v}/${RACE_GOAL}</i></div>`)
       .join('');
-    return { kicker: 'Event', icon: ICON.race, title: 'Market Day', body: `<div class="race-board">${rows}</div><p class="ev-small">First to win ${RACE_GOAL} levels gets a spare flacon and 12 petals. Every level you win pays 2 petals.</p>` };
+    return { kicker: 'Event', icon: ICON.race, title: 'Market Day', body: `<div class="event-lesson"><span><b>Win</b>levels</span><i>→</i><span><b>Sell</b>perfumes</span><i>→</i><span><b>Prize</b>spare + petals</span></div><div class="race-board">${rows}</div><p class="ev-small">Simulated rivals. First to win ${RACE_GOAL} levels gets a spare flacon and 12 petals. Every level you win pays 2 petals.</p>` };
   }
   if (k === 'night') {
     const n = ev.night;
@@ -5557,6 +5572,7 @@ function openPetalDrop(root, save, { persist, onClose }) {
   root.innerHTML = `<div class="card pd-card">
     <div class="kicker">Celeste's garden</div>
     <h2>Petal Drop</h2>
+    <p class="pd-instruction">Tap the garden to drop a petal. Fill jars to earn hints, spare bottles and bouquets.</p>
     <div class="pd-track" id="pd-track"></div>
     <div class="pd-set" id="pd-set"></div>
     <canvas id="pd-canvas" width="300" height="340"></canvas>
@@ -6108,7 +6124,7 @@ const { Board } = __r('board');
 const { LEVELS } = __r('levels');
 const { THEME } = __r('theme');
 const { paintScene } = __r('scene');
-const { isSolvedTube, pourAmount, pour, cloneTubes, legalMoves, isWon } = __r('engine');
+const { isSolvedTube, isSealed, pourAmount, pour, cloneTubes, legalMoves, isWon } = __r('engine');
 const { solve } = __r('solver');
 const { stepsToSafe } = __r('rewind');
 const { UNDO_PER_LEVEL, HINTS_PER_LEVEL, starsFor, counterView, nudges, failOffers, hintOutcome, interrupted, spareHelps, startTips } = __r('session');
@@ -6244,14 +6260,7 @@ const board = new Board($('board'), {
   // A pour that cannot happen says why, the first few times (a tester saw the
   // selection jump with no reason given).
   onInvalid: ({ from, to } = {}) => {
-    // Moving a flacon that is one scent all the way down into an empty one changes
-    // nothing, so it is refused; the generic rule text was wrong for it (the target
-    // was empty), a puzzle-expert persona found on Level 15.
     const src = board.tubes[from];
-    if (src && board.tubes[to] && board.tubes[to].length === 0 && src.length && src.every((c) => c === src[0])) {
-      showTip('That bottle is one scent all the way down: moving it changes nothing.', 2800);
-      return;
-    }
     // The crystal recipe flacon has its own rule: name the note it waits for.
     const r = board.rules && board.rules.recipe;
     if (r && to === r.at && src && src.length) {
@@ -6260,7 +6269,14 @@ const board = new Board($('board'), {
       return;
     }
     save.seen.invalid = (save.seen.invalid || 0) + 1;
-    if (save.seen.invalid <= 3) showTip('Pour onto the same color, or into an empty bottle.', 2600);
+    if (save.seen.invalid <= 5) {
+      const dest = board.tubes[to];
+      const message = dest && dest.length >= board.capacity ? 'This bottle is full. Choose another.' :
+        isSealed(board.tubes, to, board.rules) ? 'This bottle is sealed. Finish its matching color first.' :
+        board.done(from) ? 'This perfume is complete. Choose an unfinished bottle.' :
+        'Pour onto the same visible color, or into an empty bottle.';
+      showTip(message, 2600);
+    }
   },
   onCombo: (n) => buzz(n >= 3 ? [20, 30, 20, 30, 40] : [20, 30, 30]),
   onMove: (m) => {
@@ -6442,10 +6458,14 @@ function startLevel(i, { skipIntro = false } = {}) {
   if (!order && EV.orderDue(save, current, lv)) {
     const res = solve(board.tubes, { rules: board.rules, limit: 60000 });
     let t = cloneTubes(board.tubes);
+    let simRules = { ...board.rules, hidden: board.hidden.slice() };
     let first = null;
     for (const [a, b] of res.moves || []) {
-      t = pour(t, a, b, board.rules)?.tubes || t;
-      if (isSolvedTube(t[b], board.capacity)) {
+      const next = pour(t, a, b, simRules);
+      if (!next) break;
+      t = next.tubes;
+      simRules = { ...simRules, hidden: next.hidden };
+      if (!board.isRecipe(b) && isSolvedTube(t[b], board.capacity, next.hidden[b])) {
         first = t[b][0];
         break;
       }
@@ -6590,7 +6610,7 @@ function renderOrder() {
 
 function renderEssences() {
   const colors = [...new Set((daily || LEVELS[current]).tubes.flat())].sort((a, b) => a - b);
-  const done = new Set(board.tubes.filter((t) => isSolvedTube(t, board.capacity)).map((t) => t[0]));
+  const done = new Set(board.tubes.filter((t, i) => !board.isRecipe(i) && board.done(i)).map((t) => t[0]));
   // A one-colour level has nothing to track; a lone dot there reads as a stray mark.
   $('essences').hidden = colors.length < 2;
   $('essences').innerHTML = colors
@@ -6831,7 +6851,7 @@ function flaconArt(kind) {
       if (recipe && k >= 2)
         return `<rect x="19" y="${bottom - (k + 1) * lh + 1}" width="32" height="${lh - 2}" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="1.4" stroke-dasharray="3 2"/>`;
       return `<rect x="17" y="${bottom - (k + 1) * lh}" width="36" height="${lh}" fill="${frosted ? '#ddd2da' : c}"/>${
-        frosted ? `<text x="35" y="${bottom - k * lh - 2}" font-size="8" text-anchor="middle" fill="#8a6f80" font-weight="700">?</text>` : ''
+        frosted ? `<text x="35" y="${bottom - k * lh - 2}" font-size="9" text-anchor="middle" fill="#392a36" font-weight="900">?</text>` : ''
       }`;
     })
     .join('');
@@ -7336,7 +7356,7 @@ function levelBook(card, chapter) {
     const st = save.stars[i] || 0;
     const tag = LEVELS[i].tag;
     return `<button class="book-lv ${open ? '' : 'locked'} ${i === current ? 'now' : ''} ${tag ? 'tag-' + tag : ''}" data-lv="${i}" ${open ? '' : 'disabled'}>
-      <b>${i + 1}</b><span>${open ? [0, 1, 2].map((k) => `<i class="${k < st ? 'on' : ''}"></i>`).join('') : ''}</span></button>`;
+      <b>${i + 1}</b>${tag ? `<small class="book-tag">${tag === 'super' ? 'SUPER' : 'HARD'}</small>` : ''}<span>${open ? [0, 1, 2].map((k) => `<i class="${k < st ? 'on' : ''}"></i>`).join('') : ''}</span></button>`;
   }).join('');
   const total = Object.values(save.stars).reduce((a, b) => a + b, 0);
   let box = card.querySelector('.book');
@@ -7565,6 +7585,8 @@ function openHome() {
   const dailyTile = save.level >= DAILY.DAILY_OPENS ? { status: DAILY.dailyStatus(save), ready: !DAILY.doneToday(save) } : null;
   row.innerHTML = EV.eventTiles(save, notesGold, dailyTile);
   card.querySelector('h2').after(row.firstElementChild);
+  const eventHeading = document.createElement('p'); eventHeading.className = 'event-section-label'; eventHeading.textContent = 'Around Rose Bay';
+  card.querySelector('.ev-row').before(eventHeading);
   if (openSlots(save).length) {
     const sb = document.createElement('button');
     sb.className = 'btn ghost style-entry';
@@ -8008,7 +8030,7 @@ function stepsToSafe(history, current, rules, solve, { max = 12, limit = 40000 }
   for (let k = 1; k <= Math.min(max, history.length); k++) {
     const snap = history[history.length - k];
     if (snap.tubes.length !== width) return null;
-    const res = solve(snap.tubes, { rules, limit });
+    const res = solve(snap.tubes, { rules: { ...rules, hidden: snap.hidden }, limit });
     if (res.solvable) return k;
   }
   return null;
@@ -8993,7 +9015,7 @@ function failOffers({ undoLeft = 0, rewind = 0, spares = 0, bottleHelps = false 
 // Whether one more empty bottle makes this board finishable (a search that runs
 // out of budget does not count as yes).
 function spareHelps(tubes, rules, solve, limit = 120000) {
-  const r = { ...rules, seals: rules.seals ? [...rules.seals, null] : null };
+  const r = { ...rules, seals: rules.seals ? [...rules.seals, null] : null, hidden: [...(rules.hidden || tubes.map(() => 0)), 0] };
   return !!solve([...tubes, []], { rules: r, limit }).solvable;
 }
 
@@ -9101,12 +9123,13 @@ function solve(start, { rules = {}, limit = 200000 } = {}) {
     return top;
   };
 
-  push({ tubes: start, g: 0, f: 2 * heuristic(start, rules), key: startKey });
+  push({ tubes: start, hidden: start.map((t, i) => rules.hidden?.[i] || 0), g: 0, f: 2 * heuristic(start, rules), key: startKey });
   let explored = 0;
   while (heap.length > 0) {
     const node = pop();
     explored++;
-    if (isWon(node.tubes, rules)) {
+    const nodeRules = { ...rules, hidden: node.hidden };
+    if (isWon(node.tubes, nodeRules)) {
       const path = [];
       let k = node.key;
       while (seen.get(k)) {
@@ -9117,12 +9140,12 @@ function solve(start, { rules = {}, limit = 200000 } = {}) {
       return { solvable: true, moves: path.reverse(), explored };
     }
     if (explored > limit) break;
-    for (const [a, b] of legalMoves(node.tubes, rules)) {
-      const res = pour(node.tubes, a, b, rules);
-      const key = stateKey(res.tubes, rules);
+    for (const [a, b] of legalMoves(node.tubes, nodeRules)) {
+      const res = pour(node.tubes, a, b, nodeRules);
+      const key = stateKey(res.tubes, { ...nodeRules, hidden: res.hidden });
       if (seen.has(key)) continue;
       seen.set(key, { prev: node.key, move: [a, b] });
-      push({ tubes: res.tubes, g: node.g + 1, f: node.g + 1 + 2 * heuristic(res.tubes, rules), key });
+      push({ tubes: res.tubes, hidden: res.hidden, g: node.g + 1, f: node.g + 1 + 2 * heuristic(res.tubes, rules), key });
     }
   }
   // exhausted: every reachable state was searched, so "unsolvable" is certain.
@@ -9149,19 +9172,20 @@ function stuckRate(start, { rules = {}, runs = 200, seed = 7, maxMoves = 300 } =
   let totalMoves = 0;
   for (let r = 0; r < runs; r++) {
     let tubes = start;
+    let runRules = { ...rules };
     let last = null;
-    const visited = new Set([stateKey(tubes, rules)]);
+    const visited = new Set([stateKey(tubes, runRules)]);
     let won = false;
     for (let step = 0; step < maxMoves; step++) {
-      if (isWon(tubes, rules)) {
+      if (isWon(tubes, runRules)) {
         won = true;
         break;
       }
-      const options = legalMoves(tubes, rules).filter(([a, b]) => !(last && last[0] === b && last[1] === a));
+      const options = legalMoves(tubes, runRules).filter(([a, b]) => !(last && last[0] === b && last[1] === a));
       const scored = [];
       for (const [a, b] of options) {
-        const res = pour(tubes, a, b, rules);
-        const key = stateKey(res.tubes, rules);
+        const res = pour(tubes, a, b, runRules);
+        const key = stateKey(res.tubes, { ...runRules, hidden: res.hidden });
         if (visited.has(key)) continue;
         const to = res.tubes[b];
         let score = rand();
@@ -9175,6 +9199,7 @@ function stuckRate(start, { rules = {}, runs = 200, seed = 7, maxMoves = 300 } =
       scored.sort((x, y) => y.score - x.score);
       const pick = scored[0];
       tubes = pick.res.tubes;
+      runRules = { ...runRules, hidden: pick.res.hidden };
       visited.add(pick.key);
       last = pick.move;
       totalMoves++;
