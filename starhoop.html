@@ -3037,12 +3037,21 @@ i.ic-gear { width: 18px; height: 18px; }
     return null;
   }
 
+  // keep the level tip clear of the hoop counter and the Rules button above it on every screen size
+  function clearTipOfHud() {
+    const tipEl = $('g-tip'); tipEl.style.top = '';
+    const above = [...document.querySelectorAll('#g-hoops .hb, #g-hoops .rules-btn')].map((e) => e.getBoundingClientRect().bottom).filter((y) => y > 0);
+    if (!above.length) return;
+    const need = Math.max(...above) + 8, now = parseFloat(getComputedStyle(tipEl).top) || 0;
+    if (need > now) tipEl.style.top = need + 'px';
+  }
+  addEventListener('resize', () => { if (tipShown) clearTipOfHud(); });
   function showTip() {
     const tip = level.id === 1 ? 'Pull down anywhere to aim up. Fly through the pink hoop, then reach the beacon.' : level.tip || (level.id <= 9 ? 'Pull opposite the direction you want to fly. Light every hoop, then reach the beacon.' : 'Light all hoops in one shot, then reach the beacon.');
     tipShown = false;
     spot = null;
     if (tip && (!save.tips[level.id] || level.id <= 3)) {
-      $('g-tip').textContent = tip; $('g-tip').classList.add('on'); tipShown = true;
+      $('g-tip').textContent = tip; $('g-tip').classList.add('on'); tipShown = true; clearTipOfHud(); requestAnimationFrame(clearTipOfHud);
       spot = spotFor(level);
       placeTip();
     } else $('g-tip').classList.remove('on');
@@ -3118,6 +3127,7 @@ i.ic-gear { width: 18px; height: 18px; }
     const rule = document.createElement('button'); rule.className='rules-btn'; rule.textContent='Rules'; rule.setAttribute('aria-label','Explain this level’s mechanics');
     rule.onclick = e => { e.stopPropagation(); if (ready && !comet) { Audio.soft(); mechanicCard(boardRules(level), false, false); } };
     el.appendChild(rule);
+    if (tipShown) clearTipOfHud();
   }
   function renderSight() {
     const b = $('g-sight');
