@@ -4013,11 +4013,11 @@ i.ic-gear { width: 18px; height: 18px; }
     save.shower.announce = false; persist();
     if (!save.shower.seen) {
       openCard('<h2>Comet Shower</h2><p class="sub">Your wins filled the meter</p>' +
-        '<div class="event-brief"><span><b>' + save.shower.shots + '</b>Comets</span><i>→</i><span><b>+5–50</b>Land on pads</span><i>→</i><span><b>Dust</b>Buy Long Sight</span></div><p>Drag back and release. Aim around the planet toward a numbered pad.</p>' +
+        '<div class="event-brief"><span><b>' + save.shower.shots + '</b>Comets</span><i>→</i><span><b>+5 to 50</b>Land on pads</span><i>→</i><span><b>Dust</b>Buy Long Sight</span></div><p>Drag back and release. Aim around the planet toward a numbered pad.</p>' +
         '<p>Each pad shows its stardust payout. The center pays 50. Spend '+Meta.LONGSIGHT_PRICE+' stardust to preview one comet’s full flight with Long Sight.</p><p class="note">Keep up to '+Meta.SHOWER_CARRY_CAP+' shots. Play some to make room for more.</p>' +
         '<div class="btns"><button class="btn primary" id="b-go">Play now</button><button class="btn" id="b-later">Later</button></div>');
     } else {
-      openCard('<h2>Comet Shower is ready</h2><p class="sub">' + save.shower.shots + (save.shower.shots === 1 ? ' shot' : ' shots') + ' ready</p><p>Land on pads to earn 5–50 stardust per shot. '+Meta.LONGSIGHT_PRICE+' stardust buys Long Sight to preview one full flight. Store up to '+Meta.SHOWER_CARRY_CAP+' shots.</p>' +
+      openCard('<h2>Comet Shower is ready</h2><p class="sub">' + save.shower.shots + (save.shower.shots === 1 ? ' shot' : ' shots') + ' ready</p><p>Land on pads to earn 5 to 50 stardust per shot. '+Meta.LONGSIGHT_PRICE+' stardust buys Long Sight to preview one full flight. Store up to '+Meta.SHOWER_CARRY_CAP+' shots.</p>' +
         '<div class="btns"><button class="btn primary" id="b-go">Play now</button><button class="btn" id="b-later">Later</button></div>');
     }
     const acknowledge = () => { save.shower.seen = true; persist(); };
