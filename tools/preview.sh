@@ -1,5 +1,6 @@
 #!/bin/sh
 # Uploads the current builds as development previews. The public GitHub Pages release is not touched.
+# Preview links ask for a Vercel login; NAME-dev.vercel.app is the open address of the first upload.
 set -e
 cd "$(dirname "$0")/.."
 node tools/build.mjs >/dev/null

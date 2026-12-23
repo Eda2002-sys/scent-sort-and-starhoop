@@ -411,7 +411,7 @@ function startLevel(i, { skipIntro = false } = {}) {
   }
 
   // After the tips: a tip resets the top band, which brought the essence row back
-  // under the pill (two reviewers saw the pill over the dots from Level 10).
+  // under the pill (two players saw the pill over the dots from Level 10).
   showPill();
   updateGuide();
   $('overlay').hidden = true;
@@ -1771,6 +1771,6 @@ else
       startLevel(!save.resume && save.stars[current] && !storyComplete() ? LEVELS.findIndex((_,i) => !save.stars[i]) : current);
     },
   });
-// Console hook for reviewers and tools/qa (the rules travel with it, so the QA
+// Console hook for testing and tools/qa (the rules travel with it, so the QA
 // scenarios run on the single-file public build too). Nothing on screen uses it.
 window.__game = { board, startLevel, LEVELS, save, openHome, qa: { solve, legalMoves, pour, isWon } };
