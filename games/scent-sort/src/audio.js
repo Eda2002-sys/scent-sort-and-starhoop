@@ -410,6 +410,18 @@ function startMusic() {
 }
 
 // A notebook page turns: paper rustle and one soft chime.
+// The Perfume Atelier: a drop of each note into the glass (base, heart, top rise in
+// pitch), and the finished flacon being named.
+export function sfxNoteDrop(k) {
+  tone({ freq: note([0, 2, 4][k] ?? 0, 0) * 2.2, slideTo: note([0, 2, 4][k] ?? 0, 0), dur: 0.16, gain: 0.07, verb: 0.5 });
+  noise({ at: 0.05, dur: 0.22, gain: 0.03, freq: 900 + k * 420, q: 3, wobble: 14 });
+  celesta(note([0, 2, 4][k] ?? 0, 1), 0.07, 0.06);
+}
+export function sfxFlaconDone() {
+  crystal(note(4, 1), 0, 0.06, 1.8);
+  [0, 2, 4, 5].forEach((d, i) => harp(note(d, 1), 0.1 + i * 0.09, 0.055));
+  sparkle(0.45, 7, 0.022, 0.5);
+}
 export function sfxPage() {
   noise({ dur: 0.28, gain: 0.07, freq: 2500, q: 0.6, slideTo: 1200, verb: 0.4 });
   noise({ at: 0.12, dur: 0.18, gain: 0.05, freq: 3500, q: 0.8, slideTo: 1800, verb: 0.4 });

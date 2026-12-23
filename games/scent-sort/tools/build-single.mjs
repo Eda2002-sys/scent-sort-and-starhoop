@@ -14,9 +14,9 @@ function transform(name, code) {
   const out = code
     .split('\n')
     .map((line) => {
-      let m = line.match(/^import \* as (\w+) from '\.\/(\w+)\.js';$/);
+      let m = line.match(/^import \* as (\w+) from '\.\/([\w-]+)\.js';$/);
       if (m) return `const ${m[1]} = __r('${m[2]}');`;
-      m = line.match(/^import \{([^}]+)\} from '\.\/(\w+)\.js';$/);
+      m = line.match(/^import \{([^}]+)\} from '\.\/([\w-]+)\.js';$/);
       if (m) return `const {${m[1].replace(/(\w+) as (\w+)/g, '$1: $2')}} = __r('${m[2]}');`;
       if (/^import /.test(line)) throw new Error(`${name}: unsupported import: ${line}`);
       m = line.match(/^export (async function\*?|function\*?|class|const|let|var) (\w+)/);

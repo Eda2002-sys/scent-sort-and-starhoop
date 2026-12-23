@@ -15,6 +15,10 @@ import { SHELVES } from './shelves.js';
 import { DECOR, initDecor, openSlots } from './decor.js';
 import * as DAILY from './daily.js';
 import { loadSave, storeSave } from './save.js';
+import { loadFlags, flagOn } from './flags.js';
+import * as AT from './atelier.js';
+import { flaconSvg, noteGlyph, roomImage } from './atelier-art.js';
+import { openAtelier } from './atelier-ui.js';
 
 const $ = (id) => document.getElementById(id);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -73,6 +77,7 @@ function localStore() {
     return { getItem: () => null, setItem: () => {} };
   }
 }
+loadFlags(localStore(), location.search);
 const save = loadSave(localStore());
 save.settings = Object.assign({ sound: true, symbols: false, fast: false }, save.settings);
 const persist = () => storeSave(localStore(), save);
@@ -84,6 +89,7 @@ if (!save.ev.hintStock) {
   save.ev.bonusHints += 3;
 }
 initDecor(save);
+if (flagOn('atelier')) AT.initAtelier(save);
 // A board saved mid-level is resumed, so a reload is not a restart. Only an attempt
 // with nothing to resume (an older save) still counts as starting over.
 const canResume = (i) => save.resume && save.resume.level === i;
@@ -200,10 +206,35 @@ const board = new Board($('board'), {
   },
 });
 
+// The player's perfumes that stand in the shop. The drawings load after the first
+// paint, so the room is painted once more when they are ready.
+function shopCreations() {
+  if (!flagOn('atelier')) return [];
+  return AT.displayed(save).map((c) => roomImage(c, () => repaint())).filter(Boolean);
+}
+const atelierOpen = () => flagOn('atelier') && AT.isOpen(save);
+const goAtelier = (start) => openAtelier($('overlay'), save, { persist, repaint, reduced: reducedMotion }, start);
+// Shown once, after the win that opens it. It can be left for later.
+function atelierInvite() {
+  save.atelier.met = true;
+  persist();
+  return new Promise((resolve) => {
+    const el = overlay(`<div class="kicker">New in the shop</div>
+      <h2>The Perfume Atelier</h2>
+      <div class="at-invite">${['tidemint', 'moonrose', 'driftcedar'].map((id) => noteGlyph(id, 46)).join('')}</div>
+      <p>Celeste’s workbench is yours. Choose three notes, a bottle and a name, and make a perfume nobody has made before.</p>
+      ${say('elodie', 'joy', 'Five recipes were hers. This one can be mine.')}
+      <button class="btn" id="at-open">Open the Atelier</button><button class="btn ghost" id="at-later">Later</button>
+      <p class="ev-small">You find it at Home, under Shelf.</p>`);
+    el.querySelector('#at-open').onclick = async () => { sfx.sfxTap(); await goAtelier('new'); resolve(); };
+    el.querySelector('#at-later').onclick = () => { sfx.sfxTap(); resolve(); };
+  });
+}
+
 let paintedChapter = -1;
 function repaint() {
   paintedChapter = chapterOf(current);
-  paintScene($('scene'), { chapter: paintedChapter, display: CHAPTERS.map((p, k) => ({ color: p.color, done: k < save.perfumes })), decor: save.decor, bouquets: Array.from({ length: Math.min(5, save.ev.bouquets) }, (_, k) => EV.flowerOf(k)) });
+  paintScene($('scene'), { chapter: paintedChapter, display: CHAPTERS.map((p, k) => ({ color: p.color, done: k < save.perfumes })), decor: save.decor, bouquets: Array.from({ length: Math.min(5, save.ev.bouquets) }, (_, k) => EV.flowerOf(k)), creations: shopCreations() });
   board.resize();
   paintBackdrop();
 }
@@ -892,6 +923,7 @@ function win() {
   renderOrder();
   attemptFailed = false;
   const pages = EV.payAlbumPages(save);
+  const newNotes = firstClear && atelierOpen() && current >= AT.OPENS_AT ? AT.newAt(current) : [];
   if (evr.card && pages.length) evr.chips = evr.chips.replace('</div>', `<span class="chip">${EV.ICON.album}Gold label · +${15 * pages.length} petals</span></div>`);
   if (evr.card && pages.length) {
     /* chip added above */
@@ -920,6 +952,10 @@ function win() {
   const nextLine = chapterReady
     ? `<p>${CHAPTERS[ch].title} is complete. A gift for ${CHAPTERS[ch].for.replace(/\.$/, '')}.<br/>+1 spare bottle</p>`
     : complete ? '<p>All 50 blends complete. +1 spare bottle</p>' : last && !storyComplete() ? '<p>Finish the remaining blends to open the last letter.</p>' : '';
+  if (newNotes.length) {
+    const chip = newNotes.map((n) => `<span class="chip">${noteGlyph(n.id, 20)}New note: ${n.name}</span>`).join('');
+    evr.chips = evr.chips ? evr.chips.replace('</div>', chip + '</div>') : `<div class="ev-chips">${chip}</div>`;
+  }
   // The headline matches the stars: praise words only for a three-star blend.
   const titles = stars === 3 ? ['Exquisite!', 'Divine!', 'Perfect blend!', 'Beautiful!'] : stars === 2 ? ['Lovely!', 'Well blended!', 'Nicely done!'] : ['Blended!', 'Done!', 'It holds together!'];
   const pyramid = pyramidHtml(lv);
@@ -964,6 +1000,7 @@ function win() {
     };
     if (lv.finale) return chapterEnd(won, evr.card);
     await playAfter();
+    if (firstClear && atelierOpen() && !save.atelier.met) await atelierInvite();
     if (save.stars[won + 1] && save.stars[LEVELS.length - 1] && !storyComplete()) return openHome('Levels');
     startLevel(won + 1);
   };
@@ -1626,7 +1663,7 @@ function openHome(section = 'Events') {
   const row = document.createElement('div');
   const dailyTile = save.level >= DAILY.DAILY_OPENS ? { status: DAILY.dailyStatus(save), ready: !DAILY.doneToday(save) } : null;
   if (daily && dailyTile) dailyTile.status = pausedFailure ? 'Recovery options' : 'Resume commission';
-  row.innerHTML = EV.eventTiles(save, notesGold, dailyTile, daily ? save.resume?.order : order);
+  row.innerHTML = EV.eventTiles(save, notesGold, dailyTile, daily ? save.resume?.order : order, flagOn('atelier') ? [['Perfume Atelier', AT.OPENS_AT]] : []);
   card.querySelector('h2').after(row.firstElementChild);
   if (openSlots(save).length) {
     const sb = document.createElement('button');
@@ -1639,6 +1676,20 @@ function openHome(section = 'Events') {
       openHome('Shelf');
     };
     card.querySelector('.shelf').after(sb);
+  }
+  if (atelierOpen()) {
+    const made = save.atelier.creations;
+    const ab = document.createElement('button');
+    ab.className = 'at-entry';
+    ab.type = 'button';
+    ab.innerHTML = `<span class="at-entry-art">${flaconSvg(made[made.length - 1] || { top: 'tidemint', heart: 'moonrose', base: 'driftcedar', bottle: 'shell' }, { size: 44, name: '' })}</span>
+      <span><b>Perfume Atelier</b><small>${made.length ? `${made.length} of your own ${made.length === 1 ? 'perfume' : 'perfumes'}` : 'Create a perfume of your own'}</small></span>`;
+    ab.onclick = async () => {
+      sfx.sfxTap();
+      await goAtelier();
+      openHome('Shelf');
+    };
+    card.querySelector('.shelf').after(ab);
   }
   card.classList.add('shop-home');
   const hero = document.createElement('div');
@@ -1664,7 +1715,7 @@ function openHome(section = 'Events') {
   const panel = document.createElement('div');
   panel.className = 'shop-panel';
   card.querySelector('#shelf-go').before(nav, panel);
-  const sections = { Events: '.ev-row', Levels: '.book', Shelf: '.shelf, .style-entry, .clues' };
+  const sections = { Events: '.ev-row', Levels: '.book', Shelf: '.shelf, .at-entry, .style-entry, .clues' };
   for (const [name, selector] of Object.entries(sections)) {
     const part = document.createElement('div');
     part.dataset.section = name;
@@ -1673,6 +1724,7 @@ function openHome(section = 'Events') {
     const button = document.createElement('button');
     button.textContent = name === 'Events' ? 'Home' : name;
     button.dataset.tab=name;
+    if (name === 'Shelf' && atelierOpen() && !save.atelier.met) button.classList.add('has-new');
     button.onclick = () => { sfx.sfxTap(); select(name); };
     nav.append(button);
   }
