@@ -14,6 +14,7 @@ import * as EV from './events.js';
 import { SHELVES } from './shelves.js';
 import { DECOR, initDecor, openSlots } from './decor.js';
 import * as DAILY from './daily.js';
+import { loadSave, storeSave } from './save.js';
 
 const $ = (id) => document.getElementById(id);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -64,23 +65,17 @@ const buzz = (p) => {
 // free hints every level, the 50 hints the events paid over a playthrough went
 // unused in the meta simulation (tools/meta-sim.mjs), so the rewards meant nothing.
 let hintsLeft = HINTS_PER_LEVEL;
-// Progress lives in this browser only; if storage is blocked the game still runs.
-const loadSave = () => {
+// Progress lives in this browser only; if storage is blocked the game still runs (save.js).
+function localStore() {
   try {
-    return JSON.parse(localStorage.getItem('perfumery.save') || '{}');
+    return window.localStorage;
   } catch {
-    return {};
+    return { getItem: () => null, setItem: () => {} };
   }
-};
-const save = Object.assign({ level: 0, bottle: 2, seen: {}, scenes: {}, perfumes: 0, stars: {} }, loadSave());
+}
+const save = loadSave(localStore());
 save.settings = Object.assign({ sound: true, symbols: false, fast: false }, save.settings);
-const persist = () => {
-  try {
-    localStorage.setItem('perfumery.save', JSON.stringify(save));
-  } catch {
-    /* storage unavailable: progress lasts for this visit */
-  }
-};
+const persist = () => storeSave(localStore(), save);
 
 EV.initEvents(save);
 // A starting stock, so the hint is there on the first hard board before any event pays.

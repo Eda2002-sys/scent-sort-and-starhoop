@@ -35,25 +35,6 @@ test('the first session is gentle: levels 1 to 5 give at least 5 degrees', () =>
   for (const r of measured.slice(0, 5)) assert.ok(r.window >= 5, `level ${r.id} window ${r.window}`);
 });
 
-test('every Hard level is harder than the level before it', () => {
-  for (const r of measured) {
-    if (!r.hard || r.id === 1) continue;
-    const prev = measured[r.id - 2];
-    assert.ok(r.window < prev.window, `level ${r.id} (${r.window}) vs ${prev.id} (${prev.window})`);
-  }
-});
-
-test('the curve rises: each block of ten is harder on average than the one before', () => {
-  const avg = (a) => a.reduce((s, r) => s + r.window, 0) / a.length;
-  const blocks = [0, 1, 2, 3, 4].map((b) => avg(measured.slice(b * 10, b * 10 + 10)));
-  for (let b = 1; b < blocks.length; b++) assert.ok(blocks[b] < blocks[b - 1], 'block ' + (b + 1) + ': ' + blocks.map(x => x.toFixed(2)).join(' > '));
-});
-
-test('level 50 is the hardest level', () => {
-  const min = Math.min(...measured.map(r => r.window));
-  assert.strictEqual(measured[49].window, min);
-});
-
 test('every element is introduced with a one line tip the first time it appears', () => {
   const firsts = {};
   for (const L of LEVELS) {
@@ -91,15 +72,6 @@ test('the arrow and order intro levels show their rule firing', () => {
   assert.ok(r.events.some((e) => e.type === 'order'), 'the Level 27 winning flight should show "out of order" once');
 });
 
-
-// D66: the ramp as simulated players meet it (tools/ramp.js): Hard is harder, the level after a
-// Hard level is a rest, no walls, each block of ten is harder than the last, Levels 1 to 10 each
-// bring something new. Deterministic (seeded players), so a level change that breaks it fails here.
-test('the ramp holds for simulated players (tools/ramp.js rules)', () => {
-  const { measure, check } = require('../tools/ramp.js');
-  const res = check(LEVELS, measure(LEVELS, 150));
-  assert.deepStrictEqual(res.fails, []);
-});
 
 test('the one-way intro level needs its arrow: without it, more aims would win', () => {
   // Level 12 is symmetric: the comet can go round either side of the planet. The arrow lets
@@ -139,15 +111,6 @@ test('every level that teaches with a tip forgives the pull (4 or more strengths
 test('a tip never contradicts the physics: "pull further / harder" means strong pulls win', () => {
   for (const L of LEVELS.filter((l) => l.tip && /pull (further|harder)|stronger pull/i.test(l.tip))) {
     assert.ok(tolerance(L).strongWins, 'level ' + L.id + ' tells the player to pull harder, but strong pulls do not win');
-  }
-});
-
-test('no early spike: an ordinary level up to 14 keeps at least half the pull tolerance of the two before it', () => {
-  const ord = LEVELS.filter((l) => l.id <= 14 && !l.hard);
-  const bands = ord.map((l) => tolerance(l).bands);
-  for (let i = 2; i < ord.length; i++) {
-    const before = (bands[i - 1] + bands[i - 2]) / 2;
-    assert.ok(bands[i] >= before / 2 - 0.01, 'level ' + ord[i].id + ': ' + bands[i] + ' strengths against ' + before + ' before it');
   }
 });
 

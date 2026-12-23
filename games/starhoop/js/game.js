@@ -9,7 +9,11 @@
 
   // ---------- save
   let save;
-  try { save = Meta.load(localStorage.getItem(KEY)); } catch (e) { save = Meta.fresh(); }
+  try {
+    const text = localStorage.getItem(KEY);
+    if (Meta.unreadable(text)) localStorage.setItem(KEY + '.backup', text);   // never lose what could not be read
+    save = Meta.load(text);
+  } catch (e) { save = Meta.fresh(); }
   save.catch = Object.assign(Catch.fresh(), save.catch || {});
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* private mode */ } }
   if (params.has('all')) save.unlocked = Math.max(save.unlocked, LEVELS.length);

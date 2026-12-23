@@ -45,16 +45,38 @@
     };
   }
 
+  /* Opens a save and repairs it field by field: what is missing or damaged gets its default, the
+     rest is kept. One bad field used to stop the game from opening. A save from a newer build is
+     kept too (it used to be replaced by an empty one). */
+  const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  const count = (v, d, max) => typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(max || 1e6, Math.floor(v))) : d;
   function load(raw) {
-    try {
-      const s = JSON.parse(raw);
-      if (!s || s.v !== 1) return fresh();
-      const f = fresh();
-      return Object.assign(f, s, {
-        shower: Object.assign(f.shower, s.shower), run: Object.assign(f.run, s.run),
-        settings: Object.assign(f.settings, s.settings)
-      });
-    } catch (e) { return fresh(); }
+    const f = fresh();
+    let s;
+    try { s = JSON.parse(raw); } catch (e) { return f; }
+    if (!isObj(s) || !(s.v >= 1)) return f;
+    const part = (k) => Object.assign({}, f[k], isObj(s[k]) ? s[k] : {});
+    const out = Object.assign({}, f, s, { shower: part('shower'), run: part('run'), settings: part('settings'), tips: part('tips'), dustBest: part('dustBest') });
+    if ('catch' in s && !isObj(s.catch)) delete out.catch;
+    const stars = {};
+    for (const [k, v] of Object.entries(isObj(s.stars) ? s.stars : {})) if (+k >= 1 && +k <= 50 && v >= 1) stars[k] = Math.min(3, Math.floor(v));
+    out.stars = stars;
+    // the furthest level is never behind a level already won
+    const won = Object.keys(stars).map(Number);
+    out.unlocked = Math.max(1, count(s.unlocked, 1, 51), won.length ? Math.max.apply(null, won) + 1 : 1);
+    for (const k of ['dust', 'longSight', 'streak', 'bestStreak', 'plays', 'wins', 'fails']) out[k] = count(s[k], f[k]);
+    out.trails = Array.isArray(s.trails) ? s.trails.filter((t) => TRAILS[t]) : [];
+    if (!out.trails.includes('comet')) out.trails.unshift('comet');
+    if (!TRAILS[out.trail]) out.trail = 'comet';
+    out.constellations = Array.isArray(s.constellations) ? s.constellations : [];
+    for (const k of ['charge', 'shots', 'total']) out.shower[k] = count(out.shower[k], 0);
+    for (const k of ['stage', 'wins']) out.run[k] = count(out.run[k], 0);
+    return out;
+  }
+  /* True when the stored text holds something this build could not read as a save. */
+  function unreadable(raw) {
+    if (!raw) return false;
+    try { const s = JSON.parse(raw); return !isObj(s) || !(s.v >= 1); } catch (e) { return true; }
   }
 
   function starsFor(cometsUsed) { return Math.max(1, 4 - cometsUsed); }
@@ -171,6 +193,6 @@
 
   return { COMETS, SHOWER_UNLOCK, SHOWER_FULL, SHOWER_SHOTS, SHOWER_CARRY_CAP, RUN_UNLOCK, RUN_LEN,
     LONGSIGHT_PRICE, LONGSIGHT_GIFT_AT, CONSTELLATIONS, TRAILS,
-    fresh, load, starsFor, constellationOf, totalStars, finishLevel, chargeShower,
+    fresh, load, unreadable, starsFor, constellationOf, totalStars, finishLevel, chargeShower,
     canStartRun, startRun, advanceRun, spendShowerShot, buyLongSight };
 });
