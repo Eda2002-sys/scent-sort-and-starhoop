@@ -224,12 +224,13 @@ export function sceneAfter(levelIndex) {
 
 // Plays a scene as a visual novel: portrait, name plate, text that types in.
 // Tap to advance (a tap while typing shows the whole line), Skip ends it.
-export function playScene(root, id) {
-  const lines = SCENES[id];
-  if (!lines) return Promise.resolve();
+export const playScene = (root, id) => (SCENES[id] ? playLines(root, SCENES[id]) : Promise.resolve());
+// later: adds a second button that leaves for now; the promise then gives 'later'.
+export function playLines(root, lines, { later = false } = {}) {
   return new Promise((resolve) => {
     root.innerHTML = `
       <div class="story">
+        ${later ? '<button class="story-skip story-later" type="button">Later</button>' : ''}
         <button class="story-skip" type="button">Skip</button>
         <div class="story-stage"></div>
         <div class="story-box">
@@ -248,11 +249,11 @@ export function playScene(root, id) {
     let full = '';
     let lastWho = null;
 
-    const finish = () => {
+    const finish = (how) => {
       clearInterval(typing);
       root.hidden = true;
       root.innerHTML = '';
-      resolve();
+      resolve(how);
     };
     const typeIn = (text) => {
       full = text;
@@ -299,6 +300,7 @@ export function playScene(root, id) {
       typeIn(line.text);
     };
     root.querySelector('.story').addEventListener('click', (e) => {
+      if (e.target.closest('.story-later')) return finish('later');
       if (e.target.closest('.story-skip')) return finish();
       next();
     });

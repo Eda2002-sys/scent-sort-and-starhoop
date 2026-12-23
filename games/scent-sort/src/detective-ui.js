@@ -10,6 +10,40 @@ import * as sfx from './audio.js';
 const CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five'];
 
+// The samples of a letter: a few notes for each layer.
+export const trayHtml = (tray, d) => `<div class="sd-tray">${A.LAYERS.map((l, k) => `<section class="at-shelf" role="group" aria-label="${l.name} note"><div class="at-row n${tray[k].length}"><h3>${l.name}</h3>${tray[k].map((id) => {
+  const n = A.ingredient(id);
+  return `<button type="button" class="at-note" data-l="${l.id}" data-id="${id}" aria-pressed="${d[l.id] === id}" aria-label="${n.name}: ${words(n)}">${noteGlyph(id, 40)}<b>${n.name}</b><span>${dots(n)}</span></button>`;
+}).join('')}</div></section>`).join('')}</div>`;
+// What a letter asks for: spelled out in tier 0, half of it in tier 1, nothing in tier 2.
+export function asksHtml(b, d) {
+  if (b.tier === 2) return 'The notebook explains every marked word.';
+  const p = A.profile(d);
+  return b.clues.map(([kind, trait], i) => {
+    const k = A.TRAITS.findIndex((t) => t.id === trait);
+    const word = b.tier === 0 ? A.TRAITS[k].name : D.phrases(b)[i].split(' ').slice(-1)[0];
+    return `<span><b>${word}</b> ${D.STRENGTH[kind].rule}${b.tier === 0 ? `<i>now ${p[k]}</i>` : ''}</span>`;
+  }).join('');
+}
+export const letterHtml = (b, marks = null) => {
+  let i = 0;
+  return b.letter.replace(/\{([^}]+)\}/g, (_, p) => `<mark class="${marks ? (marks[i].ok ? 'yes' : 'not') : ''}" data-c="${i++}">${p}</mark>`);
+};
+// The notebook with the meaning of every marked word, over the page it is opened from.
+export function showNotebook(el) {
+  const layer = document.createElement('div');
+  layer.className = 'nb-layer';
+  layer.innerHTML = `<div class="card nb-card sd-dict" role="dialog" aria-label="Notebook"><h2 class="nb-title">What people mean</h2>
+    <dl>${A.TRAITS.map((t) => `<div><dt style="--c:${t.color}">${t.name}</dt><dd>${D.SCENT_WORDS[t.id].join(', ')}</dd></div>`).join('')}</dl>
+    <dl class="how">${Object.values(D.STRENGTH).map((s) => `<div><dt>${s.words.join(', ')}</dt><dd>${s.rule}</dd></div>`).join('')}</dl>
+    <p class="ev-small">Each dot on a note is one point. A blend adds up its three notes.</p>
+    <button class="btn" type="button">Back to the letter</button></div>`;
+  el.appendChild(layer);
+  const b = layer.querySelector('.btn');
+  b.onclick = () => (sfx.sfxTap(), layer.remove());
+  b.focus({ preventScroll: true });
+}
+
 export function openLetters(root, save, ctx) {
   D.initDetective(save);
   save.detective.met = true;
@@ -58,33 +92,19 @@ export function openLetters(root, save, ctx) {
     }
 
     // ---------- one letter ----------
-    function letterHtml(b, marks = null) {
-      let i = 0;
-      return b.letter.replace(/\{([^}]+)\}/g, (_, p) => `<mark class="${marks ? (marks[i].ok ? 'yes' : 'not') : ''}" data-c="${i++}">${p}</mark>`);
-    }
     function read(b, d = {}) {
       el.className = `at sd sd-case t${b.tier}`;
       el.innerHTML = `${head(b.title, 'Letters')}
         <div class="sd-sender">${portrait(b.who, 'smile', 128)}</div>
         <div class="sd-paper"><div class="sd-text">${letterHtml(b)}<em>${castName(b.who)}</em></div></div>
         <div class="sd-asks" ${b.tier < 2 ? 'aria-live="polite"' : ''}></div>
-        <div class="sd-tray">${A.LAYERS.map((l, k) => `<section class="at-shelf" role="group" aria-label="${l.name} note"><div class="at-row n${b.tray[k].length}"><h3>${l.name}</h3>${b.tray[k].map((id) => {
-          const n = A.ingredient(id);
-          return `<button type="button" class="at-note" data-l="${l.id}" data-id="${id}" aria-pressed="${d[l.id] === id}" aria-label="${n.name}: ${words(n)}">${noteGlyph(id, 40)}<b>${n.name}</b><span>${dots(n)}</span></button>`;
-        }).join('')}</div></section>`).join('')}</div>
+        ${trayHtml(b.tray, d)}
         <div class="sd-foot"><button class="sd-book" type="button">Notebook</button><button class="btn sd-give" type="button">Offer this blend</button></div>`;
       wire(counter);
       const give = $('.sd-give');
-      // What the letter asks for: spelled out at first, then half, then not at all.
       const asks = () => {
         give.disabled = !A.LAYERS.every((l) => d[l.id]);
-        if (b.tier === 2) return ($('.sd-asks').textContent = 'The notebook explains every marked word.');
-        const p = A.profile(d);
-        $('.sd-asks').innerHTML = b.clues.map(([kind, trait], i) => {
-          const k = A.TRAITS.findIndex((t) => t.id === trait);
-          const word = b.tier === 0 ? A.TRAITS[k].name : D.phrases(b)[i].split(' ').slice(-1)[0];
-          return `<span><b>${word}</b> ${D.STRENGTH[kind].rule}${b.tier === 0 ? `<i>now ${p[k]}</i>` : ''}</span>`;
-        }).join('');
+        $('.sd-asks').innerHTML = asksHtml(b, d);
       };
       asks();
       el.querySelectorAll('.at-note').forEach((n) => {
@@ -96,27 +116,13 @@ export function openLetters(root, save, ctx) {
           asks();
         };
       });
-      $('.sd-book').onclick = () => (sfx.sfxPage(), notebook());
+      $('.sd-book').onclick = () => (sfx.sfxPage(), showNotebook(el));
       give.onclick = () => {
         give.disabled = true; // one delivery for one tap
         const r = D.deliver(save, b, d);
         if (r.solved) ctx.persist(); // kept before the scene plays
         result(b, d, r);
       };
-    }
-
-    function notebook() {
-      const layer = document.createElement('div');
-      layer.className = 'nb-layer';
-      layer.innerHTML = `<div class="card nb-card sd-dict" role="dialog" aria-label="Notebook"><h2 class="nb-title">What people mean</h2>
-        <dl>${A.TRAITS.map((t) => `<div><dt style="--c:${t.color}">${t.name}</dt><dd>${D.SCENT_WORDS[t.id].join(', ')}</dd></div>`).join('')}</dl>
-        <dl class="how">${Object.values(D.STRENGTH).map((s) => `<div><dt>${s.words.join(', ')}</dt><dd>${s.rule}</dd></div>`).join('')}</dl>
-        <p class="ev-small">Each dot on a note is one point. A blend adds up its three notes.</p>
-        <button class="btn" type="button">Back to the letter</button></div>`;
-      el.appendChild(layer);
-      const b = layer.querySelector('.btn');
-      b.onclick = () => (sfx.sfxTap(), layer.remove());
-      b.focus({ preventScroll: true });
     }
 
     // ---------- the answer ----------

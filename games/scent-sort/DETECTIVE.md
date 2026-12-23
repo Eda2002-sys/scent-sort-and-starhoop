@@ -5,7 +5,7 @@ An optional side activity. A neighbor describes a memory in a letter, and the pl
 | Topic | Rule |
 |---|---|
 | Where | The Customer orders tile at Home. The order of the current level is shown on the same page, so there is only one place for orders. |
-| Opens | After Level 14, with Marin and Fia. Vito writes from Level 20, Ambrose from Level 30, after Elodie has met them. |
+| Opens | After Level 14, with Marin and Fia. Vito writes from Level 21, Ambrose from Level 31, after Elodie has met them. |
 | Letters | 15, five in each tier. Up to three wait at a time and they never expire. |
 | Clue | One strength word and one scent word. Both are in the notebook, and no word has two meanings. |
 | Strength | a touch of, a hint of: 1 or 2 points. plenty of, full of: 3 or more. above all: more than any other. no, without: 0. |

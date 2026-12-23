@@ -22,7 +22,7 @@ for (const [name, raw] of Object.entries(G.saves)) {
   await b.goto(s.url + 'package.json', 150);
   await b.ev(`localStorage.clear(); ${raw == null ? '' : `localStorage.setItem('${G.key}', ${JSON.stringify(raw)})`}`);
   b.errors.length = 0;
-  await b.goto(s.url, 900);
+  await b.goto(s.url + (process.env.FLAGS ? `?flags=${process.env.FLAGS}` : ''), 900);
   let r = null, err = '';
   try { await b.ev(G.play); r = await b.ev(G.ok); } catch (e) { err = e.message.split('\n')[0]; }
   const errs = b.errors.filter((e) => !/404/.test(e)).map((e) => String(e).split('\n').slice(0, 2).join(' '));

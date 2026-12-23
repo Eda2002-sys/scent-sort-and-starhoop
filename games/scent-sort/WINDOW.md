@@ -9,7 +9,7 @@ Part of Shop style. Twelve small arranging puzzles, and a shop window the player
 | Balance | 4 puzzles. Weight times distance from the cord must be equal on both sides. |
 | Boutique brief | 4 puzzles. Five places and up to four wishes from a customer: shape, color, scent family. |
 | Presentation | 4 puzzles. A whole gift in one box. Objects can be turned, and later glass may not touch glass. |
-| Order | The first of each kind is open from the start. Vito asks after Level 20, Ambrose after Level 30. |
+| Order | The first of each kind is open from the start. Vito asks after Level 21, Ambrose after Level 31. |
 | Answers | Every puzzle has at least two. Any arrangement that meets the wishes counts. |
 | Hints | First a thought in words, then one object at a time. Free, no limit. |
 | Reward | Each puzzle adds its object to the free display. 4 at the start, 16 in the end. No petals. |

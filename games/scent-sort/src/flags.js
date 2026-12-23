@@ -2,9 +2,9 @@
 //   ?flags=atelier:1            one feature on (0 turns it off again)
 //   ?flags=all:1                everything on
 // The choice is kept on this device, so a reload keeps it.
-export const FEATURES = ['atelier', 'detective', 'window'];
+export const FEATURES = ['atelier', 'detective', 'window', 'stories'];
 // A feature that gives things to another one needs it: asking for it turns both on.
-const NEEDS = { detective: 'atelier' };
+const NEEDS = [['stories', 'detective'], ['detective', 'atelier']];
 const KEY = 'perfumery.flags';
 
 export function parseFlags(text, before = {}) {
@@ -17,11 +17,8 @@ export function parseFlags(text, before = {}) {
     if (name === 'all') for (const f of FEATURES) on[f] = v;
     else if (FEATURES.includes(name)) on[name] = asked[name] = v;
   }
-  for (const [f, need] of Object.entries(NEEDS)) {
-    if (!on[f] || on[need]) continue;
-    if (asked[f]) on[need] = true;
-    else on[f] = false;
-  }
+  for (const [f, need] of NEEDS) if (asked[f] && !on[need]) on[need] = asked[need] = true;
+  for (const [f, need] of [...NEEDS].reverse()) if (!on[need]) on[f] = false;
   return on;
 }
 

@@ -11,6 +11,7 @@ const from = opt('from', 1), to = opt('to', 50), speed = opt('speed', 12), limit
 setTimeout(() => { console.log('TIMEOUT', JSON.stringify(log.at(-1))); process.exit(3); }, limit * 1000).unref();
 const log = [];
 const s = await serve(fileURLToPath(new URL(`../../games/${game}`, import.meta.url)));
+const start = s.url + (process.env.FLAGS ? `?flags=${process.env.FLAGS}` : ''); // FLAGS=all:1 plays with the features in development on
 const b = await launch({ w: 390, h: 844, dpr: 1 });
 await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const K = ${speed}; const n = performance.now.bind(performance), t0 = n(); performance.now = () => t0 + (n() - t0) * K;
   const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf(() => f(performance.now()));
@@ -21,7 +22,7 @@ const BOTS = {
     key: 'perfumery.save',
     seed: (n) => { const stars = {}; for (let i = 0; i < n - 1; i++) stars[i] = 3; const scenes = {}; for (let c = 1; c <= Math.floor((n - 1) / 10); c++) ['open', 'mid', 'end'].forEach((k) => (scenes[`c${c}-${k}`] = true)); return { level: n - 1, bottle: 2, stars, scenes, perfumes: Math.floor((n - 1) / 10), seen: {} }; },
     step: `const g = window.__game, o = document.querySelector('#overlay'); const vis = (e) => e && e.getClientRects().length;
-      if (o && !o.hidden) { const st = o.querySelector('.story, .ceremony'); if (st) { st.click(); return 'story'; }
+      if (o && !o.hidden) { const x = o.querySelector('.at-x'); if (x) { x.click(); return 'left a side page'; } const st = o.querySelector('.story, .ceremony'); if (st) { st.click(); return 'story'; }
         const pick = o.querySelector('.chapter-pick .style-opt'); if (pick && !window.__picked) { window.__picked = 1; pick.click(); return 'pick'; }
         const btn = o.querySelector('#next, #go, #ev-ok, #style-continue, #shelf-go, #epi-go, .t-play, .btn:not(.ghost)'); const n = btn && (btn.id || 'btn'); if (n === 'epi-go') { btn.click(); return 'epilogue'; }
         if (btn && vis(btn) && !btn.disabled) { if (o.querySelector('.shop-home') ) return 'home'; if (o.querySelector('.fail-card')) return 'FAIL'; if (n !== 'style-continue') window.__picked = 0; btn.click(); } return 'card:' + n; }
@@ -44,8 +45,8 @@ const BOTS = {
   },
 };
 const B = BOTS[game];
-await b.goto(s.url, 1500);
-if (from > 1) { await b.ev(`localStorage.setItem('${B.key}', ${JSON.stringify(JSON.stringify(B.seed(from)))})`); await b.goto(s.url, 1500); }
+await b.goto(start, 1500);
+if (from > 1) { await b.ev(`localStorage.setItem('${B.key}', ${JSON.stringify(JSON.stringify(B.seed(from)))})`); await b.goto(start, 1500); }
 let last = null, fails = 0, reloads = 0, same = 0, prev = '';
 for (;;) {
   const did = await b.ev(B.step);
@@ -57,7 +58,7 @@ for (;;) {
     log.push(st);
     if (st.cleared % 5 === 0) console.log(JSON.stringify(st));
     if (st.cleared % 7 === 0) { // reload right on the win
-      await b.goto(s.url, 1100); reloads++;
+      await b.goto(start, 1100); reloads++;
       const after = await b.ev(B.state);
       for (const k of Object.keys(st)) if (after[k] < st[k]) console.log(`LOST ${k} after a reload at ${st.cleared}: ${st[k]} -> ${after[k]}`);
     }

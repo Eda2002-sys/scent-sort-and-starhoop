@@ -14,7 +14,7 @@ const MOODS = [
   { sky: ['#e98c6a', '#f6b483', '#ffcf8a', '#c46a5a', '#5a3a5a'], sun: { x: 0.62, y: 0.6, core: '255,236,190', halo: '255,170,110', r: 0.6 }, shaft: 0.3, tint: 'rgba(255,130,80,0.08)' },
 ];
 
-export function paintScene(canvas, { chapter = 0, display = null, decor = {}, bouquets = [], creations = [], row = null, preview = false } = {}) {
+export function paintScene(canvas, { chapter = 0, display = null, decor = {}, bouquets = [], creations = [], row = null, frames = [], preview = false } = {}) {
   const mood = MOODS[Math.max(0, Math.min(MOODS.length - 1, chapter))];
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const rect = canvas.getBoundingClientRect();
@@ -340,6 +340,7 @@ export function paintScene(canvas, { chapter = 0, display = null, decor = {}, bo
 
   if (!preview) softenRoom(ctx, canvas, W, H, dpr);
   if (display) drawDisplay(ctx, shelfX, shelfW, H * 0.25, display);
+  if (frames.length) drawFrames(ctx, W, H, frames);
   // The player's own perfumes from the Atelier stand on a glass shelf across the window,
   // the one place the board never covers.
   // With the Boutique Window the shelf has five places: row holds { im, w, h } or null.
@@ -454,6 +455,29 @@ function softenRoom(ctx, canvas, W, H, dpr) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(small, 0, 0, canvas.width, canvas.height);
+  ctx.restore();
+}
+
+// The memory pictures of Rose Bay Stories hang below the perfume shelf.
+function drawFrames(ctx, W, H, frames) {
+  const w = Math.min(W * 0.098, H * 0.044);
+  const h = (w * 140) / 120;
+  ctx.save();
+  frames.forEach((im, k) => {
+    if (!im) return;
+    const x = W * 0.655 + k * W * 0.122 - w / 2;
+    const y = H * 0.266 + (k === 1 ? H * 0.006 : 0);
+    ctx.fillStyle = 'rgba(60,25,15,0.3)';
+    ctx.fillRect(x - 1, y + 2, w + 5, h + 4);
+    ctx.fillStyle = '#b98a44';
+    ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+    ctx.fillStyle = '#f7e3ae';
+    ctx.fillRect(x - 3, y - 3, w + 6, 1.2);
+    ctx.fillRect(x - 3, y - 3, 1.2, h + 6);
+    ctx.fillStyle = '#fff8ea';
+    ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.drawImage(im, x, y, w, h);
+  });
   ctx.restore();
 }
 
