@@ -21,6 +21,8 @@ Two small mobile web games.
 | `npm test` | Tests of both games and the release check |
 | `npm run build` | Builds `dist/scent-sort/` and `dist/starhoop/` |
 | `node tools/browser/campaign.mjs starhoop` | Plays the 50 levels through the real page (`scent-sort --from 1 --to 14` for a part) |
+| `node tools/browser/devices.mjs starhoop` | Opens the game on twelve screens, new and with progress |
+| `node tools/browser/journey.mjs starhoop` | Checks the play notes, no connection and a return a day later (`PLAYTEST.md`) |
 | `node tools/browser/saves.mjs scent-sort` | Opens the game with old, partial and damaged saves |
 
 No packages to install: Node 22 or later, and Google Chrome for the browser checks.

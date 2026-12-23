@@ -15,7 +15,7 @@ import { SHELVES } from './shelves.js';
 import { DECOR, initDecor, openSlots } from './decor.js';
 import * as DAILY from './daily.js';
 import { loadSave, storeSave } from './save.js';
-import { loadFlags, flagOn } from './flags.js';
+import { loadFlags, flagOn, FEATURES } from './flags.js';
 import * as AT from './atelier.js';
 import { flaconSvg, noteGlyph, roomImage } from './atelier-art.js';
 import { openAtelier } from './atelier-ui.js';
@@ -27,6 +27,7 @@ import { openLetters } from './detective-ui.js';
 import * as RS from './stories.js';
 import { memoryImage } from './stories-art.js';
 import { openStories } from './stories-ui.js';
+import { createJourney, watchPage, openReport } from './journey.js';
 
 const $ = (id) => document.getElementById(id);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -90,6 +91,24 @@ const save = loadSave(localStore());
 save.settings = Object.assign({ sound: true, symbols: false, fast: false }, save.settings);
 const persist = () => storeSave(localStore(), save);
 
+// Play notes for playtests: kept in this browser, never sent (PLAYTEST.md).
+const J = createJourney({ key: 'perfumery.journey', storage: localStore() || { getItem: () => null, setItem() {} } });
+const purse = () => ({ petals: save.ev.petals, spare: save.bottle, hint: save.ev.bonusHints });
+function noteRewards(from, before) {
+  const after = purse();
+  for (const k of Object.keys(after)) if (after[k] > before[k]) J.track('reward', { kind: k, n: after[k] - before[k], from });
+}
+// One visit to an optional activity: opened, then finished if its count went up, or left.
+async function visit(id, run, count = () => 0) {
+  J.track('activity', { id, step: 'open' });
+  const [n, had] = [count(), purse()];
+  const out = await run();
+  J.track('activity', { id, step: count() > n ? 'done' : 'leave' });
+  noteRewards(id, had);
+  return out;
+}
+let levelFrom = 0;
+
 EV.initEvents(save);
 // A starting stock, so the hint is there on the first hard board before any event pays.
 if (!save.ev.hintStock) {
@@ -138,6 +157,7 @@ function spendSpare() {
   if (sparesLeft() <= 0 || !board.addBottle()) return false;
   if (freeSpare > 0) freeSpare--, usedFree++;
   else save.bottle--, usedBottle++;
+  J.track('hint', { kind: 'spare bottle' });
   sfx.sfxSpare();
   buzz([12,35,18]);
   showTip('Spare bottle added. Any exposed colour can go into it.', 2200);
@@ -243,15 +263,15 @@ function shopWindow() {
 const shopFrames = () => (flagOn('stories') ? RS.EPISODES.map((e) => save.stories.told[e.id] && memoryImage(`${e.id}-${save.stories.told[e.id].choice}`, () => repaint())) : []);
 const storiesOpen = () => flagOn('stories') && RS.isOpen(save);
 const windowOpen = () => flagOn('window') && BW.isOpen(save);
-const goWindow = () => openWindow($('overlay'), save, {
+const goWindow = () => visit('window', () => openWindow($('overlay'), save, {
   persist, repaint, max: AT.DISPLAY_MAX,
   perfumes: () => (flagOn('atelier') ? save.atelier.creations : []),
   shown: shownPerfumes,
   show: (id, on) => { if (shownPerfumes().includes(id) !== on) AT.toggleDisplay(save, id); },
-});
+}), () => BW.solvedCount(save));
 const lettersOpen = () => flagOn('detective') && SD.isOpen(save);
 const atelierOpen = () => flagOn('atelier') && AT.isOpen(save);
-const goAtelier = (start) => openAtelier($('overlay'), save, { persist, repaint, reduced: reducedMotion }, start);
+const goAtelier = (start) => visit('atelier', () => openAtelier($('overlay'), save, { persist, repaint, reduced: reducedMotion }, start), () => save.atelier.creations.length);
 // Shown once, after the win that opens it. It can be left for later.
 function atelierInvite() {
   save.atelier.met = true;
@@ -486,8 +506,13 @@ function startLevel(i, { skipIntro = false } = {}) {
   $('overlay').hidden = true;
   $('btn-bottle').classList.remove('pulse');
   updateTools();
+  levelFrom = Date.now();
   if (resume) checkDeadEnd();
-  else saveResume();
+  else {
+    saveResume();
+    J.track('level_start', { level: current + 1, again: retry.level === current || save.stars[current] != null });
+    if (current === 0 && save.stars[0] == null) J.track('tutorial', { step: 'start' });
+  }
 }
 
 function updateGuide() {
@@ -580,6 +605,7 @@ async function failAndRestart() {
   if (daily) { persist(); return playDaily(); }
   save.attempt = null;
   save.resume = null;
+  if (pours > 0) J.track('level_end', { level: current + 1, result: 'fail', ms: Date.now() - levelFrom });
   // A replay from the Recipe book moves no events, so it costs none either.
   if (pours > 0 && save.stars[current] == null) {
     attemptFailed = true;
@@ -939,6 +965,9 @@ function win() {
   const last = current === LEVELS.length - 1;
   levelDone = true;
   const firstClear = save.stars[current] == null;
+  const had = purse();
+  J.track('level_end', { level: current + 1, result: 'win', ms: Date.now() - levelFrom });
+  if (current === 0 && firstClear) J.track('tutorial', { step: 'done' });
   const complete = firstClear && LEVELS.every((_,i) => i === current || save.stars[i]);
   const chapterReady = lv.finale && firstClear && (!last || complete);
   if (complete) save.endingPending = true;
@@ -973,6 +1002,7 @@ function win() {
       title: `${CHAPTERS[pages[0]].title} in gold`,
       body: `<p>All ten notes have three stars. The label turns gold.</p><div class="ev-reward">+15 petals</div>`,
     };
+  noteRewards('level', had);
   persist();
   const starRow = [0, 1, 2]
     .map((k) => `<span class="star-slot">${k === 1 && stars === 3 ? '<i class="star-rays"></i>' : ''}<svg class="star ${k < stars ? 'on' : ''}" style="--d:${0.25 + k * 0.22}s" viewBox="0 0 24 24">${STAR_ART}</svg></span>`)
@@ -1299,6 +1329,7 @@ $('btn-hint').onclick = () => {
   const res = solve(board.tubes, { rules: board.rules, limit: 120000 });
   const said = hintOutcome(res);
   if (said === 'move') {
+    J.track('hint', { kind: 'hint' });
     if (hintsLeft > 0) hintsLeft--;
     else save.ev.bonusHints--;
     saveResume();
@@ -1436,6 +1467,8 @@ function levelBook(card, chapter) {
 }
 // The Morning Post: one letter a day, shown before play and on the home screen.
 async function openPost() {
+  const had = purse();
+  J.track('activity', { id: 'post', step: 'open' });
   let refill = false;
   let claimed = false;
   await eventCard(
@@ -1449,6 +1482,8 @@ async function openPost() {
     }),
     'Back',
   );
+  J.track('activity', { id: 'post', step: claimed ? 'done' : 'leave' });
+  noteRewards('post', had);
   if (refill) showTip("Celeste's Touch is refilled: one golden drop for today.", 3400);
   return claimed;
 }
@@ -1606,7 +1641,7 @@ function leaveDaily(next) {
   const stay=()=>openHome();
   homeExit(el.querySelector('.card'),stay);
   el.querySelector('#stay-daily').onclick=stay;
-  el.querySelector('#quit-daily').onclick=()=>{save.bottle+=usedBottle;usedBottle=0;persist();next();};
+  el.querySelector('#quit-daily').onclick=()=>{save.bottle+=usedBottle;usedBottle=0;J.track('activity',{id:'daily',step:'leave'});persist();next();};
 }
 function dailyIntro() {
   const e = overlay(`<div class="kicker">Daily Commission</div><h2>A new recipe each day</h2>${ORNAMENT}<p>Fill the crystal flacon in note order and finish the other bottles. Today's first delivery earns petals for Petal Drop; seven consecutive days earn a spare bottle.</p><button class="btn" id="d-start">Accept commission</button><button class="btn ghost" id="d-later">Back to shop</button>`);
@@ -1623,6 +1658,7 @@ function playDaily() {
     persist();
     const rule = levelRules(lv).find(k => !save.seen[k]);
     if (rule) return introCard(rule, () => { save.seen[rule] = true; persist(); playDaily(); });
+    if (daily !== lv) J.track('activity', { id: 'daily', step: 'open' });
     daily = lv;
     undoLeft = UNDO_PER_LEVEL;
     hintsLeft = HINTS_PER_LEVEL;
@@ -1654,7 +1690,10 @@ function dailyDone() {
   sfx.sfxWin();
   buzz([25, 40, 25]);
   levelDone = true;
+  const had = purse();
   const r = DAILY.dailyWin(save);
+  J.track('activity', { id: 'daily', step: 'done' });
+  noteRewards('daily', had);
   persist();
   const el = overlay(`
     <div class="kicker">Daily Commission</div>
@@ -1748,7 +1787,7 @@ function openHome(section = 'Events') {
       <span><b>Rose Bay Stories</b><small>${going ? going.title : `${told} of ${RS.EPISODES.length} told`}</small></span>`;
     stb.onclick = async () => {
       sfx.sfxTap();
-      await openStories($('overlay'), save, { persist, repaint });
+      await visit('stories', () => openStories($('overlay'), save, { persist, repaint }), () => Object.keys(save.stories.told).length);
       openHome('Shelf');
     };
     card.querySelector('.shelf').after(stb);
@@ -1794,6 +1833,9 @@ function openHome(section = 'Events') {
     for (const b of nav.children) b.setAttribute('aria-pressed', String(b.dataset.tab === name));
     for (const p of panel.children) p.hidden = p.dataset.section !== name;
     panel.scrollTop = 0;
+    const names = { drop: 'petal drop', order: lettersOpen() ? 'letters' : 'order' };
+    panel.querySelectorAll(`[data-section="${name}"] .activity[data-ev]`).forEach((b) => J.seen(names[b.dataset.ev] || b.dataset.ev));
+    if (name === 'Shelf') for (const [id, open] of [['atelier', atelierOpen()], ['stories', storiesOpen()], ['window', windowOpen()]]) if (open) J.seen(id);
   }
   select(section);
   card.querySelectorAll('.activity[data-ev]').forEach(
@@ -1801,7 +1843,11 @@ function openHome(section = 'Events') {
       (b.onclick = async () => {
         sfx.sfxTap();
         const k = b.dataset.ev;
-        if (k === 'drop') return EV.openPetalDrop($('overlay'), save, { persist, onClose: () => (repaint(), openHome()) });
+        if (k === 'drop') {
+          await visit('petal drop', () => new Promise((onClose) => EV.openPetalDrop($('overlay'), save, { persist, onClose })), () => -save.ev.petals);
+          repaint();
+          return openHome();
+        }
         if (k === 'daily') {
           if (daily) return resumeBoard();
           if (DAILY.doneToday(save)) {
@@ -1825,7 +1871,7 @@ function openHome(section = 'Events') {
         if (k === 'order') {
           const req = daily ? save.resume?.order : order;
           if (lettersOpen()) {
-            await openLetters($('overlay'), save, { persist, reduced: reducedMotion, order: req, delivered: save.ev.ordersDone || 0, toAtelier: () => goAtelier('new') });
+            await visit('letters', () => openLetters($('overlay'), save, { persist, reduced: reducedMotion, order: req, delivered: save.ev.ordersDone || 0, toAtelier: () => goAtelier('new') }), () => SD.journal(save).length);
             return openHome();
           }
           const info=EV.orderIntro();
@@ -1836,6 +1882,7 @@ function openHome(section = 'Events') {
           }
           await eventCard(info,'Back');return openHome();
         }
+        J.track('activity', { id: k, step: 'open' });
         const c = k === 'album' ? EV.albumCard(save, CHAPTERS, NOTES) : EV.eventDetail(save, k);
         await eventCard(c, 'Back');
         openHome();
@@ -1863,6 +1910,7 @@ const q = new URLSearchParams(location.search).get('level');
 // out of sight (here for a level link, in title.js when the title has left): dropping
 // it while the title shows restarts the fade-ins, and the title blinked out for about
 // half a second one second after load (live build, 15 Dec).
+watchPage(window, J, { input: matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse', w: innerWidth, h: innerHeight, flags: FEATURES.filter(flagOn).join(',') });
 if (q) { startLevel(Number(q) - 1); $('overlay').classList.remove('boot'); }
 else
   showTitle($('overlay'), {
@@ -1892,3 +1940,4 @@ else
 // Console hook for testing and tools/qa (the rules travel with it, so the QA
 // scenarios run on the single-file public build too). Nothing on screen uses it.
 window.__game = { board, startLevel, LEVELS, save, openHome, qa: { solve, legalMoves, pour, isWon } };
+if (new URLSearchParams(location.search).has('report')) openReport(document, J, { game: 'Scent Sort', goal: 3 });

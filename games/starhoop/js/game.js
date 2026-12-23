@@ -15,6 +15,11 @@
     save = Meta.load(text);
   } catch (e) { save = Meta.fresh(); }
   save.catch = Object.assign(Catch.fresh(), save.catch || {});
+  // Play notes for playtests: kept in this browser, never sent (PLAYTEST.md).
+  const J = root.SH.Journey.createJourney({ key: 'starhoop.journey', storage: { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) } });
+  let levelFrom = 0;
+  const act = (id, step) => J.track('activity', { id, step });
+  const paid = (kind, n, from) => { if (n > 0) J.track('reward', { kind, n, from }); };
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* private mode */ } }
   if (params.has('all')) save.unlocked = Math.max(save.unlocked, LEVELS.length);
 
@@ -53,6 +58,7 @@
 
   // ---------- state
   let mode = 'home';         // home | play | shower
+  const triedLevels = new Set();
   let level = null;          // the level being played
   let comet = null;          // the shot in flight
   let ready = false, aim = null, ghosts = [], cometsLeft = 3, cometsUsed = 0;
@@ -323,6 +329,7 @@
     $('ev-catch-bar').style.width = (cOpen ? (cc.rounds > 0 ? 100 : cc.sparks / Catch.SPARKS * 100) : 0) + '%';
     const pips = $('ev-run-pips'); pips.innerHTML = '';
     for (let i = 0; i < Meta.RUN_LEN; i++) { const e = document.createElement('i'); if (save.run.active && i < save.run.stage) e.className = 'on'; pips.appendChild(e); }
+    if (showerOpen) J.seen('comet shower'); if (runOpen) J.seen('meteor run'); if (cOpen) J.seen('starcatch');
     noteNewStars(R.time);
     drawSky(R.time);
   }
@@ -380,6 +387,8 @@
     R.setLevel(level);
     cometsLeft = Meta.COMETS; cometsUsed = 0; ghosts = []; comet = null; aim = null; outcome = null; hintPath = null; missCount = 0; lastMiss = null;
     longSightOn = false; practiceAimOn = false; ready = true; endTimer = 0;
+    levelFrom = Date.now(); J.track('level_start', { level: id, again: !!save.stars[id] || triedLevels.has(id) }); triedLevels.add(id);
+    if (id === 1 && !save.stars[1]) J.track('tutorial', { step: 'start' });
     $('g-num').textContent = id;
     $('g-name').textContent = level.name;
     const hb = $('g-hard');
@@ -392,7 +401,7 @@
     renderComets(); renderHoops(null); renderSight();
     // Meteor Run starts by itself on a level that is not Hard
     if (Meta.canStartRun(save, level)) {
-      Meta.startRun(save); persist();
+      Meta.startRun(save); act('meteor run', 'open'); persist();
       if (!save.run.seen) { save.run.seen = true; save.run.introPending = true; persist(); }
       toast('Meteor Run: reach 5 stages to earn 80 stardust', 2400);
     }
@@ -763,6 +772,7 @@
   $('g-aim-fire').onclick = () => { if (ready && aim && !comet) { Audio.stretchEnd(); launch(); } };
   $('g-aim-help').onclick = () => {
     if (mode !== 'play' || !level.witness || !ready || save.settings.hints === false) return;
+    J.track('hint', { kind: missCount >= 2 ? 'practice aim' : 'guide' });
     hintPath = Sim.preview(level,level.witness.angle,level.witness.power,3.5);
     if (missCount >= 2) {
       practiceAimOn = true;
@@ -837,7 +847,7 @@
     aim = null; practiceAimOn = false; ready = false; acc = 0; timeScale = 1; hitStop = 0; nearSlow = 0;
     if (mode === 'play') {
       cometsLeft--; cometsUsed++; renderComets();
-      if (longSightOn) { save.longSight--; longSightOn = false; persist(); renderSight(); }
+      if (longSightOn) { J.track('hint', { kind: 'long sight' }); save.longSight--; longSightOn = false; persist(); renderSight(); }
     }
   }
 
@@ -1037,6 +1047,8 @@
       const res = Meta.finishLevel(save, level, true, cometsUsed, c.dustCount);
       res.catch = frontier ? Catch.addSparks(save, cometsUsed) : null;
       res.firstWin = firstWin;
+      J.track('level_end', { level: level.id, result: 'win', ms: Date.now() - levelFrom }); if (level.id === 1 && firstWin) J.track('tutorial', { step: 'done' });
+      paid('stardust', res.dust, 'level'); if (res.run?.done) { act('meteor run', 'done'); paid('stardust', res.run.reward, 'meteor run'); }
       persist();
       comet = null;
       return winCard(res);
@@ -1075,6 +1087,7 @@
       const res = Meta.finishLevel(save, level, false, cometsUsed, 0);
       res.catch = frontier ? Catch.addSparks(save, cometsUsed) : null;
       persist();
+      J.track('level_end', { level: level.id, result: 'fail', ms: Date.now() - levelFrom });
       Audio.fail();
       failCard(res, reason);
     }
@@ -1471,7 +1484,7 @@
   function startShower(nextId) {
     closeCard();
     resetAimPanel(); aimMemory = null; hintPath = null; spot = null;
-    mode = 'shower'; level = null; showerLevel = showerBoard(); showerTotal = 0; showerReturn = nextId || null;
+    act('comet shower', 'open'); mode = 'shower'; level = null; showerLevel = showerBoard(); showerTotal = 0; showerReturn = nextId || null;
     show('home', false); show('hud', true); layout();
     R.setLevel(showerLevel, 99);
     comet = null; aim = null; ghosts = []; ready = true; longSightOn = false;
@@ -1548,7 +1561,7 @@
   }
   function endShower() {
     ready = false;
-    const left = save.shower.shots;
+    const left = save.shower.shots; act('comet shower', left ? 'leave' : 'done'); paid('stardust', showerTotal, 'comet shower');
     openCard('<p class="kicker">Comet Shower</p><h2>'+(left ? 'Shots saved' : 'Shower complete')+'</h2>' +
       (showerTotal ? '<div class="prize" role="status"><b>+'+showerTotal+' stardust</b><small>Added to your balance</small></div>' :
       '<p>No stardust collected. Aim for a glowing pad to earn its value.</p>') +
@@ -1589,7 +1602,7 @@
     if (save.catch.rounds <= 0) return;
     closeCard();
     resetAimPanel(); aimMemory = null;
-    catchRet = ret; mode = 'catch'; level = null;
+    act('starcatch', 'open'); catchRet = ret; mode = 'catch'; level = null;
     catchBase = Catch.board(save.catch.n, Sim); catchTaken = []; catchShots = Catch.COMETS;
     catchLevel = Sim.prepare(catchBase);
     show('home', false); show('hud', true); layout();
@@ -1626,9 +1639,10 @@
   }
   function endCatch() {
     if (!ready && !comet && $('card').classList.contains('on')) return; // result already settled
-    if (catchShots === Catch.COMETS && !comet) return leaveCatch(); // left before the first comet: the round is kept
+    if (catchShots === Catch.COMETS && !comet) { act('starcatch', 'leave'); return leaveCatch(); } // left before the first comet: the round is kept
     const total = catchBase.dust.length;
     const res = Catch.finish(save, catchTaken.length, total);
+    act('starcatch', 'done'); paid('long sight', res.sight, 'starcatch'); paid('stardust', res.dust, 'starcatch');
     persist(); comet = null; ready = false;
     if (res.sight) { Audio.unlock(); buzz([20, 40, 20, 40, 60]); } else Audio.star(1);
     const pct = res.shards / Catch.SHARDS * 100;
@@ -1729,10 +1743,12 @@
   addEventListener('pointerup', wake, { passive: true });
   addEventListener('touchend', wake, { passive: true });
   if (params.has('gallery')) { gallery(); return; }
+  root.SH.Journey.watchPage(window, J, { input: matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse', w: innerWidth, h: innerHeight });
   layout();
   if (params.get('level')) startLevel(Math.max(1, Math.min(LEVELS.length, Math.floor(Number(params.get('level')) || 1))));
   // first launch: straight onto Level 1, no menu before the first shot (the sky map comes with the first wins)
   else if (save.plays === 0 && save.unlocked === 1) startLevel(1);
   else goHome();
   requestAnimationFrame(frame);
+  if (params.has('report')) root.SH.Journey.openReport(document, J, { game: 'Starhoop', goal: 3 });
 })(typeof self !== 'undefined' ? self : this);

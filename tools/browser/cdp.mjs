@@ -86,7 +86,9 @@ export async function launch({ w = 390, h = 844, touch = true, reduced = false, 
       let p = e.parentElement, clip = false; while (p) { const o = getComputedStyle(p); if (/(auto|scroll|hidden|clip)/.test(o.overflowX + o.overflowY)) { clip = true; break; } p = p.parentElement; }
       const n = e.id || (typeof e.className === 'string' ? e.className : '') || e.tagName; if (r.right > W + 1 || r.left < -1) { if (!clip) out.push('wide:' + n); }
       if (e.scrollWidth > e.clientWidth + 1 && /(hidden|clip)/.test(s.overflowX) && e.clientWidth && e.innerText) out.push('cut:' + n);
-      if (e.matches('button, a, input') && !e.disabled && (r.width < 40 || r.height < 40)) out.push('small:' + n + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)); } return [...new Set(out)];`),
+      if (e.matches('button, a, input') && !e.disabled && (r.width < 40 || r.height < 40)) { const cx = r.x + r.width / 2, cy = r.y + r.height / 2; const at = (x, y) => { const t = document.elementFromPoint(x, y); return t && (e === t || e.contains(t)); };
+        // a wider invisible touch area counts; something hidden behind a card is not measured
+        if (at(cx, cy) && !((r.width >= 40 || (at(cx - 19, cy) && at(cx + 19, cy))) && (r.height >= 40 || (at(cx, cy - 19) && at(cx, cy + 19))))) out.push('small:' + n + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)); } } return [...new Set(out)];`),
     close: async () => { try { ws.close(); } catch { /* closed */ } const gone = new Promise((r) => proc.once('exit', r)); quit(); await gone; await sleep(100); rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); },
   };
   return b;

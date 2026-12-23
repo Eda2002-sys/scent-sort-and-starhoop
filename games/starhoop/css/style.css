@@ -615,4 +615,7 @@ i.ic-gear { width: 18px; height: 18px; }
 @media(max-height:640px){
  #hud .aim-dock button{min-height:36px!important}
  #hud .aim-row input{height:26px}
-}
+}/* the full 44 px touch area stays on top of what is drawn beside it */
+.topbar { position: relative; z-index: 2; }
+#hud .rules-btn { position: relative; }
+#hud .rules-btn::after { content: ''; position: absolute; inset: -5px 0; }

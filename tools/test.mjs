@@ -20,6 +20,7 @@ const run = (name, args, cwd = root) => new Promise((resolve) => {
 const codes = await Promise.all([
   run('Scent Sort', ['--test', ...tests('games/scent-sort/test')], `${root}games/scent-sort`),
   run('Starhoop', ['--test', ...tests('games/starhoop/tests')], `${root}games/starhoop`),
+  run('Shared files', ['tools/sync-shared.mjs', '--check']),
   run('Public release', ['tools/check-release.mjs']),
 ]);
 process.exit(codes.some(Boolean) ? 1 : 0);
