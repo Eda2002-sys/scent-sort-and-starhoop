@@ -2,7 +2,7 @@
 //   ?flags=atelier:1            one feature on (0 turns it off again)
 //   ?flags=all:1                everything on
 // The choice is kept on this device, so a reload keeps it.
-export const FEATURES = ['atelier', 'detective'];
+export const FEATURES = ['atelier', 'detective', 'window'];
 // A feature that gives things to another one needs it: asking for it turns both on.
 const NEEDS = { detective: 'atelier' };
 const KEY = 'perfumery.flags';

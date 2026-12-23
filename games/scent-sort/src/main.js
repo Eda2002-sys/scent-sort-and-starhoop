@@ -20,6 +20,9 @@ import * as AT from './atelier.js';
 import { flaconSvg, noteGlyph, roomImage } from './atelier-art.js';
 import { openAtelier } from './atelier-ui.js';
 import * as SD from './detective.js';
+import * as BW from './window.js';
+import { itemImage } from './window-art.js';
+import { openWindow } from './window-ui.js';
 import { openLetters } from './detective-ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -93,6 +96,7 @@ if (!save.ev.hintStock) {
 initDecor(save);
 if (flagOn('atelier')) AT.initAtelier(save);
 if (flagOn('detective')) SD.initDetective(save);
+if (flagOn('window')) BW.initWindow(save);
 // A board saved mid-level is resumed, so a reload is not a restart. Only an attempt
 // with nothing to resume (an older save) still counts as starting over.
 const canResume = (i) => save.resume && save.resume.level === i;
@@ -215,6 +219,29 @@ function shopCreations() {
   if (!flagOn('atelier')) return [];
   return AT.displayed(save).map((c) => roomImage(c, () => repaint())).filter(Boolean);
 }
+// The five places of the shop window: objects of the Boutique Window and the perfumes on display.
+const shownPerfumes = () => (flagOn('atelier') ? AT.displayed(save).map((c) => c.id) : []);
+function shopWindow() {
+  if (!flagOn('window')) return null;
+  return BW.windowRow(save, shownPerfumes()).map((id) => {
+    if (!id) return null;
+    if (id.startsWith('p:')) {
+      const im = roomImage(AT.displayed(save).find((c) => `p:${c.id}` === id), () => repaint());
+      return im && { im, w: 0.84, h: 0.84 * (212 / 160) };
+    }
+    const im = itemImage(id, () => repaint());
+    const o = BW.item(id);
+    const w = o.w === 1 ? 0.8 : 1.02;
+    return im && { im, w, h: (w * o.h) / o.w };
+  });
+}
+const windowOpen = () => flagOn('window') && BW.isOpen(save);
+const goWindow = () => openWindow($('overlay'), save, {
+  persist, repaint, max: AT.DISPLAY_MAX,
+  perfumes: () => (flagOn('atelier') ? save.atelier.creations : []),
+  shown: shownPerfumes,
+  show: (id, on) => { if (shownPerfumes().includes(id) !== on) AT.toggleDisplay(save, id); },
+});
 const lettersOpen = () => flagOn('detective') && SD.isOpen(save);
 const atelierOpen = () => flagOn('atelier') && AT.isOpen(save);
 const goAtelier = (start) => openAtelier($('overlay'), save, { persist, repaint, reduced: reducedMotion }, start);
@@ -238,7 +265,7 @@ function atelierInvite() {
 let paintedChapter = -1;
 function repaint() {
   paintedChapter = chapterOf(current);
-  paintScene($('scene'), { chapter: paintedChapter, display: CHAPTERS.map((p, k) => ({ color: p.color, done: k < save.perfumes })), decor: save.decor, bouquets: Array.from({ length: Math.min(5, save.ev.bouquets) }, (_, k) => EV.flowerOf(k)), creations: shopCreations() });
+  paintScene($('scene'), { chapter: paintedChapter, display: CHAPTERS.map((p, k) => ({ color: p.color, done: k < save.perfumes })), decor: save.decor, bouquets: Array.from({ length: Math.min(5, save.ev.bouquets) }, (_, k) => EV.flowerOf(k)), creations: shopCreations(), row: shopWindow() });
   board.resize();
   paintBackdrop();
 }
@@ -1537,10 +1564,11 @@ async function openStyles() {
         return `<button class="style-row" data-i="${i}" type="button" ${open ? '' : 'disabled'}>
           <b>${d.title}</b><span>${open ? (pick ? pick.name : 'Choose') : `Finish ${CHAPTERS[i].title}`}</span></button>`;
       }).join('')}
+      ${windowOpen() ? `<button class="style-row window-row" type="button"><b>Boutique window</b><span>${save.window.met ? `${BW.solvedCount(save)} of ${BW.PUZZLES.length} arranged` : 'New: arrange it yourself'}</span></button>` : ''}
     </div>
     <button class="btn ghost" id="styles-back">Back</button>`);
   return new Promise((resolve) => {
-    el.querySelectorAll('.style-row:not([disabled])').forEach(
+    el.querySelectorAll('.style-row[data-i]:not([disabled])').forEach(
       (b) =>
         (b.onclick = async () => {
           sfx.sfxTap();
@@ -1548,6 +1576,11 @@ async function openStyles() {
           resolve(openStyles());
         }),
     );
+    if (el.querySelector('.window-row')) el.querySelector('.window-row').onclick = async () => {
+      sfx.sfxTap();
+      await goWindow();
+      resolve(openStyles());
+    };
     el.querySelector('#styles-back').onclick = () => (sfx.sfxTap(), resolve());
   });
 }
@@ -1668,7 +1701,7 @@ function openHome(section = 'Events') {
   const dailyTile = save.level >= DAILY.DAILY_OPENS ? { status: DAILY.dailyStatus(save), ready: !DAILY.doneToday(save) } : null;
   if (daily && dailyTile) dailyTile.status = pausedFailure ? 'Recovery options' : 'Resume commission';
   row.innerHTML = EV.eventTiles(save, notesGold, dailyTile, daily ? save.resume?.order : order, {
-    more: [...(flagOn('atelier') ? [['Perfume Atelier', AT.OPENS_AT]] : []), ...(flagOn('detective') && !lettersOpen() ? [['Scent Detective', SD.OPENS_AT]] : [])],
+    more: [...(flagOn('atelier') ? [['Perfume Atelier', AT.OPENS_AT]] : []), ...(flagOn('detective') && !lettersOpen() ? [['Scent Detective', SD.OPENS_AT]] : []), ...(flagOn('window') ? [['Boutique Window', BW.OPENS_AT]] : [])],
     letters: lettersOpen() ? { waiting: SD.waiting(save).length, solved: SD.journal(save).length, unseen: !save.detective.met } : null,
   });
   card.querySelector('h2').after(row.firstElementChild);
@@ -1731,7 +1764,7 @@ function openHome(section = 'Events') {
     const button = document.createElement('button');
     button.textContent = name === 'Events' ? 'Home' : name;
     button.dataset.tab=name;
-    if (name === 'Shelf' && atelierOpen() && !save.atelier.met) button.classList.add('has-new');
+    if (name === 'Shelf' && ((atelierOpen() && !save.atelier.met) || (windowOpen() && !save.window.met))) button.classList.add('has-new');
     button.onclick = () => { sfx.sfxTap(); select(name); };
     nav.append(button);
   }

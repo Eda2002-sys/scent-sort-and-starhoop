@@ -14,7 +14,7 @@ const MOODS = [
   { sky: ['#e98c6a', '#f6b483', '#ffcf8a', '#c46a5a', '#5a3a5a'], sun: { x: 0.62, y: 0.6, core: '255,236,190', halo: '255,170,110', r: 0.6 }, shaft: 0.3, tint: 'rgba(255,130,80,0.08)' },
 ];
 
-export function paintScene(canvas, { chapter = 0, display = null, decor = {}, bouquets = [], creations = [], preview = false } = {}) {
+export function paintScene(canvas, { chapter = 0, display = null, decor = {}, bouquets = [], creations = [], row = null, preview = false } = {}) {
   const mood = MOODS[Math.max(0, Math.min(MOODS.length - 1, chapter))];
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const rect = canvas.getBoundingClientRect();
@@ -342,7 +342,9 @@ export function paintScene(canvas, { chapter = 0, display = null, decor = {}, bo
   if (display) drawDisplay(ctx, shelfX, shelfW, H * 0.25, display);
   // The player's own perfumes from the Atelier stand on a glass shelf across the window,
   // the one place the board never covers.
-  if (creations.length) drawWindowShelf(ctx, wx, ww, H * WINDOW_SHELF, creations, H);
+  // With the Boutique Window the shelf has five places: row holds { im, w, h } or null.
+  if (row?.some(Boolean)) drawWindowRow(ctx, wx, ww, H * WINDOW_SHELF, row, H);
+  else if (creations.length) drawWindowShelf(ctx, wx, ww, H * WINDOW_SHELF, creations, H);
 
   // The workbench: the lower part of the screen is the perfumer's walnut desk.
   const deskTop = H * 0.47;
@@ -455,10 +457,22 @@ function softenRoom(ctx, canvas, W, H, dpr) {
   ctx.restore();
 }
 
-export const WINDOW_SHELF = 0.302; // share of the screen height
+export const WINDOW_SHELF = 0.277; // share of the screen height: above the tallest bottles of the board
+function drawWindowRow(ctx, wx, ww, y, row, H) {
+  const u = Math.min(ww / 5.2, (H * 0.088) / 1.6);
+  windowGlass(ctx, wx, ww, y, () => row.forEach((o, i) => {
+    if (o) ctx.drawImage(o.im, wx + ww / 2 + (i - 2) * u - (o.w * u) / 2, y - o.h * u * 0.985, o.w * u, o.h * u);
+  }));
+}
 function drawWindowShelf(ctx, wx, ww, y, images, H) {
   const h = Math.min(H * 0.088, (ww / 3) * 1.3);
   const w = (h * 160) / 212;
+  windowGlass(ctx, wx, ww, y, () => images.forEach((im, k) => {
+    const cx = wx + ww * (images.length === 1 ? 0.5 : images.length === 2 ? 0.32 + k * 0.36 : 0.2 + k * 0.3);
+    ctx.drawImage(im, cx - w / 2, y - h * 0.975, w, h);
+  }));
+}
+function windowGlass(ctx, wx, ww, y, objects) {
   ctx.save();
   // brackets, then a pane of glass with a lit front edge
   ctx.fillStyle = '#b98a44';
@@ -467,10 +481,7 @@ function drawWindowShelf(ctx, wx, ww, y, images, H) {
   g.addColorStop(0, 'rgba(255,255,255,0.75)');
   g.addColorStop(0.5, 'rgba(214,240,240,0.6)');
   g.addColorStop(1, 'rgba(255,255,255,0.8)');
-  images.forEach((im, k) => {
-    const cx = wx + ww * (images.length === 1 ? 0.5 : images.length === 2 ? 0.32 + k * 0.36 : 0.2 + k * 0.3);
-    ctx.drawImage(im, cx - w / 2, y - h * 0.975, w, h);
-  });
+  objects();
   ctx.fillStyle = g;
   ctx.fillRect(wx + 1, y, ww - 2, 3.5);
   ctx.fillStyle = 'rgba(70,40,30,0.28)';
