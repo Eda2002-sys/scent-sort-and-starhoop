@@ -1,0 +1,618 @@
+.rules-btn{pointer-events:auto;cursor:pointer;min-height:32px;padding:4px 10px;color:#d3e3ff;border:1px solid #637bb2;border-radius:999px;background:#15223f;font:700 11px system-ui,sans-serif;white-space:nowrap}.rules-btn:focus-visible{outline:2px solid #b5f3ff}.mechanic-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid #ffffff20;text-align:left}.mechanic-icon{flex:0 0 40px;width:40px;height:40px;display:grid;place-items:center;border:1px solid #9aafff66;border-radius:12px;background:#28345c;font-size:23px}.mechanic-row b{display:block;color:#f1efff;font-size:14px;margin-bottom:3px}.mechanic-row p{font-size:13px;line-height:1.45;margin:0;color:#c9d2eb}.reward-ledger{padding:12px;border:1px solid #b1ddff45;border-radius:12px;background:#142440;text-align:left;margin:12px 0}.reward-ledger p{margin:5px 0;font-size:13px;line-height:1.45}.reward-ledger strong{color:#b6ebff}.reward-ledger .positive{color:#ffdc91;font-weight:800}
+
+/* Live aiming feedback is confined to the existing tutorial band. */
+#g-tip.live-aim{font-weight:750;opacity:1;border-color:#8ce5fa;background:rgba(13,23,48,.95)}
+#g-tip.live-aim.on-target{color:#d0ffd7;border-color:#99efb2;background:rgba(16,43,39,.95)}
+
+:root {
+  --ink: #07061a; --ink2: #140e3d; --panel: rgba(28, 18, 78, 0.72); --line: rgba(190, 170, 255, 0.22);
+  --cyan: #7ff6ff; --pink: #ff5fb0; --lime: #c6ff6b; --violet: #9d6bff; --text: #f3efff; --muted: #b3a8e6;
+  --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--ink); color: var(--text); overflow: hidden;
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-user-select: none; user-select: none; touch-action: none; overscroll-behavior: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+#board { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+.screen { position: fixed; inset: 0; display: none; pointer-events: none; }
+.screen.on { display: block; }
+.screen > * { pointer-events: auto; }
+
+/* ---------- icons (pure CSS) */
+i[class^="ic-"] { display: inline-block; width: 16px; height: 16px; position: relative; flex: none; }
+.ic-dust::before { content: ""; position: absolute; inset: 1px 3px; background: var(--lime); transform: rotate(45deg) scale(.8);
+  border-radius: 2px; box-shadow: 0 0 8px var(--lime); }
+.ic-eye::before { content: ""; position: absolute; inset: 3px 0; border: 2px solid var(--cyan); border-radius: 50% / 60%; }
+.ic-eye::after { content: ""; position: absolute; left: 5px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); }
+/* a gear drawn from one outline; the dotted ring read as a fan (blind review, 15 Dec) */
+i.ic-gear { width: 18px; height: 18px; }
+.ic-gear::before { content: ""; position: absolute; inset: 0; background: var(--text);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.ic-back::before { content: ""; position: absolute; left: 4px; top: 3px; width: 9px; height: 9px; border-left: 3px solid var(--text);
+  border-bottom: 3px solid var(--text); transform: rotate(45deg); border-radius: 2px; }
+
+/* ---------- home */
+#home { display: none; flex-direction: column; align-items: center; padding: calc(var(--safe-t) + 10px) 16px calc(var(--safe-b) + 14px);
+  background: radial-gradient(ellipse at 50% 30%, rgba(30, 20, 90, .35), rgba(7, 6, 26, .55) 70%); }
+#home.on { display: flex; }
+.topbar { width: 100%; max-width: 440px; display: flex; gap: 8px; align-items: center; }
+.topbar .icon-btn { margin-left: auto; }
+.pill { display: flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; background: var(--panel);
+  border: 1px solid var(--line); font-size: 14px; }
+.pill b { font-weight: 800; min-width: 1.2em; }
+.icon-btn { width: 38px; height: 38px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line);
+  display: grid; place-items: center; }
+.icon-btn:active { transform: scale(.94); }
+
+.wordmark { margin: auto 0 1vh; font-size: clamp(30px, 10vw, 46px); letter-spacing: .14em; font-weight: 900; line-height: 1;
+  color: #fff; text-shadow: 0 0 18px rgba(127, 246, 255, .55), 0 0 2px #fff; }
+.wordmark span { color: var(--pink); text-shadow: 0 0 18px rgba(255, 95, 176, .7), 0 0 2px #fff; }
+
+.skycard { position: relative; width: min(84vw, 300px, 40vh); aspect-ratio: 1; margin: 1vh 0; }
+#sky { width: 100%; height: 100%; display: block; }
+.skycard .nav { position: absolute; top: 44%; width: 34px; height: 44px; font-size: 30px; line-height: 1; color: var(--muted);
+  border-radius: 10px; }
+.skycard .nav:disabled { opacity: .2; }
+.skycard .prev { left: -30px; } .skycard .next { right: -30px; }
+.skyname { position: absolute; left: 0; right: 0; bottom: -4px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.skyname b { font-size: 17px; letter-spacing: .04em; } .skyname span { font-size: 12px; color: var(--muted); }
+
+.events { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 440px; margin: 2vh 0 1.5vh; }
+.event { display: grid; grid-template-columns: 30px 1fr; grid-template-rows: auto auto; align-items: center; gap: 2px 8px; text-align: left;
+  padding: 9px 10px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); min-height: 62px; position: relative; }
+.event.ready { border-color: var(--pink); box-shadow: 0 0 0 1px var(--pink), 0 0 22px rgba(255, 95, 176, .35); animation: breathe 1.6s ease-in-out infinite; }
+.event.locked { opacity: .55; }
+.ev-txt { display: flex; flex-direction: column; min-width: 0; }
+.ev-txt b { font-size: 13px; } .ev-txt em { font-style: normal; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev-ic { width: 30px; height: 30px; border-radius: 10px; grid-row: span 2; position: relative; }
+.ev-ic.shower { background: radial-gradient(circle at 70% 30%, #fff 0 3px, transparent 4px), linear-gradient(135deg, #ff5fb0, #6a2bff); }
+.ev-ic.shower::after { content: ""; position: absolute; left: 6px; top: 13px; width: 16px; height: 2px; background: #fff; transform: rotate(-40deg); border-radius: 2px; box-shadow: 4px 5px 0 rgba(255,255,255,.5); }
+.ev-ic.run { background: radial-gradient(circle at 60% 40%, #ffd6a8 0 5px, #ff6b3d 6px, transparent 8px), linear-gradient(135deg, #3a1a7a, #a02a6a); }
+.meter { grid-column: 2; height: 6px; border-radius: 4px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff5fb0, #ffb3dc); border-radius: 4px; transition: width .6s cubic-bezier(.2, .9, .3, 1.2); }
+.pips { grid-column: 2; display: flex; gap: 4px; }
+.pips i { width: 14px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .14); }
+.pips i.on { background: #ff8a5c; box-shadow: 0 0 6px #ff8a5c; }
+
+.play { width: 100%; max-width: 320px; padding: 14px 10px; border-radius: 22px; display: flex; flex-direction: column; align-items: center;
+  background: linear-gradient(180deg, #ff7cc0, #e0338d); box-shadow: 0 6px 0 #8e1d5c, 0 12px 30px rgba(255, 79, 163, .45);
+  transform: translateY(0); transition: transform .08s; }
+.play:active { transform: translateY(4px); box-shadow: 0 2px 0 #8e1d5c, 0 6px 18px rgba(255, 79, 163, .4); }
+.play-l { font-size: 24px; font-weight: 900; letter-spacing: .03em; }
+.play-s { font-size: 13px; opacity: .9; }
+.play.is-hard { background: linear-gradient(180deg, #b38cff, #6a2bff); box-shadow: 0 6px 0 #3b158f, 0 12px 30px rgba(130, 80, 255, .5); }
+.nextline { margin: 1.4vh 0 auto; font-size: 13px; color: var(--muted); min-height: 1.2em; text-align: center; }
+
+/* ---------- HUD */
+.hudbar { position: absolute; left: 0; right: 0; top: 0; padding: calc(var(--safe-t) + 8px) 12px 0; display: flex; align-items: center; gap: 10px; }
+.lvl { flex: 1; display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.lvl b { font-size: 22px; font-weight: 900; }
+.lvl span { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hard { display: none; font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: #6a2bff; color: #fff; letter-spacing: .05em; }
+.hard.on { display: inline-block; } .hard.super { background: linear-gradient(90deg, #ff4fa3, #6a2bff); }
+.comets { display: flex; gap: 5px; }
+.comets i { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle, #fff 0 3px, rgba(127, 246, 255, .9) 4px, rgba(43, 184, 255, 0) 9px);
+  transition: opacity .3s, transform .3s; }
+.comets i.used { opacity: .18; transform: scale(.7); }
+.comets i.last { animation: pulse 0.9s ease-in-out infinite; }
+.hoopbar { position: absolute; left: 0; right: 0; top: calc(var(--safe-t) + 50px); display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.hoopbar i { width: 18px; height: 8px; border-radius: 50%; border: 2px solid #ff5fb0; opacity: .7; transition: all .25s; }
+.hoopbar i.on { border-color: #7dffe0; background: rgba(125, 255, 224, .35); opacity: 1; transform: scale(1.2); box-shadow: 0 0 8px #7dffe0; }
+.tip { position: absolute; left: 50%; top: calc(var(--safe-t) + 70px); transform: translateX(-50%) translateY(-10px); width: min(92vw, 380px);
+  padding: 11px 14px; border-radius: 14px; background: rgba(20, 12, 60, .88); border: 1px solid rgba(127, 246, 255, .4); font-size: 14px; line-height: 1.35;
+  text-align: center; opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; box-shadow: 0 8px 30px rgba(0, 0, 0, .35); }
+.tip.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast { position: absolute; left: 50%; bottom: calc(var(--safe-b) + 84px); transform: translateX(-50%); padding: 8px 14px; border-radius: 999px;
+  background: rgba(20, 12, 60, .85); border: 1px solid var(--line); font-size: 13px; font-weight: 700; opacity: 0; transition: opacity .25s; pointer-events: none; white-space: nowrap; }
+.toast.on { opacity: 1; }
+.runtag { position: absolute; right: 12px; top: calc(var(--safe-t) + 50px); font-size: 11px; font-weight: 800; color: #ffb08a; display: none; pointer-events: none; }
+.runtag.on { display: block; }
+.sight { position: absolute; left: 12px; bottom: calc(var(--safe-b) + 14px); display: none; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 14px;
+  background: var(--panel); border: 1px solid var(--line); font-size: 13px; font-weight: 700; }
+.sight.show { display: flex; } .sight b { background: var(--cyan); color: #16093a; border-radius: 8px; padding: 0 6px; font-size: 12px; }
+.sight.active { border-color: var(--cyan); box-shadow: 0 0 16px rgba(127, 246, 255, .5); }
+.sight:disabled { opacity: .4; }
+.hand { position: absolute; width: 44px; height: 44px; display: none; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .95) 0 9px, rgba(255, 255, 255, .25) 10px, transparent 22px); }
+.hand.on { display: block; animation: drag 2.2s ease-in-out infinite; }
+
+/* ---------- cards */
+.veil { position: fixed; inset: 0; background: rgba(5, 3, 20, .55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); opacity: 0; pointer-events: none; transition: opacity .25s; }
+.veil.on { opacity: 1; pointer-events: auto; }
+.card { position: fixed; left: 50%; top: 50%; width: min(90vw, 360px); max-height: 88vh; overflow: auto; transform: translate(-50%, -46%) scale(.92); opacity: 0;
+  pointer-events: none; transition: transform .3s cubic-bezier(.2, 1.3, .4, 1), opacity .2s; padding: 22px 18px 18px; border-radius: 26px; text-align: center;
+  background: linear-gradient(180deg, rgba(44, 28, 120, .96), rgba(24, 14, 70, .97)); border: 1px solid rgba(190, 170, 255, .35);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .12); }
+.card.on { transform: translate(-50%, -50%) scale(1); opacity: 1; pointer-events: auto; }
+.card h2 { margin: 0 0 4px; font-size: 26px; font-weight: 900; letter-spacing: .02em; }
+.card .sub { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+.card p { margin: 8px 0; font-size: 14px; line-height: 1.4; }
+.stars { display: flex; justify-content: center; gap: 10px; margin: 10px 0 12px; }
+.stars i { width: 48px; height: 48px; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  background: rgba(255, 255, 255, .14); transform: scale(.4); opacity: 0; }
+.stars i:nth-child(2) { transform: scale(.4) translateY(-8px); width: 58px; height: 58px; margin-top: -8px; }
+.stars i.in { animation: starpop .45s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+.stars i.lit { background: linear-gradient(180deg, #fff 0%, #7ff6ff 45%, #ff5fb0 100%); filter: drop-shadow(0 0 10px rgba(127, 246, 255, .8)); }
+.rows { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 12px; }
+.row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .06); font-size: 13px; text-align: left;
+  opacity: 0; transform: translateY(6px); animation: rowin .35s ease-out forwards; }
+.row b { margin-left: auto; font-weight: 800; }
+.row .meter { flex: 1; max-width: 120px; margin-left: auto; }
+.btns { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.btn { padding: 13px; border-radius: 16px; font-weight: 800; font-size: 16px; background: rgba(255, 255, 255, .1); border: 1px solid var(--line); }
+.btn.primary { background: linear-gradient(180deg, #ff7cc0, #e0338d); border: 0; box-shadow: 0 4px 0 #8e1d5c; }
+.btn.cyan { background: linear-gradient(180deg, #8ff8ff, #2bb8ff); color: #0f0838; border: 0; box-shadow: 0 4px 0 #1a6c9e; }
+.btn:active { transform: translateY(2px); }
+.btn small { display: block; font-size: 11px; font-weight: 600; opacity: .85; }
+.reason { display: inline-block; padding: 6px 12px; border-radius: 10px; background: rgba(255, 95, 176, .16); color: #ffd1ea; font-weight: 700; font-size: 14px; }
+.toggle { display: flex; justify-content: space-between; align-items: center; padding: 10px 6px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.toggle input { width: 44px; height: 24px; accent-color: var(--pink); }
+.note { font-size: 12px; color: var(--muted); }
+.badge-big { width: 86px; height: 86px; margin: 4px auto 8px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 900;
+  background: radial-gradient(circle, rgba(255, 255, 255, .25), rgba(255, 95, 176, .25) 60%, transparent 70%); }
+.trailswatch { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 8px 0; }
+.trailswatch button { width: 46px; height: 46px; border-radius: 14px; border: 2px solid transparent; position: relative; }
+.trailswatch button.sel { border-color: #fff; }
+.trailswatch button:disabled { opacity: .25; }
+
+/* ---------- gallery (debug view: ?gallery) */
+.gallery { display: none; position: fixed; inset: 0; overflow: auto; background: var(--ink); padding: 10px; z-index: 50;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; touch-action: pan-y; }
+.gallery.on { display: grid; }
+.gallery figure { margin: 0; background: #0d0a2a; border-radius: 10px; padding: 4px; }
+.gallery canvas { width: 100%; aspect-ratio: 9 / 16; display: block; }
+.gallery figcaption { font-size: 11px; padding: 4px; color: var(--muted); }
+
+@keyframes breathe { 50% { box-shadow: 0 0 0 1px var(--pink), 0 0 34px rgba(255, 95, 176, .6); } }
+@keyframes pulse { 50% { transform: scale(1.25); } }
+@keyframes starpop { 0% { opacity: 0; transform: scale(.3) rotate(-30deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes rowin { to { opacity: 1; transform: none; } }
+@keyframes drag { 0%, 15% { transform: translate(0, 0); opacity: 0; } 25% { opacity: 1; } 70% { transform: translate(-26px, 90px); opacity: 1; } 85%, 100% { transform: translate(-26px, 90px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition-duration: .01s !important; } }
+@media (max-height: 600px) { .wordmark { display: none; } .skycard { margin-top: auto; } .events { margin: 1vh 0; } }
+/* on wide screens keep the HUD over the board */
+.hudbar { left: 50%; right: auto; width: min(100%, 520px); transform: translateX(-50%); }
+@media (min-width: 700px) { .sight { left: calc(50% - 250px); } .runtag { right: calc(50% - 250px); } }
+
+/* touch: every control gets at least a 44 px hit area, without changing how it looks */
+.icon-btn, .sight, .skycard .nav { position: relative; }
+.skycard .nav { position: absolute; }
+.sight { position: absolute; }
+.icon-btn::after, .sight::after, .skycard .nav::after { content: ''; position: absolute; inset: -6px; }
+.skycard .nav::after { inset: -4px -8px; }
+
+/* phone held sideways: the 360 x 640 sky would shrink below half size, so ask for portrait */
+.turn { display: none; }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse), (orientation: landscape) and (max-height: 460px) {
+  .turn { display: flex; position: fixed; inset: 0; z-index: 100; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    background: radial-gradient(circle at 50% 40%, #2a1a6e, #0d0726 70%); color: #fff; text-align: center; }
+  .turn b { font-size: 20px; font-weight: 800; } .turn span { color: var(--muted); font-size: 14px; }
+  .turn-phone { width: 34px; height: 58px; border: 3px solid var(--cyan); border-radius: 8px; margin-bottom: 10px;
+    box-shadow: 0 0 18px rgba(127, 246, 255, .5); animation: turn-it 2.4s ease-in-out infinite; }
+}
+@keyframes turn-it { 0%, 20% { transform: rotate(-90deg); } 50%, 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .turn-phone { animation: none; } }
+
+/* ---------- HUD polish: glass chips, clear hierarchy over the sky */
+:root { --panel: rgba(12, 12, 40, 0.72); --line: rgba(170, 180, 255, 0.2); }
+.icon-btn, .lvl, .comets, .runtag, .sight {
+  -webkit-backdrop-filter: blur(10px) saturate(140%); backdrop-filter: blur(10px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 6px 18px rgba(0, 0, 0, .35); }
+.icon-btn { border-radius: 14px; }
+.lvl { flex: 0 1 auto; margin-right: auto; height: 38px; align-items: center; padding: 0 14px 0 12px; border-radius: 14px;
+  background: var(--panel); border: 1px solid var(--line); }
+.lvl b { font-size: 20px; letter-spacing: -.01em; text-shadow: 0 0 14px rgba(127, 246, 255, .45); }
+.lvl span { color: #cfd2ff; font-weight: 600; }
+.comets { height: 38px; align-items: center; gap: 2px; padding: 0 8px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+.comets i { width: 22px; height: 22px; background:
+  radial-gradient(circle at 62% 42%, #fff 0 2.6px, rgba(127, 246, 255, .95) 3.6px, rgba(43, 184, 255, 0) 8px),
+  linear-gradient(225deg, rgba(127, 246, 255, 0) 30%, rgba(127, 246, 255, .55) 52%, rgba(127, 246, 255, 0) 56%); border-radius: 6px; }
+.comets i.used { opacity: .22; filter: grayscale(1); }
+.hoopbar { top: calc(var(--safe-t) + 56px); gap: 8px; }
+.hoopbar i { width: 24px; height: 10px; border-width: 2.5px; border-color: #ff3d9a; opacity: .9; box-shadow: 0 0 8px rgba(255, 61, 154, .55); }
+.hoopbar i.on { border-color: #3dffd0; background: rgba(61, 255, 208, .3); box-shadow: 0 0 12px #3dffd0; }
+.runtag { top: calc(var(--safe-t) + 54px); padding: 4px 10px; border-radius: 999px; letter-spacing: .06em;
+  background: linear-gradient(90deg, rgba(255, 120, 60, .25), rgba(255, 60, 140, .25)), var(--panel); border: 1px solid rgba(255, 150, 100, .45); color: #ffd2b8; }
+.sight { background: var(--panel); border-radius: 16px; padding: 9px 14px; }
+.sight:disabled { opacity: .75; filter: saturate(.3); }
+.toast, .tip { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); background: rgba(12, 12, 40, .82); }
+.btn.primary, .btn.cyan, .play { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 4px 0 rgba(0, 0, 0, .3), 0 10px 26px rgba(255, 61, 154, .3); }
+
+/* ---------- cards: dark glass with a lit top edge, to match the night sky */
+.veil { background: radial-gradient(circle at 50% 45%, rgba(10, 8, 40, .45), rgba(2, 2, 12, .78)); }
+.card { background: linear-gradient(180deg, rgba(26, 24, 70, .92), rgba(10, 10, 34, .94)); border: 1px solid rgba(160, 170, 255, .22);
+  -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 0 0 1px rgba(0, 0, 0, .3), 0 24px 60px rgba(0, 0, 0, .55), 0 0 80px rgba(110, 90, 255, .18); }
+.card::before { content: ''; position: absolute; left: 12%; right: 12%; top: -1px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #7ff6ff, #ff5fb0, transparent); opacity: .9; }
+.card h2 { background: linear-gradient(180deg, #ffffff, #c9d6ff); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 16px rgba(127, 246, 255, .35)); }
+.stars i:not(.lit) { background: rgba(255, 255, 255, .1); }
+.row { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .06); }
+.btn:not(.primary):not(.cyan) { background: rgba(255, 255, 255, .07); border-color: rgba(170, 180, 255, .2); }
+.btn.primary { background: linear-gradient(180deg, #ff6fb8 0%, #f02f8a 60%, #d0207a 100%); }
+.card input[type=checkbox] { -webkit-appearance: none; appearance: none; width: 46px; height: 28px; border-radius: 999px; margin: 0; cursor: pointer; position: relative;
+  background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .14); transition: background .2s; flex: none; }
+.card input[type=checkbox]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .4); transition: transform .2s cubic-bezier(.3, 1.4, .5, 1); }
+.card input[type=checkbox]:checked { background: linear-gradient(90deg, #2bb8ff, #3dffd0); border-color: transparent; box-shadow: 0 0 12px rgba(61, 255, 208, .4); }
+.card input[type=checkbox]:checked::after { transform: translateX(18px); }
+/* narrow phones: the run chip shares the bottom row with Long Sight, clear of the hoop markers */
+.runtag { top: auto; bottom: calc(var(--safe-b) + 22px); right: 12px; }
+.tip { top: calc(var(--safe-t) + 78px); }
+/* hoop counter: a labelled chip, so it reads as "hoops lit" at a glance */
+.hoopbar .hb { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px;
+  background: rgba(12, 12, 40, .72); border: 1px solid rgba(255, 61, 154, .35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: border-color .3s, box-shadow .3s; }
+.hoopbar .hb span { font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #ffb3d6; margin-right: 2px; }
+.hoopbar .hb b { font-size: 12px; font-weight: 900; color: #fff; margin-left: 2px; font-variant-numeric: tabular-nums; }
+.hoopbar .hb i { width: 18px; height: 8px; border-width: 2px; }
+.hoopbar .hb.open { border-color: rgba(61, 255, 208, .6); box-shadow: 0 0 16px rgba(61, 255, 208, .35); }
+.hoopbar .hb.open span { color: #b8fff0; }
+/* toasts sit up top, clear of the launcher; below the tip when one is showing */
+.toast { bottom: auto; top: calc(var(--safe-t) + 92px); }
+.tip.on ~ .toast { top: calc(var(--safe-t) + 150px); }
+.hard { white-space: nowrap; }
+
+/* ---------- win moment: the level's star joins its constellation */
+.wsky { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; margin: 2px auto 8px; }
+.wsky canvas { width: 150px; height: 150px; display: block; }
+.wsky-l { position: absolute; left: 0; right: 0; bottom: -2px; display: flex; justify-content: center; gap: 8px; align-items: baseline; pointer-events: none; }
+.wsky-l b { font-size: 13px; font-weight: 800; color: #dfe4ff; }
+.wsky-l span { font-size: 13px; font-weight: 900; color: #7ff6ff; font-variant-numeric: tabular-nums; display: inline-block; }
+.wsky-l span.bump { animation: cbump .5s cubic-bezier(.2, 1.8, .4, 1); color: #fff2a8; }
+@keyframes cbump { 0% { transform: scale(1); } 40% { transform: scale(1.5); } 100% { transform: scale(1); } }
+.flystar { position: absolute; left: 0; top: 0; width: 28px; height: 28px; pointer-events: none; z-index: 5;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  background: linear-gradient(180deg, #fff, #fff2a8 50%, #7ff6ff); filter: drop-shadow(0 0 10px #fff2a8); }
+.cu { font-variant-numeric: tabular-nums; }
+
+/* ---------- constellation reveal */
+.card .kicker { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: #7ff6ff; }
+.card h2.big { font-size: 32px; margin: 2px 0 4px; }
+.wsky.reveal canvas { width: 220px; height: 220px; }
+.trailrow { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; padding: 10px 12px; border-radius: 14px;
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .07); text-align: left; }
+.trailrow canvas { width: 120px; height: 40px; flex: none; }
+.trailrow small { display: block; font-size: 11px; color: var(--muted); }
+.trailrow b { font-size: 18px; font-weight: 900; }
+.card.revealing { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 24px 60px rgba(0, 0, 0, .55), 0 0 120px rgba(127, 246, 255, .25); }
+.wsky { flex-direction: column; gap: 0; }
+.wsky canvas { width: 168px; height: 168px; }
+.wsky-l { position: static; margin-top: -4px; }
+/* living title: a comet threads the O's of HOOP */
+.wordmark { position: relative; }
+.wordmark i.o { font-style: normal; display: inline-block; transition: transform .25s cubic-bezier(.2, 1.8, .4, 1), color .25s, text-shadow .25s; }
+.wordmark i.o.hit { transform: scale(1.18); color: #fff; text-shadow: 0 0 22px #7ff6ff, 0 0 6px #fff; }
+#hero { position: absolute; left: -40px; top: -40px; width: calc(100% + 80px); height: calc(100% + 80px); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { #hero { display: none; } }
+.tip { top: calc(var(--safe-t) + 92px); }
+.toast { top: calc(var(--safe-t) + 96px); }
+.tip.on ~ .toast { top: calc(var(--safe-t) + 166px); }
+/* sound toggle: a speaker with waves, crossed out when off */
+.topbar .icon-btn + .icon-btn { margin-left: 0; }
+.ic-snd { position: relative; width: 20px; height: 18px; display: block; }
+.ic-snd::before { content: ""; position: absolute; left: 1px; top: 5px; width: 9px; height: 8px; background: var(--text);
+  clip-path: polygon(0 20%, 40% 20%, 100% -40%, 100% 140%, 40% 80%, 0 80%); }
+.ic-snd::after { content: ""; position: absolute; left: 7px; top: 3px; width: 10px; height: 12px; border: 2px solid var(--text); border-left: 0; border-top-color: transparent; border-bottom-color: transparent; border-radius: 0 50% 50% 0; }
+.icon-btn.off .ic-snd::after { border: 0; left: 4px; top: 8px; width: 15px; height: 2px; background: #ff8fb8; transform: rotate(-45deg); border-radius: 2px; }
+.icon-btn.off { border-color: rgba(255, 143, 184, .45); }
+.icon-btn i.ic-snd { width: 22px; height: 20px; }
+.icon-btn i.ic-snd::before { left: 1px; top: 5px; width: 11px; height: 10px; }
+.icon-btn i.ic-snd::after { left: 10px; top: 3px; width: 9px; height: 14px; border-width: 2.5px; }
+.icon-btn.off i.ic-snd::after { left: 3px; top: 9px; width: 18px; height: 2.5px; border: 0; }
+/* last comet: the counter pulses amber twice, then keeps a soft amber edge */
+.comets.last { border-color: rgba(255, 196, 92, .55); animation: lastc .5s ease-in-out 2; }
+@keyframes lastc { 50% { transform: scale(1.12); box-shadow: 0 0 18px rgba(255, 196, 92, .55); } }
+/* on a Hard level the eye pulses once a second while the player owns Long Sight */
+#g-sight.suggest:not(.active) { animation: sugg 1.2s ease-in-out infinite; }
+@keyframes sugg { 50% { box-shadow: 0 0 0 4px rgba(110, 240, 255, .25), 0 0 18px rgba(110, 240, 255, .55); } }
+
+/* ---------- round 7: persona playtest fixes */
+/* the pull demo is a finger that presses on the comet and pulls straight down, with the pull line */
+.hand { width: 56px; height: 56px; background: none; }
+.hand::before { content: ''; position: absolute; left: 50%; top: 18px; width: 3px; height: 0; margin-left: -1.5px; border-radius: 2px;
+  background: repeating-linear-gradient(180deg, rgba(127, 246, 255, .9) 0 6px, transparent 6px 11px); animation: pullline 2.4s ease-in-out infinite; }
+.hand::after { content: ''; position: absolute; left: 6px; top: 4px; width: 44px; height: 52px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 52'%3E%3Cpath d='M16 4c0-2.2 1.8-4 4-4s4 1.8 4 4v17l2-.4c2-.4 4 .8 4.4 2.8l.1.6 1.5-.3c2-.4 4 .9 4.4 2.9l.1.5 1-.2c2.1-.4 4.1 1 4.4 3.1L43 38c.8 7.6-4.6 14-12.2 14H22c-3.4 0-6.6-1.6-8.6-4.4L3 33.2c-1.3-1.8-.9-4.3.9-5.6 1.6-1.1 3.8-1 5.2.4L16 33V4z' fill='%23fff' stroke='%23262060' stroke-width='2'/%3E%3C/svg%3E") no-repeat center / contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .5)); }
+.hand.on { animation: fingerpull 2.4s ease-in-out infinite; }
+@keyframes fingerpull { 0% { transform: translate(0, 0) scale(1.15); opacity: 0; } 12% { opacity: 1; transform: translate(0, 0) scale(1.15); }
+  22% { transform: translate(0, 0) scale(1); } 68% { transform: translate(0, 110px) scale(1); opacity: 1; } 76% { transform: translate(0, 110px) scale(1.1); opacity: 0; } 100% { opacity: 0; transform: translate(0, 110px); } }
+@keyframes pullline { 0%, 22% { height: 0; top: 18px; } 68% { height: 110px; top: -92px; } 76%, 100% { height: 110px; top: -92px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hand.on { animation: none; opacity: 1; } .hand::before { animation: none; } }
+
+/* the tip stays until the first launch: it fades while the player aims, and can sit low when the top would cover the beacon */
+/* while aiming the tip steps back but stays readable: a new player is often still reading it */
+.tip.on.dim { opacity: .62; }
+.tip.low { top: auto; bottom: calc(var(--safe-b) + 150px); }
+
+/* win and fail cards on short screens: the buttons never scroll out of sight */
+.card > .btns:last-child { position: sticky; bottom: -18px; margin: 8px -18px -18px; padding: 10px 18px 18px;
+  background: linear-gradient(180deg, rgba(24, 14, 70, 0), rgba(24, 14, 70, .97) 30%); }
+@media (max-height: 640px) {
+  .stars { margin: 4px 0 6px; } .stars i { width: 38px; height: 38px; } .stars i:nth-child(2) { width: 46px; height: 46px; }
+  .wsky canvas { width: 104px; height: 104px; } .card { padding-top: 16px; } .card h2 { font-size: 22px; } .card .sub { margin-bottom: 6px; }
+  .rows { gap: 4px; margin: 4px 0 6px; } .row { padding: 6px 10px; }
+}
+
+/* home: the constellation name sits under the drawing, never on its lowest stars */
+.skycard { margin-bottom: calc(1vh + 34px); }
+.skyname { bottom: -38px; }
+
+/* level header: a long name gives way to the Hard badge without hiding to "The..." */
+.lvl span { min-width: 3.5em; }
+
+/* readable small text (players over 60 asked for it) */
+.row, .card p.note, .note { font-size: 14px; }
+.skyname span { font-size: 13px; }
+/* on a narrow phone a Hard level shows its number and badge; the name is on the toast and the cards */
+@media (max-width: 400px) { .lvl.is-hard span { display: none; } }
+/* fine aim: shown while the finger is held still and the aim moves at a quarter speed */
+.finechip { position: absolute; left: 50%; top: calc(var(--safe-t) + 96px); transform: translateX(-50%) scale(.9); padding: 6px 12px; border-radius: 999px;
+  background: rgba(127, 246, 255, .16); border: 1px solid rgba(127, 246, 255, .6); color: #bffaff; font-size: 13px; font-weight: 800; letter-spacing: .08em;
+  text-transform: uppercase; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; }
+.finechip.on { opacity: 1; transform: translateX(-50%) scale(1); }
+.finechip { white-space: nowrap; }
+.finechip small { margin-left: 8px; font-size: 11px; font-weight: 700; letter-spacing: .02em; text-transform: none; color: #9fe9f2; }
+/* 568 px tall phones: a win with every reward row (gift, shower, run, streak) fits without scrolling */
+@media (max-height: 600px) {
+  .wsky canvas { width: 80px; height: 80px; } .stars { margin: 2px 0 4px; } .stars i { width: 32px; height: 32px; } .stars i:nth-child(2) { width: 40px; height: 40px; }
+  .card h2 { font-size: 20px; } .card .sub { font-size: 13px; margin-bottom: 2px; } .row { padding: 5px 10px; font-size: 13px; } .rows { gap: 3px; }
+  .card .btn { padding-top: 10px; padding-bottom: 10px; } .card > .btns:last-child { padding-top: 6px; gap: 6px; }
+}
+
+/* ---------- round 10: visuals */
+/* fail card: the three spent comets fall and dim one after another, so the card has a picture, not only words */
+.failart { position: relative; height: 64px; margin: -4px auto 4px; width: 150px; }
+.failart::before { content: ''; position: absolute; left: 50%; top: 50%; width: 120px; height: 40px; transform: translate(-50%, -30%);
+  border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 95, 176, .22), rgba(255, 95, 176, 0) 70%); }
+.failart i { position: absolute; top: 6px; width: 34px; height: 34px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 3.5px, rgba(127, 246, 255, .9) 5px, rgba(43, 184, 255, 0) 16px);
+  animation: spent 1.1s cubic-bezier(.4, 0, .6, 1) forwards; }
+.failart i::after { content: ''; position: absolute; left: 50%; bottom: 60%; width: 3px; height: 30px; margin-left: -1.5px; border-radius: 2px;
+  background: linear-gradient(0deg, rgba(127, 246, 255, .8), rgba(127, 246, 255, 0)); transform-origin: 50% 100%; transform: rotate(-24deg); }
+.failart i:nth-child(1) { left: 8px; animation-delay: .1s; } .failart i:nth-child(2) { left: 58px; animation-delay: .32s; } .failart i:nth-child(3) { left: 108px; animation-delay: .54s; }
+@keyframes spent { 0% { transform: translateY(-18px); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateY(14px) scale(.78); opacity: .5; filter: grayscale(.85); } }
+@media (prefers-reduced-motion: reduce) { .failart i { animation: none; opacity: .4; transform: translateY(14px) scale(.78); } }
+/* button text contrast: white on the old light pink measured 2.6:1 at the top of the button and 3.8:1 in the middle.
+   These shades give 4.7:1 or more everywhere, and the glow keeps them bright */
+.btn.primary, .play { background: linear-gradient(180deg, #d42a83 0%, #c81f78 60%, #b01a6a 100%); text-shadow: 0 1px 0 rgba(90, 0, 50, .35); }
+.play.is-hard { background: linear-gradient(180deg, #7d4bff 0%, #6230e6 60%, #4f22c4 100%); }
+
+/* ---------- round 10b: layout audit fixes (tools/layout-audit.cjs) */
+/* breathing room inside every pill and chip: text keeps at least 6 px from the frame */
+.hoopbar .hb { height: 30px; padding: 0 12px; }
+.runtag { padding: 6px 12px; }
+.hard { padding: 6px 9px; line-height: 1; border-radius: 8px; }
+.lvl { min-height: 44px; height: auto; padding: 0 14px 0 12px; }
+.sight b, #g-sight-n { min-width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; border-radius: 9px; line-height: 1; }
+/* toasts wrap to a second line instead of running off a narrow screen */
+.toast { white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 32px); line-height: 1.3; padding: 9px 16px; border-radius: 18px; }
+/* every card button is at least 44 px tall, short screens included */
+.card .btn, .card .btns .btn { min-height: 46px; }
+/* the keyboard line only where there is a keyboard and a mouse */
+@media (hover: none), (pointer: coarse) { .card p.kbd { display: none; } }
+/* win card label and count keep apart even while the count bumps */
+.wsky-l { gap: 12px; }
+/* the comet passing through a title letter lights it without growing it into its neighbour */
+.wordmark i.o.hit { transform: none; }
+/* a Hard level name that does not fit next to its badge is left to the toast and the cards */
+.lvl.cut span { display: none; }
+.hard { padding: 7px 10px; border-radius: 7px; }
+.sight b, #g-sight-n { min-width: 30px; height: 30px; padding: 0 10px; border-radius: 9px; }
+/* 667 px tall phones: the win card with every reward row fits without scrolling under its buttons */
+@media (max-height: 700px) and (min-height: 601px) {
+  .wsky canvas { width: 104px; height: 104px; } .stars { margin: 4px 0 6px; } .stars i { width: 38px; height: 38px; } .stars i:nth-child(2) { width: 46px; height: 46px; }
+  .card h2 { font-size: 22px; } .rows { gap: 4px; margin: 4px 0 6px; } .row { padding: 6px 10px; }
+}
+/* narrow phones: "Long Sight" sets on two short lines, so the button stays clear of the launch pad
+   and the board keeps its full size (no 6% shrink on levels where the button shows) */
+@media (max-width: 400px) {
+  .sight { padding: 6px 10px; gap: 6px; }
+  .sight span { width: 3.2em; font-size: 12px; line-height: 1.15; white-space: normal; }
+}
+/* the card's last row of buttons stays in view even when a hidden note follows it */
+.card > .btns:last-of-type { position: sticky; bottom: -18px; margin: 8px -18px -18px; padding: 10px 18px 18px;
+  background: linear-gradient(180deg, rgba(24, 14, 70, 0), rgba(24, 14, 70, .97) 30%); }
+/* settings: the two rare actions share a row, so the card fits a 568 px screen without scrolling */
+.btns.two { flex-direction: row; } .btns.two .btn { flex: 1; padding-left: 8px; padding-right: 8px; font-size: 15px; }
+@media (max-height: 700px) { .card label.toggle { padding-top: 8px; padding-bottom: 8px; } .trailswatch { margin: 4px 0; gap: 6px; } }
+/* short phones: the card may use more of the screen so Settings and the constellation reveal need no scroll */
+@media (max-height: 600px) { .card { max-height: calc(100vh - 24px); } .wsky.reveal canvas { width: 190px; height: 190px; } }
+
+/* ---------- Starcatch (side game, D63): warm gold identity next to the pink and cyan of the main sky */
+:root { --gold: #ffcf4a; --gold-d: #ff9f1c; }
+.event.catch { grid-column: 1 / -1; }
+.event.catch.ready { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 22px rgba(255, 207, 74, .35); }
+.ev-ic.catch { background: radial-gradient(circle at 50% 50%, rgba(255, 246, 200, .9) 0 2px, transparent 3px), linear-gradient(135deg, #ffcf4a, #ff7a1c); }
+.ev-ic.catch::after { content: ""; position: absolute; inset: 7px; background: #fff6c8;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.meter.gold i { background: linear-gradient(90deg, var(--gold-d), var(--gold)); }
+.btn.gold:not(.primary):not(.cyan) { background: linear-gradient(180deg, #ffe08a 0%, #ffcf4a 55%, #ff9f1c 100%); color: #3a1d00; border: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 4px 0 rgba(0, 0, 0, .3), 0 10px 26px rgba(255, 159, 28, .3); text-shadow: none; }
+.btn.gold small { color: #5a3200; opacity: .85; }
+.kicker.gold { color: var(--gold); }
+.hoopbar .hb.gold { border-color: rgba(255, 207, 74, .6); box-shadow: 0 0 14px rgba(255, 207, 74, .25); }
+.hoopbar .hb.gold span { color: #ffe08a; }
+.catchart { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 240px; margin: 8px auto 10px; }
+.catchart i { width: 18px; height: 18px; background: rgba(255, 255, 255, .14);
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.catchart i.on { background: linear-gradient(180deg, #fff6c8, #ffcf4a 55%, #ff9f1c); animation: catchin .45s cubic-bezier(.2, 1.8, .4, 1) both; }
+@keyframes catchin { from { transform: scale(0) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .catchart i.on { animation: none; } }
+
+/* ---------- readable text (contrast rule in tools/layout-audit.cjs, WCAG AA 4.5 to 1) */
+/* the pink buttons: white text measured 4.17 to 1 on the lightest stop; one shade deeper on every stop */
+.btn.primary, .play { background: linear-gradient(180deg, #bf1f74 0%, #b01a6b 60%, #98155c 100%); }
+.btn small { opacity: 1; }
+.play-s { opacity: 1; }
+/* Super Hard: white on the pink end measured 3.04 to 1 */
+.hard.super { background: linear-gradient(90deg, #c4206f, #5a1fe0); }
+.play.is-hard { background: linear-gradient(180deg, #6a3cf0 0%, #5a2bd8 60%, #4a20bb 100%); }
+/* 601 to 720 px tall phones: the third event panel (Starcatch) needs room, so the sky map and the
+   wordmark give a little back (measured: the wordmark ran into the mute button at 640 and 667) */
+@media (max-height: 720px) and (min-height: 601px) {
+  .skycard { width: min(84vw, 300px, 30vh); }
+  .wordmark { font-size: clamp(28px, 8.5vw, 38px); margin-top: 6px; }
+}
+/* home panels: 12 px of breathing room inside every border (spacing rule, D65) */
+.event { padding: 12px 14px; }
+/* Starcatch result: the stars sit on purpose in two even rows (6 and 6), never 9 and 3 */
+.catchart { display: grid; justify-content: center; flex-wrap: nowrap; max-width: none; }
+/* 568 px phones: the sky map gives back height so the footer keeps 12 px above the screen edge */
+@media (max-height: 600px) { .skycard { width: min(72vw, 300px, 31vh); } }
+
+.starwhy { margin: -2px 0 6px; font-size: 12px; color: var(--muted, #b9b3e0); text-align: center; }
+
+/* ---------- home: campaign strip, captions, play button comet, wide screens */
+.campaign { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; max-width: 440px; margin: 2.2vh 0 0; }
+.cst { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 7px 2px 8px; border-radius: 12px;
+  background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .06); color: var(--muted); transition: background .2s, border-color .2s, transform .08s; }
+.cst b { font-size: 11px; font-weight: 800; letter-spacing: .03em; }
+.cst .cbar { width: 74%; height: 4px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.cst .cbar i { display: block; height: 100%; background: linear-gradient(90deg, #7ff6ff, #c9fbff); border-radius: 3px; }
+.cst.cur { background: rgba(127, 246, 255, .09); border-color: rgba(127, 246, 255, .45); color: #fff; }
+.cst.done .cbar i { background: linear-gradient(90deg, #ff8fd0, #ffd66e); }
+.cst.done b::after { content: ' ✦'; color: #ffd66e; }
+.cst.locked { opacity: .38; }
+.cst:active { transform: scale(.96); }
+.pill { color: var(--text); }
+.pill small { font-size: 11px; font-weight: 700; color: var(--muted); margin-left: -1px; }
+.pill:active { transform: scale(.96); }
+@media (max-width: 374px) { .pill small { display: none; } }
+.play { position: relative; overflow: hidden; }
+.play-comet { position: absolute; left: 18px; top: 50%; width: 46px; height: 14px; transform: translateY(-50%) rotate(-24deg); pointer-events: none; }
+.play-comet::before { content: ''; position: absolute; right: 0; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 10px #fff, 0 0 18px rgba(255, 255, 255, .8); }
+.play-comet::after { content: ''; position: absolute; right: 5px; top: 50%; width: 40px; height: 3px; margin-top: -1.5px; border-radius: 3px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .9)); }
+.play::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .22) 48%, transparent 62%);
+  transform: translateX(-120%); animation: playsheen 4.5s ease-in-out 1.5s infinite; pointer-events: none; }
+@keyframes playsheen { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { .play::after { animation: none; } }
+
+/* the two groups only matter on wide screens; on a phone they do not exist for layout */
+.lhs, .act { display: contents; }
+/* wide screens: the map on the left, everything to act on to its right; the phone layout is untouched */
+@media (min-width: 900px) and (min-height: 620px) {
+  #home.on { flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: center; column-gap: 7vw; }
+  .topbar { position: absolute; top: calc(var(--safe-t) + 12px); left: 50%; transform: translateX(-50%); max-width: min(1100px, 92vw); }
+  .lhs, .act { display: flex; flex-direction: column; align-items: center; }
+  .lhs { width: min(46vh, 480px); }
+  .act { width: 400px; }
+  .wordmark { margin: 0 0 2vh; }
+  .skycard { width: min(46vh, 480px); margin: 0 0 3vh; }
+  .campaign { margin: 0 0 2.4vh; }
+  .events { margin: 0 0 2.4vh; }
+  .play { max-width: none; padding: 18px 10px; }
+  .nextline { margin: 1.6vh 0 0; }
+  .skyname b { font-size: 20px; }
+}
+.cst b { white-space: nowrap; }
+@media (min-width: 381px) { .ev-txt b { white-space: nowrap; } }
+@media (max-width: 340px) { .cst b { font-size: 9px; letter-spacing: -.01em; } }
+.cst b { overflow: hidden; text-overflow: clip; max-width: 100%; }
+@media (max-height: 700px) and (max-width: 899px) {
+  .skycard { width: min(80vw, 300px, 32vh); }
+  .wordmark { font-size: clamp(26px, 8.4vw, 34px); margin-bottom: .6vh; }
+  .campaign { margin-top: 1.6vh; gap: 4px; }
+  .cst { padding: 5px 1px 6px; gap: 4px; }
+  .cst b { font-size: 10px; letter-spacing: 0; }
+  .events { margin: 1.2vh 0; gap: 6px; }
+  .play { padding: 10px 10px; }
+  .play-l { font-size: 21px; }
+  .nextline { margin-top: 1vh; }
+}
+/* the pills and constellation chips reach a 44 px tap area without growing visibly */
+.pill, .cst { position: relative; }
+.pill::after { content: ''; position: absolute; inset: -8px -2px; }
+.cst::after { content: ''; position: absolute; inset: -8px -2px; }
+@media (max-width: 340px) { .campaign { gap: 3px; } .cst { padding-left: 4px; padding-right: 4px; } .cst b { font-size: 9px; letter-spacing: -.02em; } .cst.done b::after { content: ''; } }
+/* the comet on the play button keeps clear of the label; on narrow phones it gets smaller */
+.play { padding-left: 58px; padding-right: 58px; }
+.play-s { white-space: nowrap; }
+@media (max-width: 380px) { .play { padding-left: 36px; padding-right: 36px; } .play-s { font-size: 12px; } .play-comet { left: 10px; transform: translateY(-50%) rotate(-24deg) scale(.75); } }
+.play, .campaign, .events { flex-shrink: 0; }
+.row small.why { font-size: 11px; color: var(--muted); font-weight: 600; margin-left: 4px; }
+
+/* Final playability pass: a distinct assist path, visible goals and intentional event cards. */
+#hud .aim-open{position:absolute;right:12px;bottom:calc(var(--safe-b) + 14px);min-height:44px;padding:9px 13px;border:1px solid #78d9e9;border-radius:14px;background:#1b2850;color:#e8fdff;font-size:12px;font-weight:800;box-shadow:0 3px 0 #0b142b;}
+#hud .aim-open[hidden]{display:none} #hud .aim-dock{display:none;position:absolute;bottom:calc(var(--safe-b) + 6px);left:50%;transform:translateX(-50%);width:min(94vw,400px);padding:10px 12px;background:#161b42;border:1px solid #638ab8;border-radius:16px;box-shadow:0 8px 24px #030719aa;}
+#hud .aim-dock.on{display:grid;gap:6px} .aim-dock header,.aim-dock .aim-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:750} .aim-dock header b{color:#c4f6ff} .aim-dock input{flex:1;min-width:0;accent-color:#7ff6ff;touch-action:pan-x} .aim-dock output{width:64px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;color:#fff} .aim-dock button{min-height:32px;padding:5px 10px;border-radius:9px;background:#263762;color:#fff;font-weight:800;font-size:12px} .aim-dock .fire{background:#b92373;flex:1;min-height:36px} .aim-dock .aim-actions{display:flex;gap:8px} .aim-dock .aim-actions button{flex:1} #hud.aiming .sight,#hud.aiming .aim-open{display:none}
+.sight.active{border:2px solid #ffd66e;background:#48321d;color:#fff4c4;box-shadow:0 0 20px #ffca5588} .sight.active b{background:#ffd66e} .hudbar .lvl.is-hard{border:1.5px solid #bb93ff;border-radius:12px;padding:4px 6px;background:linear-gradient(135deg,#34205f,#211544);box-shadow:inset 0 0 12px #9d6bff20} .play.is-hard{border:2px solid #c5a5ff;box-shadow:0 5px 0 #3b158f,0 0 0 4px #a47bff22,0 12px 24px #6e42ff55}
+.event:not(.locked){background:linear-gradient(145deg,#242058,#171437);border-color:#7863b7} .event.ready{background:linear-gradient(145deg,#502357,#2a174a);border:2px solid #ff9dce} .event.catch.ready{background:linear-gradient(145deg,#563a20,#302040);border-color:#ffd66e} .ev-txt em{white-space:normal;line-height:1.25;color:#e0d9ff;font-size:11px} .event.ready .ev-txt b{color:#fff3be} .event-brief{display:flex;gap:8px;justify-content:center;align-items:stretch;margin:10px 0 12px} .event-brief span{flex:1;padding:9px 5px;border-radius:12px;background:#ffffff0b;border:1px solid #ffffff25;font-size:11px;color:#dcd6ff;line-height:1.3} .event-brief b{display:block;font-size:16px;color:#ffd66e;margin-bottom:4px} .event-brief i{align-self:center;color:#7ff6ff;font-style:normal;font-weight:800}
+@media(max-height:600px){.aim-dock{padding:6px 10px!important;gap:3px!important}.aim-dock button{min-height:28px!important}.ev-txt em{font-size:10px}}
+#g-aim-label.target-ready{color:#b8ffbc!important} #hud .aim-open.assist-ready{border:2px solid #ffda83;background:#45325a;color:#fff0bc} .aim-dock header b{line-height:1.2} #hud .lvl.is-hard{border:2px solid #d4b2ff;box-shadow:0 0 14px #b387ff65} #hud .lvl.is-hard:has(.hard.super){border-color:#ff8cbf;background:linear-gradient(135deg,#542052,#2b1b4b);box-shadow:0 0 14px #fb7cba55}
+#hud .runtag.on{top:auto;bottom:calc(var(--safe-b) + 64px);right:12px} #hud.aiming .runtag{display:none}
+.card:has(.wallet),.card:has(.track){overflow-x:hidden}.card .prize{background:radial-gradient(ellipse at top,#67402577,transparent 90%),#272040;border:1px solid #efbf6599;border-radius:17px;padding:13px 8px;display:grid;gap:4px;color:#ffe094;margin:13px 0;box-shadow:0 0 22px #ffc55b10}
+.prize b{font-size:24px;line-height:1.15;letter-spacing:-.4px}
+.prize small,.wallet span{color:#d5dafa;font-size:13px}
+.card .meteor{margin:6px 0;padding:9px}.meteor b{font-size:16px}
+.wallet{display:grid;grid-template-columns:1fr 1fr;padding:10px 0;background:#9398ff11;border-radius:14px;margin-top:12px}
+.wallet span+span{border-left:1px solid #9398ff44}.wallet b{display:block;color:white;font-size:20px;font-variant-numeric:tabular-nums}
+.card p.spend{color:#cdd7fa;font-size:13px;line-height:1.4;text-wrap:balance}
+.track{display:flex;justify-content:space-between;font-size:13px;margin:12px 0 6px}
+.progress-track{height:7px;border-radius:12px;background:#ffffff20;overflow:hidden}
+.progress-track i{display:block;height:100%;background:linear-gradient(90deg,#ff914d,#ffe288)}
+.card .row.highlight{background:#ffd87c12;box-shadow:inset 0 0 0 1px #ffd87c44}
+.card .row.highlight b{color:#ffe193}
+.card:has(#w-sky){max-height:calc(100dvh - 24px);padding:16px}
+.card:has(#w-sky) .row{gap:5px;font-size:13px;padding:7px 9px}
+.card:has(#w-sky) .wsky canvas{width:clamp(76px,15vh,134px);height:clamp(76px,15vh,134px)}
+.card:has(#w-sky) .row .meter{min-width:10px}
+@media(max-height:670px){
+.card:has(#w-sky) .wsky{flex-direction:row;gap:14px;margin:0}
+.card:has(#w-sky) .wsky canvas{width:66px;height:66px}
+.card:has(#w-sky) .btn{padding:10px}
+.card:has(#w-sky) .row{padding:5px 8px}
+.card:has(.wallet),.card:has(.track){padding:16px;max-height:calc(100dvh - 24px)}
+.card .prize{margin:8px 0;padding:9px}
+}
+@media(prefers-reduced-motion:no-preference){.prize{animation:rewardPop .42s ease-out}}
+@keyframes rewardPop{from{transform:scale(.91);opacity:.65}70%{transform:scale(1.025)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.card .row{animation:none;opacity:1;transform:none}}
+.whole-sky{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 3%;margin:10px 0;padding:10px 0;border:1px solid #61619c77;background:radial-gradient(ellipse at 45% 50%,#362357,#090d25 76%);border-radius:20px}
+.whole-sky figure{margin:0;width:29%}.whole-sky canvas{display:block;width:100%;aspect-ratio:1}
+.whole-sky figcaption{font-size:12px;color:#ceeaff;font-weight:700}.sky-score{font-weight:900;font-size:22px;color:#ffe599}
+#sky-again{padding:9px 16px;color:#a7f9ff;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.card:has(.whole-sky){max-height:calc(100dvh - 28px);padding:19px}
+@media(max-height:650px){.whole-sky{margin:5px 0;padding:5px 0}.whole-sky canvas{width:60px;margin:auto}.card:has(.whole-sky) p{font-size:13px}}
+
+#home.on{pointer-events:auto;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+#home .nextline{flex:none}
+@media(max-width:899px) and (max-height:780px){
+  #home .skycard{width:min(80vw,29vh)}
+  #home .event{padding:8px 10px}
+  #home .nextline{margin:4px 0 0}
+  #sky-again{padding:6px 12px}
+}
+@media(max-height:640px){
+  #home .wordmark{display:none}
+  #home .skycard{width:min(76vw,26vh)}
+  #home .event{padding:6px 8px}
+  #home .events{gap:5px;margin:6px 0}
+  #home .play{padding-top:8px;padding-bottom:8px}
+}
+
+.card-x{position:absolute;top:5px;right:5px;width:44px;height:44px;border:0;background:radial-gradient(circle,#404276 52%,transparent 55%);color:white;font:24px/1 sans-serif;z-index:3}
+.card:has(.card-x)>h2:first-child{padding-inline:24px}
+.trailswatch .sel:after{content:"✓";color:white;font:bold 20px sans-serif;text-shadow:0 1px 4px #080b39}
+.paystar{position:fixed;z-index:19;pointer-events:none;color:#ffed88;text-shadow:0 0 8px #ffad22;font-size:20px}
+.card .exchange{background:#13143e;border-radius:16px;padding:10px;margin:9px 0;color:#e5eaff;font-size:14px;line-height:1.35}
+.exchange strong{display:block;color:#ffdf80;margin-bottom:4px}
+.exchange button{margin-top:9px;width:100%}
+
+/* Keep the controls usable on short screens and leave room for the board. */
+#home .skycard .nav{display:grid;place-items:center;padding:0;width:44px;font-family:Arial,sans-serif}
+#home .skycard .nav::after{inset:0}
+#home .skycard .prev{left:-39px}
+#home .skycard .next{right:-39px}
+#h-dust,#h-sight,#hud .rules-btn{min-height:38px}
+#hud .aim-dock button{min-height:42px!important}
+#hud .aim-row input{height:30px;margin:0}
+@media(max-height:640px){
+ #hud .aim-dock button{min-height:36px!important}
+ #hud .aim-row input{height:26px}
+}

@@ -1,0 +1,12 @@
+{
+  "type": "module",
+  "name": "scent-sort",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "qa:sim": "node tools/qa/sim.mjs --seeds 5 --deep",
+    "qa:explore": "node tools/qa/explore.mjs --cap 60000",
+    "qa:mutants": "node tools/qa/mutants.mjs",
+    "qa:levels": "node tools/qa/levels.mjs --in qa-out"
+  }
+}

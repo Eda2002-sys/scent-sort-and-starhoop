@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#07061a">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23160c44%27/%3E%3Cellipse cx=%2716%27 cy=%2716%27 rx=%2711%27 ry=%274%27 fill=%27none%27 stroke=%27%23ff5fb0%27 stroke-width=%272.5%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%274%27 fill=%27%237ff6ff%27/%3E%3C/svg%3E">
+<title>Starhoop</title>
+
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="board" aria-label="Game board"></canvas>
+
+<!-- home: the sky map -->
+<section id="home" class="screen">
+  <header class="topbar">
+    <button class="pill" id="h-dust" aria-label="Stardust"><i class="ic-dust"></i><b>0</b><small>Stardust</small></button>
+    <button class="pill" id="h-sight" aria-label="Long Sight"><i class="ic-eye"></i><b>0</b><small>Long Sight</small></button>
+    <button class="icon-btn" id="h-mute" aria-label="Sound on" aria-pressed="false"><i class="ic-snd"></i></button>
+    <button class="icon-btn" id="h-settings" aria-label="Settings"><i class="ic-gear"></i></button>
+  </header>
+  <div class="lhs">
+  <h1 class="wordmark" id="wordmark">STAR<span>H<i class="o">O</i><i class="o">O</i>P</span><canvas id="hero" aria-hidden="true"></canvas></h1>
+  <div class="skycard">
+    <button class="nav prev" id="c-prev" aria-label="Previous constellation">&lsaquo;</button>
+    <canvas id="sky" width="280" height="280" aria-label="Sky map"></canvas>
+    <button class="nav next" id="c-next" aria-label="Next constellation">&rsaquo;</button>
+    <div class="skyname"><b id="c-name">The Kite</b><span id="c-count">0 / 10</span></div>
+  </div>
+  </div>
+  <div class="act">
+  <nav class="campaign" id="h-camp" aria-label="Five constellations, 50 levels"></nav>
+  <div class="events">
+    <button class="event" id="ev-shower">
+      <span class="ev-ic shower"></span>
+      <span class="ev-txt"><b>Comet Shower</b><em id="ev-shower-sub">After level 8</em></span>
+      <span class="meter"><i id="ev-shower-bar"></i></span>
+    </button>
+    <button class="event" id="ev-run">
+      <span class="ev-ic run"></span>
+      <span class="ev-txt"><b>Meteor Run</b><em id="ev-run-sub">From level 16</em></span>
+      <span class="pips" id="ev-run-pips"></span>
+    </button>
+    <button class="event catch" id="ev-catch">
+      <span class="ev-ic catch"></span>
+      <span class="ev-txt"><b>Starcatch</b><em id="ev-catch-sub">After level 12</em></span>
+      <span class="meter gold"><i id="ev-catch-bar"></i></span>
+    </button>
+  </div>
+  <button class="play" id="h-play"><i class="play-comet" aria-hidden="true"></i><span class="play-l" id="h-play-l">Level 1</span><span class="play-s" id="h-play-s">First Light</span></button>
+  <p class="nextline" id="h-next"></p>
+  </div>
+</section>
+
+<!-- in level HUD -->
+<section id="hud" class="screen">
+  <header class="hudbar">
+    <button class="icon-btn" id="g-back" aria-label="Back to the map"><i class="ic-back"></i></button>
+    <div class="lvl"><b id="g-num">1</b><span id="g-name">First Light</span><em id="g-hard" class="hard">Hard</em></div>
+    <div class="comets" id="g-comets" aria-label="Comets left"></div>
+  </header>
+  <div class="hoopbar" id="g-hoops"></div>
+  <div class="tip" id="g-tip" role="status"></div>
+  <div class="finechip" id="g-fine" aria-live="polite">Fine aim<small>slower, steadier</small></div>
+  <div class="toast" id="g-toast"></div>
+  <div class="runtag" id="g-run"></div>
+  <button class="sight" id="g-sight" aria-label="Long Sight"><i class="ic-eye"></i><span>Long Sight</span><b id="g-sight-n">0</b></button>
+  <button class="aim-open" id="g-aim-open">Aim controls</button>
+  <div class="aim-dock" id="g-aim-dock" aria-label="Precision aiming controls">
+    <header><b id="g-aim-label">Set your shot</b><button id="g-aim-close" aria-label="Close aim controls">Close</button></header>
+    <label class="aim-row">Angle <input id="g-angle" type="range" min="-180" max="0" step="0.125" value="-90"><output id="g-angle-v">0°</output></label>
+    <label class="aim-row">Power <input id="g-power" type="range" min="0" max="1" step="0.005" value="0.15"><output id="g-power-v">15%</output></label>
+    <div class="aim-actions"><button id="g-aim-help">Show guide</button><button id="g-aim-fire" class="fire">Launch</button></div>
+  </div>
+  <div class="hand" id="g-hand" aria-hidden="true"></div>
+</section>
+
+<!-- cards -->
+<div id="veil" class="veil"></div>
+<div id="card" class="card" role="dialog" aria-modal="true"></div>
+
+<div id="gallery" class="gallery"></div>
+<div class="turn" aria-live="polite"><div class="turn-phone"></div><b>Turn your phone upright</b><span>Starhoop plays in portrait</span></div>
+
+<script src="js/sim.js"></script>
+<script src="js/diagnose.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/meta.js"></script>
+<script src="js/starcatch.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/render.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
