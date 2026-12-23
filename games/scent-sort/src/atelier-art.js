@@ -99,6 +99,22 @@ const LABEL = {
   },
 };
 
+// Gifts of Scent Detective.
+Object.assign(LABEL, {
+  letter: ([x, y, w], n, c) => {
+    const h = w * 0.72, l = x - w / 2, t = y - h / 2;
+    return `<path d="M${l} ${t + 2}l${w - 2}-3 2 ${h}-${w - 1} 3z" fill="#fff8ea"/><path d="M${l + 5} ${t + 9}h${w * 0.4}M${l + 5} ${t + h - 13}h${w - 11}M${l + 5} ${t + h - 8}h${w * 0.6}" stroke="#a9a0c4" stroke-width="1" stroke-linecap="round"/><path d="M${x + w * 0.33} ${t + 13}c-6-4-4-9 0-7 4-2 6 3 0 7z" fill="#c2415b"/>${n ? text(n, x, y - 1, w - 9, 18, '#3f2a63', { font: "'Caveat',cursive", style: 'normal' }) : ''}`;
+  },
+  chart: ([x, y, w], n, c) => {
+    const h = w * 0.8, l = x - w / 2, t = y - h / 2;
+    return `<rect x="${l}" y="${t}" width="${w}" height="${h}" rx="2" fill="#e9dcc0"/><path d="M${l} ${t + h * 0.62}q${w * 0.22} -9 ${w * 0.4} 1t${w * 0.6} -5V${t + h}H${l}z" fill="#a9c6c4"/><path d="M${l + 5} ${t + h - 6}q${w * 0.3} -14 ${w * 0.5} -7t${w * 0.32} -7" stroke="#a83244" stroke-width="1.2" stroke-dasharray="3 2.4" fill="none"/><path d="M${x + w * 0.3} ${t + h - 23}l5 5m0-5l-5 5" stroke="#a83244" stroke-width="1.6"/><g transform="translate(${l + 9} ${t + 9})"><circle r="5.4" fill="none" stroke="#7d5735" stroke-width=".8"/><path d="M0-6.500L1.700 0 0 6.500-1.700 0z" fill="#7d5735"/></g><rect x="${l + 2}" y="${t + 2}" width="${w - 4}" height="${h - 4}" fill="none" stroke="#7d5735" stroke-width=".7"/>${n ? text(n, x + 2, y - 5, w - 18, 14.5, '#4a2f1c') : ''}`;
+  },
+  beacon: ([x, y, w], n, c) => {
+    const h = w * 0.92, l = x - w / 2, t = y - h / 2, bx = l + w * 0.2;
+    return `<rect x="${l}" y="${t}" width="${w}" height="${h}" rx="4" fill="#1d2748"/><path d="M${bx} ${t + h * 0.26}L${l + w} ${t + 3}v${h * 0.34}z" fill="#ffd98a" fill-opacity=".45"/><circle cx="${l + w * 0.84}" cy="${t + h * 0.52}" r=".9" fill="#fff"/><circle cx="${l + w * 0.5}" cy="${t + 5}" r=".9" fill="#fff"/><path d="M${bx - 3} ${t + h - 8}l1.500-${(h * 0.5).toFixed(1)}h3l1.500 ${(h * 0.5).toFixed(1)}z" fill="#f4ead4"/><rect x="${bx - 3}" y="${t + h * 0.2}" width="6" height="6" rx="1" fill="#ffd36b"/><path d="M${l} ${t + h - 8}q${w / 4} -4 ${w / 2} 0t${w / 2} 0v5q0 3-3 3H${l + 3}q-3 0-3-3z" fill="#3f6f93"/><rect x="${l + 2}" y="${t + 2}" width="${w - 4}" height="${h - 4}" rx="3" fill="none" stroke="#d9b26a" stroke-width=".8"/>${n ? text(n, x + w * 0.13, y + 6, w * 0.66, 14.5, '#fbe7b5') : ''}`;
+  },
+});
+
 const ACCENT = {
   none: () => '',
   ribbon: (c) => `<path d="M64 67h32v7H64z" fill="${shade(c, -0.2)}"/><path d="M80 71c-9-10-20-9-22-2s9 9 22 2c13 7 24 5 22-2s-13-8-22 2z" fill="${c}"/><path d="M80 71c-5-5-12-6-15-4 4 3 10 5 15 4 5 1 11-1 15-4-3-2-10-1-15 4z" fill="${shade(c, -0.3)}" fill-opacity=".55"/><path d="M78 73c-3 10-9 14-13 21l8-1 3 5c3-9 5-15 5-25zM82 73c2 9 7 14 12 19l-7 1-2 6c-3-8-5-17-5-26z" fill="${c}"/><rect x="76.5" y="67" width="7" height="8" rx="2.5" fill="${shade(c, -0.25)}"/>`,
@@ -153,6 +169,11 @@ const GLYPH = {
   goldresin: () => `<path d="M24 5c3 9 14 15 14 27 0 8-6 13-14 13s-14-5-14-13C10 20 21 14 24 5z" fill="#e09a2c"/><path d="M26 11c4 7 12 13 12 21 0 8-6 13-14 13 11-6 8-22 2-34z" fill="#a9620f" fill-opacity=".55"/><path d="M17 26c-3 4-3 9 0 13" stroke="#fff0bd" stroke-width="2.8" stroke-linecap="round" fill="none"/><path d="M27 30l4 2-3 4z" fill="#6e3c0c" fill-opacity=".65"/>`,
   nightmoss: () => `<path d="M4 41c1-11 9-14 13-11 2-9 14-10 17-2 6-3 11 4 10 13z" fill="#55663f"/><path d="M8 41c1-6 6-9 10-6 3-7 11-7 14 0 4-2 8 1 8 6z" fill="#7b9158"/>${[[12, 26], [20, 20], [28, 18], [36, 24]].map(([x, y]) => `<path d="M${x} ${y + 9}v-8" stroke="#8a7a4a" stroke-width="1.1"/><circle cx="${x}" cy="${y}" r="2.2" fill="#cdbf7c"/>`).join('')}`,
 };
+Object.assign(GLYPH, {
+  fogpearl: () => `<path d="M8 27C6 41 15 45 25 44c10 0 17-6 15-16-5 5-11 7-17 6-7 0-11-3-15-7z" fill="#a78f8b"/><path d="M8 27c4 4 8 7 15 7 6 1 12-1 17-6-4-3-10-4-16-4-7 0-13 1-16 3z" fill="#eadbd6"/><circle cx="24" cy="22" r="9.500" fill="#dfe8ee"/><path d="M33 19c2 8-5 13-12 12 6-1 10-6 12-12z" fill="#93aabb" fill-opacity=".7"/><circle cx="20.500" cy="18" r="2.600" fill="#fff"/><path d="M6 12c5-3 9 2 14-1M28 8c5-3 8 2 13-1" stroke="#b9c9d6" stroke-width="2.200" fill="none" stroke-linecap="round"/>`,
+  inkflower: () => `<path d="M24 46C25 38 22 34 24 27" stroke="#4c5b3a" stroke-width="1.800" fill="none"/>${leaf(24, 41, 14, -24, '#66794c')}${petals(5, 19, 6.6, '#3f378c', 24, 20)}${petals(5, 13, 4.4, '#7568c9', 24, 20, 36)}<circle cx="24" cy="20" r="3.600" fill="#f3e3b8"/><path d="M38 33c3 4 2 7 0 7s-3-3 0-7z" fill="#2a2433"/>`,
+  beaconamber: () => `<path d="M10 32L14 15l11-8 12 7 3 17-10 11H17z" fill="#f0a440"/><path d="M25 7l12 7 3 17-10 11-5-16z" fill="#c26f16" fill-opacity=".75"/><path d="M14 15l11 11 5 16H17l-7-10z" fill="#ffc96b" fill-opacity=".8"/><path d="M14 15l11-8v19z" fill="#ffe6a6"/><path d="M24 1v3M42 9l-3 2M5 11l3 2" stroke="#f0a440" stroke-width="2" stroke-linecap="round"/>`,
+});
 export const noteGlyph = (id, size = 40) => `<svg class="note-glyph" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${(GLYPH[id] || (() => ''))()}</svg>`;
 
 // The scent rose: five petals, one per trait, as long as the blend is strong in it.

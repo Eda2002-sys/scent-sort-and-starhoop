@@ -7,9 +7,11 @@ const [w = 390, h = 844, out = '', mode = ''] = process.argv.slice(2);
 setTimeout(() => { console.log('TIMEOUT'); process.exit(3); }, 90000).unref();
 const s = await serve(fileURLToPath(new URL(process.env.DIST ? '../../dist/scent-sort' : '../../games/scent-sort', import.meta.url)));
 const b = await launch({ w: +w, h: +h, reduced: mode === 'reduced' });
+// Content that is cut at the bottom of the screen.
+const tall = () => b.ev(`const a = document.querySelector('.at'); return a && a.scrollHeight > a.clientHeight + 1 ? ['tall:' + (a.scrollHeight - a.clientHeight)] : []`);
 let bad = 0;
 const check = (name, ok, info = '') => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', `${w}x${h}`, name, ok ? '' : JSON.stringify(info)); };
-const fit = async (name) => { const f = await b.fit('.at'); check(`${name} fits`, !f.length, f); if (out) await b.shot(`${out}/at-${w}-${name}.png`); };
+const fit = async (name) => { const f = [...await b.fit('.at'), ...await tall()]; check(`${name} fits`, !f.length, f); if (out) await b.shot(`${out}/at-${w}-${name}.png`); };
 const save = () => b.ev(`return JSON.parse(localStorage.getItem('perfumery.save'))`);
 const stars = JSON.stringify(Object.fromEntries(Array.from({ length: 5 }, (_, i) => [i, 3])));
 

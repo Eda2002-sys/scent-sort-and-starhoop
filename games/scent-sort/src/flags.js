@@ -2,17 +2,25 @@
 //   ?flags=atelier:1            one feature on (0 turns it off again)
 //   ?flags=all:1                everything on
 // The choice is kept on this device, so a reload keeps it.
-export const FEATURES = ['atelier'];
+export const FEATURES = ['atelier', 'detective'];
+// A feature that gives things to another one needs it: asking for it turns both on.
+const NEEDS = { detective: 'atelier' };
 const KEY = 'perfumery.flags';
 
 export function parseFlags(text, before = {}) {
   const on = {};
+  const asked = {};
   for (const f of FEATURES) on[f] = before[f] === true;
   for (const part of String(text || '').split(',')) {
     const [name, value] = part.split(':');
     const v = value !== '0';
     if (name === 'all') for (const f of FEATURES) on[f] = v;
-    else if (FEATURES.includes(name)) on[name] = v;
+    else if (FEATURES.includes(name)) on[name] = asked[name] = v;
+  }
+  for (const [f, need] of Object.entries(NEEDS)) {
+    if (!on[f] || on[need]) continue;
+    if (asked[f]) on[need] = true;
+    else on[f] = false;
   }
   return on;
 }

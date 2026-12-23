@@ -80,10 +80,12 @@ export function openAtelier(root, save, ctx, start = '') {
       const w = $('.at-work');
       w.innerHTML = A.LAYERS.map((l) => `<section class="at-shelf" role="group" aria-label="${l.name} note">
           <h3>${l.name}<span>${l.means}</span></h3>
-          <div class="at-row">${A.INGREDIENTS.filter((i) => i.layer === l.id).map((i) => (A.owned(save, i)
+          <div class="at-row${A.INGREDIENTS.some((i) => i.cases && i.layer === l.id && A.owned(save, i)) ? ' more' : ''}">${A.INGREDIENTS.filter((i) => i.layer === l.id && (!i.cases || A.owned(save, i))).map((i) => (A.owned(save, i)
             ? `<button type="button" class="at-note" data-l="${l.id}" data-id="${i.id}" aria-pressed="${d[l.id] === i.id}" aria-label="${i.name}: ${words(i)}">${noteGlyph(i.id, 42)}<b>${i.name}</b><span>${dots(i)}</span></button>`
             : `<div class="at-note locked" aria-label="${i.name}, after level ${i.level}">${noteGlyph(i.id, 42)}<b>${i.name}</b><span>Level ${i.level}</span></div>`)).join('')}</div>
         </section>`).join('') + '<p class="at-tell" aria-live="polite"></p>';
+      // a fifth note scrolls sideways; the chosen one is always in view
+      w.querySelectorAll('.more').forEach((r) => (r.scrollLeft = r.querySelector('[aria-pressed=true]')?.offsetLeft - r.clientWidth / 2 || 0));
       const last = A.LAYERS.map((l) => d[l.id]).filter(Boolean).pop();
       tell(last);
       w.querySelectorAll('button.at-note').forEach((b) => {
@@ -106,7 +108,8 @@ export function openAtelier(root, save, ctx, start = '') {
 
     function bottleWork(d) {
       const w = $('.at-work');
-      const [key, , list] = LOOKS[look];
+      const [key, , every] = LOOKS[look];
+      const list = every.filter((o) => A.owned(save, o));
       w.innerHTML = `<div class="at-looks" role="group" aria-label="Part of the bottle">${LOOKS.map(([, n], i) => `<button type="button" data-i="${i}" aria-pressed="${i === look}">${n}</button>`).join('')}</div>
         <div class="at-picks n${list.length}">${list.map((o) => `<button type="button" class="at-pick" data-id="${o.id}" aria-pressed="${d[key] === o.id}">${flaconSvg({ ...d, [key]: o.id }, { size: 74, name: '' })}<b>${o.name}</b></button>`).join('')}</div>`;
       w.querySelectorAll('.at-looks button').forEach((b) => (b.onclick = () => (sfx.sfxTap(), (look = +b.dataset.i), bottleWork(d))));
@@ -260,9 +263,9 @@ export function openAtelier(root, save, ctx, start = '') {
   });
 }
 
-const words = (i) => A.TRAITS.filter((_, k) => i.t[k]).map((t) => `${t.name.toLowerCase()} ${i.t[A.TRAITS.indexOf(t)]}`).join(', ');
+export const words = (i) => A.TRAITS.filter((_, k) => i.t[k]).map((t) => `${t.name.toLowerCase()} ${i.t[A.TRAITS.indexOf(t)]}`).join(', ');
 // The character of a note in words, and its four points as dots in the trait colors.
-const dots = (i) => {
+export const dots = (i) => {
   const t = A.TRAITS.map((x, k) => ({ ...x, v: i.t[k] })).filter((x) => x.v).sort((a, b) => b.v - a.v);
   return `<em>${t.map((x, k) => (k ? x.name.toLowerCase() : x.name)).join(', ')}</em>${t.map((x) => `<i style="--c:${x.color}"></i>`.repeat(x.v)).join('')}`;
 };

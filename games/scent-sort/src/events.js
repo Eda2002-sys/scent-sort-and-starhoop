@@ -349,7 +349,7 @@ export function bayRunning(save) {
   const ev = save.ev;
   return [isOpen(save, 'touch'), !!ev.race, !!ev.night].filter(Boolean).length;
 }
-export function eventTiles(save, notesDone, daily, order, more = []) {
+export function eventTiles(save, notesDone, daily, order, { more = [], letters = null } = {}) {
   const ev = save.ev;
   const tiles = [];
   function add(k,name,status,progress=null,ready=false) {
@@ -374,8 +374,9 @@ export function eventTiles(save, notesDone, daily, order, more = []) {
   add('album','Scent Album',`${notesDone}/50 gold notes`,notesDone/50);
   if (isOpen(save,'race') && !ev.race) add('race','Market Day',ev.raceRest ? 'Rest · 1 new win' : 'Next level');
   if (isOpen(save,'night') && !ev.night) add('night','Night Crossing',ev.nightRest ? `In ${ev.nightRest} new win${ev.nightRest===1?'':'s'}` : 'Next regular level');
-  if (isOpen(save,'order') && !order) add('order','Customer orders',`${ev.ordersDone || 0} delivered`);
-  const upcoming = [['Morning Post',2],["Celeste’s Touch",OPENS.touch],['Petal Drop',OPENS.drop],['Daily Commission',17],['Market Day',OPENS.race],['Customer orders',OPENS.order],['Night Crossing',OPENS.night],...more].sort((a,b)=>a[1]-b[1]).filter(([,i])=>save.level<i);
+  // One tile for everything a neighbour asks for: the order in this level, and the letters.
+  if (!order && (letters || isOpen(save,'order'))) add('order','Customer orders',letters ? (letters.waiting ? `${letters.waiting} letter${letters.waiting===1?'':'s'} waiting` : `${letters.solved} letters answered`) : `${ev.ordersDone || 0} delivered`,null,!!letters?.unseen);
+  const upcoming = [['Morning Post',2],["Celeste’s Touch",OPENS.touch],['Petal Drop',OPENS.drop],['Daily Commission',17],['Market Day',OPENS.race],['Customer orders',letters===null ? OPENS.order : -1],['Night Crossing',OPENS.night],...more].sort((a,b)=>a[1]-b[1]).filter(([,i])=>save.level<i);
   const unlock=upcoming.length ? `<div class="home-unlock">Coming up${upcoming.slice(0,tiles.length<4 ? 3 : 1).map(([name,i])=>`<div><b>${name}</b><span>Level ${i+1}</span></div>`).join('')}</div>` : '';
   return `<div class="ev-row">${tiles.join('')}${unlock}</div>`;
 }

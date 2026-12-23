@@ -33,6 +33,10 @@ export const INGREDIENTS = [
   { id: 'velvetbean', name: 'Velvet Bean', layer: 'base', t: [0, 0, 1, 0, 3], color: '#c79a63', level: 6, from: 'A dark pod with a soft, creamy scent.' },
   { id: 'goldresin', name: 'Goldresin', layer: 'base', t: [0, 0, 3, 1, 0], color: '#d98f2b', level: 13, from: 'Hardened drops from the old pine by the square.' },
   { id: 'nightmoss', name: 'Nightmoss', layer: 'base', t: [0, 1, 0, 3, 0], color: '#5c6a4a', level: 24, from: 'Velvety moss from the north side of the lighthouse.' },
+  // Three rare notes, thanks from the neighbors. cases: letters solved (detective.js).
+  { id: 'fogpearl', name: 'Fog Pearl', layer: 'top', t: [2, 1, 0, 0, 1], color: '#b9c9d6', cases: 4, from: 'Morning fog, caught in a jar. Do not ask Marin how.' },
+  { id: 'inkflower', name: 'Inkflower', layer: 'heart', t: [0, 2, 0, 2, 0], color: '#5a4fae', cases: 8, from: 'Vito found it growing through a sack of old letters.' },
+  { id: 'beaconamber', name: 'Beacon Amber', layer: 'base', t: [2, 0, 2, 0, 0], color: '#f0a440', cases: 12, from: 'It washes up under the lighthouse, still warm.' },
 ];
 export const OPENS_AT = 6; // levels finished
 
@@ -57,6 +61,9 @@ export const LABELS = [
   { id: 'wave', name: 'Paper wave' },
   { id: 'seal', name: 'Wax seal' },
   { id: 'stamp', name: 'Postage stamp' },
+  { id: 'letter', name: 'Love letter', cases: 6 },
+  { id: 'chart', name: 'Sea chart', cases: 10 },
+  { id: 'beacon', name: 'Night beacon', cases: 15 },
 ];
 export const ACCENTS = [
   { id: 'none', name: 'Nothing' },
@@ -100,7 +107,8 @@ export const ingredient = (id) => byId(INGREDIENTS, id);
 export const accordOf = (d) => ACCORDS.find((a) => a.top === d.top && a.heart === d.heart && a.base === d.base) || null;
 
 export const isOpen = (save) => save.level >= OPENS_AT || save.stars[OPENS_AT - 1] != null;
-export const owned = (save, ing) => save.level >= ing.level || save.stars[ing.level - 1] != null;
+export const solvedCount = (save) => Object.keys(save.detective?.solved || {}).length;
+export const owned = (save, x) => (x.cases ? solvedCount(save) >= x.cases : !x.level || save.level >= x.level || save.stars[x.level - 1] != null);
 export const ownedList = (save, layer) => INGREDIENTS.filter((i) => (!layer || i.layer === layer) && owned(save, i));
 // The notes that finishing this level brings, for the win card (first clear only).
 export const newAt = (levelIndex) => INGREDIENTS.filter((i) => i.level === levelIndex + 1);

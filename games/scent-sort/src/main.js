@@ -19,6 +19,8 @@ import { loadFlags, flagOn } from './flags.js';
 import * as AT from './atelier.js';
 import { flaconSvg, noteGlyph, roomImage } from './atelier-art.js';
 import { openAtelier } from './atelier-ui.js';
+import * as SD from './detective.js';
+import { openLetters } from './detective-ui.js';
 
 const $ = (id) => document.getElementById(id);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -90,6 +92,7 @@ if (!save.ev.hintStock) {
 }
 initDecor(save);
 if (flagOn('atelier')) AT.initAtelier(save);
+if (flagOn('detective')) SD.initDetective(save);
 // A board saved mid-level is resumed, so a reload is not a restart. Only an attempt
 // with nothing to resume (an older save) still counts as starting over.
 const canResume = (i) => save.resume && save.resume.level === i;
@@ -212,6 +215,7 @@ function shopCreations() {
   if (!flagOn('atelier')) return [];
   return AT.displayed(save).map((c) => roomImage(c, () => repaint())).filter(Boolean);
 }
+const lettersOpen = () => flagOn('detective') && SD.isOpen(save);
 const atelierOpen = () => flagOn('atelier') && AT.isOpen(save);
 const goAtelier = (start) => openAtelier($('overlay'), save, { persist, repaint, reduced: reducedMotion }, start);
 // Shown once, after the win that opens it. It can be left for later.
@@ -1663,7 +1667,10 @@ function openHome(section = 'Events') {
   const row = document.createElement('div');
   const dailyTile = save.level >= DAILY.DAILY_OPENS ? { status: DAILY.dailyStatus(save), ready: !DAILY.doneToday(save) } : null;
   if (daily && dailyTile) dailyTile.status = pausedFailure ? 'Recovery options' : 'Resume commission';
-  row.innerHTML = EV.eventTiles(save, notesGold, dailyTile, daily ? save.resume?.order : order, flagOn('atelier') ? [['Perfume Atelier', AT.OPENS_AT]] : []);
+  row.innerHTML = EV.eventTiles(save, notesGold, dailyTile, daily ? save.resume?.order : order, {
+    more: [...(flagOn('atelier') ? [['Perfume Atelier', AT.OPENS_AT]] : []), ...(flagOn('detective') && !lettersOpen() ? [['Scent Detective', SD.OPENS_AT]] : [])],
+    letters: lettersOpen() ? { waiting: SD.waiting(save).length, solved: SD.journal(save).length, unseen: !save.detective.met } : null,
+  });
   card.querySelector('h2').after(row.firstElementChild);
   if (openSlots(save).length) {
     const sb = document.createElement('button');
@@ -1762,6 +1769,10 @@ function openHome(section = 'Events') {
         }
         if (k === 'order') {
           const req = daily ? save.resume?.order : order;
+          if (lettersOpen()) {
+            await openLetters($('overlay'), save, { persist, reduced: reducedMotion, order: req, delivered: save.ev.ordersDone || 0, toAtelier: () => goAtelier('new') });
+            return openHome();
+          }
           const info=EV.orderIntro();
           if (req) {
             info.kicker='Customer order';

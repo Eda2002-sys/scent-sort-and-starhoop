@@ -12,9 +12,10 @@ const at = (level, extra = {}) => {
 const draft = (s, d) => ((s.atelier.draft = { top: 'tidemint', heart: 'moonrose', base: 'driftcedar', name: 'Test', ...d }), s);
 
 test('content: 12 notes, 4 per layer, 6 bottles, 4 caps, 6 labels, 24 accords, no id twice', () => {
-  assert.equal(A.INGREDIENTS.length, 12);
-  for (const l of A.LAYERS) assert.equal(A.INGREDIENTS.filter((i) => i.layer === l.id).length, 4);
-  assert.deepEqual([A.BOTTLES.length, A.CAPS.length, A.LABELS.length], [6, 4, 6]);
+  const own = (list) => list.filter((x) => !x.cases); // without the gifts of Scent Detective
+  assert.equal(own(A.INGREDIENTS).length, 12);
+  for (const l of A.LAYERS) assert.equal(own(A.INGREDIENTS).filter((i) => i.layer === l.id).length, 4);
+  assert.deepEqual([A.BOTTLES.length, A.CAPS.length, own(A.LABELS).length], [6, 4, 6]);
   assert.ok(A.ACCORDS.length >= 20);
   for (const list of [A.INGREDIENTS, A.BOTTLES, A.CAPS, A.LABELS, A.ACCENTS, A.ACCORDS]) assert.equal(new Set(list.map((x) => x.id)).size, list.length);
   assert.equal(new Set(A.ACCORDS.map((a) => a.name)).size, A.ACCORDS.length);
@@ -23,7 +24,7 @@ test('content: 12 notes, 4 per layer, 6 bottles, 4 caps, 6 labels, 24 accords, n
 test('every note has four points, so no note is simply better', () => {
   for (const i of A.INGREDIENTS) assert.equal(i.t.reduce((a, b) => a + b, 0), 4, i.id);
 });
-test('all 64 blends have a sentence, a color and a name that fits', () => {
+test('every blend has a sentence, a color and a name that fits', () => {
   const of = (l) => A.INGREDIENTS.filter((i) => i.layer === l);
   const seen = new Set();
   for (const t of of('top')) for (const h of of('heart')) for (const b of of('base')) {
