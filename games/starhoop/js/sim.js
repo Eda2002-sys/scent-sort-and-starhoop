@@ -59,9 +59,32 @@
     }, level);
   }
 
+  // ---------- a sky that moves (js/motion.js describes the pieces). Time is counted in whole physics
+  // steps from the start of the sky's cycle, never in frames or seconds, so a launch moment and an aim
+  // always give the same flight. A level without `motion` never comes through here.
+  const TAU = Math.PI * 2;
+  const orbitAt = (o, n) => { const a = o.from * DEG + (o.dir || 1) * TAU * n / o.steps; return { x: o.x + Math.cos(a) * o.r, y: o.y + Math.sin(a) * o.r }; };
+  const beatOf = (p, n) => ((Math.floor(n / p.beat) % p.seq.length) + p.seq.length) % p.seq.length;
+  /* The level as it stands at step n, with the switches in `sw` touched. */
+  function view(level, n, sw) {
+    const put = (o) => o.alt && sw && sw[o.alt.sw] ? Object.assign({}, o, o.alt.set) : o;
+    const L = Object.assign({}, level);
+    L.hoops = level.hoops.map((h) => h.orbit ? Object.assign({}, h) : put(h));
+    L.planets = level.planets.map((p) => p.pulse ? Object.assign({ m0: p.m }, p) : put(p));
+    L.bumpers = level.bumpers.map(put); L.rocks = level.rocks.map(put);
+    return advance(L, n);
+  }
+  function advance(L, n) {
+    for (const h of L.hoops) if (h.orbit) { const a = orbitAt(h.orbit, n), b = orbitAt(h.orbit, n - 1); h.x = a.x; h.y = a.y; h.mx = a.x - b.x; h.my = a.y - b.y; }
+    for (const p of L.planets) if (p.pulse) p.m = p.m0 * p.pulse.seq[beatOf(p.pulse, n)];
+    return L;
+  }
+  const now = (level, s) => level.motion ? view(level, s.from + s.n, s.sw) : level;
+
   function createShot(level, angleDeg, power) {
     const v = speedFor(power);
     return {
+      from: Math.round(level.clock) || 0, n: 0, sw: (level.switches || []).map(() => false),
       x: level.start.x, y: level.start.y,
       vx: Math.cos(angleDeg * DEG) * v, vy: Math.sin(angleDeg * DEG) * v,
       t: 0, status: 'flying', reason: null,
@@ -98,6 +121,7 @@
 
   function step(level, s, ev) {
     if (s.status !== 'flying') return s;
+    if (level.motion) { s.n++; level = s.live = s.live ? advance(s.live, s.from + s.n) : view(level, s.from + s.n, s.sw); }
     let ax = 0, ay = 0;
     const P = level.planets;
     for (let i = 0; i < P.length; i++) {
@@ -178,6 +202,11 @@
       }
     }
 
+    if (level.switches) for (let i = 0; i < level.switches.length; i++) {
+      const w = level.switches[i];
+      if (!s.sw[i] && (s.x - w.x) ** 2 + (s.y - w.y) ** 2 < (w.r + COMET_R) ** 2) { s.sw[i] = true; s.live = null; ev && ev.push({ type: 'switch', i, x: w.x, y: w.y }); }
+    }
+
     // hoops: posts bounce, the gate lights
     const Hs = level.hoops;
     for (let i = 0; i < Hs.length; i++) {
@@ -195,10 +224,11 @@
       // gate between the posts (shrunk so a post hit is not also a thread)
       const c = Math.cos(h.a * DEG), sn = Math.sin(h.a * DEG);
       const hw = h.w / 2 - POST_R;
-      const t = segHit(px, py, s.x, s.y, h.x - c * hw, h.y - sn * hw, h.x + c * hw, h.y + sn * hw);
+      // a hoop that moved since the last step is crossed relative to its own movement
+      const t = segHit(px + (h.mx || 0), py + (h.my || 0), s.x, s.y, h.x - c * hw, h.y - sn * hw, h.x + c * hw, h.y + sn * hw);
       if (t >= 0) {
         // crossing direction along the hoop's normal (-sin, cos)
-        const side = (s.x - px) * (-sn) + (s.y - py) * c;
+        const side = (s.x - px - (h.mx || 0)) * (-sn) + (s.y - py - (h.my || 0)) * c;
         const dir = side > 0 ? 1 : -1;
         if (s.lit[i]) continue;
         if (h.dir && h.dir !== dir) { ev && ev.push({ type: 'wrongway', i, x: h.x, y: h.y }); continue; }
@@ -318,6 +348,6 @@
     return l;
   }
 
-  return { W, H, DT, BAR_R, MAX_T, VMAX, PMIN, COMET_R, POST_R, DUST_R, PREVIEW_T,
+  return { view, now, orbitAt, beatOf, W, H, DT, BAR_R, MAX_T, VMAX, PMIN, COMET_R, POST_R, DUST_R, PREVIEW_T,
     speedFor, hoopEnds, nearHoop, prepare, createShot, step, simulate, preview };
 });
