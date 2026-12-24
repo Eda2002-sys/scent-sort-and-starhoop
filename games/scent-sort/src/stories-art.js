@@ -1,0 +1,64 @@
+// Six small pictures for Rose Bay Stories, one for each way an episode can end. They are
+// used in the album, on the last page of an episode and framed on the shop wall.
+let uid = 0;
+const sky = (i, a, b, c) => `<linearGradient id="${i}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient><rect width="120" height="140" fill="url(#${i}s)"/>`;
+const glow = (i, k, x, y, r, c, o = 0.9) => `<radialGradient id="${i}g${k}"><stop offset="0" stop-color="${c}" stop-opacity="${o}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${i}g${k})"/>`;
+const stars = (list) => list.map(([x, y, r = 0.8]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff6dc"/>`).join('');
+const blossom = (x, y, r) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map((a) => `<ellipse transform="rotate(${a})" cy="${-r * 0.62}" rx="${r * 0.42}" ry="${r * 0.62}" fill="#fffaf2"/>`).join('')}<circle r="${r * 0.3}" fill="#f2b632"/></g>`;
+const person = (x, y, h, c, hair) => `<g transform="translate(${x} ${y}) scale(${h / 30})"><path d="M-6.500 0q-1-15 3-18h7q4 3 3 18z" fill="${c}"/><circle cy="-22" r="4.200" fill="#8a5a42"/><path d="M-4.600-21.500q0-6 4.600-6t4.600 6q-4.600-3.400-9.200 0z" fill="${hair}"/></g>`;
+const lamp = (i, k, x, y, r = 9) => `${glow(i, k, x, y, r, '#ffd36b')}<rect x="${x - 1.7}" y="${y - 2.2}" width="3.400" height="4.600" rx=".8" fill="#fff0b8" stroke="#8a5a2a" stroke-width=".7"/><path d="M${x - 1.5} ${y - 2.4}q1.500-2.600 3 0" fill="none" stroke="#8a5a2a" stroke-width=".7"/>`;
+const snowRoof = (x, y, w, h, wall, lit) => `<path d="M${x} ${y}h${w}v${h}H${x}z" fill="${wall}"/><path d="M${x - 3} ${y + 2}L${x + w / 2} ${y - w * 0.42}L${x + w + 3} ${y + 2}${`q${-(w + 6) / 12} 5 ${-(w + 6) / 6} 0`.repeat(6)}z" fill="#fbfdff"/>${lit.map(([a, b]) => `<rect x="${x + a}" y="${y + b}" width="5" height="7" rx="1" fill="#ffd98a"/><path d="M${x + a + 2.5} ${y + b}v7M${x + a} ${y + b + 3.5}h5" stroke="#8a5a3a" stroke-width=".7"/>`).join('')}`;
+
+const DRAW = {
+  // an orange tree in flower, a straw hat on the bench
+  'baker-garden': (i) => `${sky(i, '#f6c98f', '#fbe3b4', '#f7edcf')}${glow(i, 1, 92, 34, 34, '#fff6d0')}<circle cx="92" cy="34" r="9" fill="#fff3c4"/>
+    <path d="M0 84q30-12 62-5t58-4v65H0z" fill="#b9bd74"/><path d="M0 76h120v14H0z" fill="#e9cfa5"/><path d="M0 76h120v3H0z" fill="#f7e6c6"/><path d="M14 80v10M38 80v10M62 80v10M86 80v10M108 80v10M26 85h12M74 85h12" stroke="#c9a676" stroke-width="1"/><path d="M0 90q60 9 120 0v50H0z" fill="#8fa35a"/><path d="M0 104q50 12 120 2v34H0z" fill="#768f4b"/>
+    <path d="M45 112q4-26-1-44l8-2q0 18 5 46z" fill="#7a5636"/><path d="M48 80L34 66M50 76l14-14" stroke="#7a5636" stroke-width="3.500" stroke-linecap="round"/><path d="M12 58c-6-14 6-26 16-25C31 18 52 13 61 23c13-4 25 6 22 18 9 9 2 24-10 24-7 9-22 9-28 2-12 6-29 4-33-9z" fill="#5f8a4a"/><path d="M18 50c0-9 9-14 16-11C36 27 52 24 59 32c9-2 16 5 14 12" fill="none" stroke="#86ac5e" stroke-width="7" stroke-linecap="round"/>
+    ${[[24, 60], [52, 58], [72, 54], [40, 40], [66, 32]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.600" fill="#ee8f2c"/><circle cx="${x - 1.4}" cy="${y - 1.6}" r="1.300" fill="#ffd08a"/>`).join('')}${[[31, 49, 5], [52, 45, 5.5], [62, 58, 4.5], [20, 42, 4.5], [47, 29, 5], [76, 42, 4.5], [37, 63, 4]].map((b) => blossom(...b)).join('')}
+    ${blossom(28, 120, 4)}${blossom(58, 128, 3.5)}${blossom(16, 110, 3)}<path d="M72 104h40v4H72zM76 108v14M108 108v14M72 96h40v3H72zM75 90v16M109 90v16" fill="#a8743f" stroke="#a8743f" stroke-width="2.500"/><ellipse cx="91" cy="103" rx="13" ry="3.600" fill="#f0cf8a"/><path d="M83 102q0-10 8-10t8 10z" fill="#f7dda0"/><path d="M83 100q8 3 16 0v2.500q-8 3-16 0z" fill="#c2415b"/>`,
+  // the theater at night, a coat in the light of the door
+  'baker-train': (i) => `${sky(i, '#1c2349', '#3b3667', '#7a5377')}${stars([[12, 14], [30, 8, 1], [50, 18], [104, 12, 1], [112, 34], [8, 40], [96, 26]])}<circle cx="24" cy="26" r="7" fill="#fdf0c8"/><circle cx="27" cy="24" r="6" fill="#262a55"/>
+    <path d="M22 52L70 26l48 26v64H22z" fill="#8d4a50"/><path d="M18 52L70 23l52 29v5H18z" fill="#e8cf9c"/><path d="M34 51L70 32l36 19z" fill="#a35a5c"/><circle cx="70" cy="44" r="5" fill="#ffd98a"/>
+    ${[28, 46, 90, 108].map((x) => `<path d="M${x} 60h6v52h-6z" fill="#ecd9b0"/><path d="M${x} 60h2v52h-2z" fill="#fff3d4"/><path d="M${x - 2} 57h10v4h-10zM${x - 2} 111h10v4h-10z" fill="#d6b77f"/>`).join('')}${glow(i, 1, 71, 92, 34, '#ffd98a')}<path d="M57 114V80a14 14 0 0 1 28 0v34z" fill="#ffe7a6"/><path d="M57 114V80a14 14 0 0 1 7-12q-1 26-7 46zM85 114V80a14 14 0 0 0-7-12q1 26 7 46z" fill="#b13a4c"/>
+    <path d="M38 64h64" stroke="#5a2a34" stroke-width="1"/>${[40, 49, 58, 84, 93, 102].map((x) => `<circle cx="${x}" cy="66" r="1.900" fill="#fff0b8"/>`).join('')}<path d="M14 115h106v6H14zM8 121h112v6H8z" fill="#cdb488"/><path d="M0 127h120v13H0z" fill="#4c3b5c"/><path d="M55 127l-10 13h50l-10-13z" fill="#ffdf9c" fill-opacity=".45"/>
+    <g transform="translate(70 128)"><path d="M-9 4q0-24 5-29h8q6 6 7 29z" fill="#2f4d6b"/><path d="M-9 4q0-24 5-29h3q-3 12-2 29z" fill="#476a8b"/><path d="M-5-25h10l-1 5h-8z" fill="#c2415b"/><circle cy="-30" r="5" fill="#8a5a42"/><path d="M-8-31q8 3 16 0-1-8-8-8t-8 8z" fill="#d4574f"/><rect x="8" y="-8" width="8" height="7" rx="1.500" fill="#8a5a3a"/><path d="M10-8q2-4 4 0" stroke="#8a5a3a" fill="none"/></g>`,
+  // one hour of snow, one lit window, no footprint
+  'snow-hers': (i) => `${sky(i, '#7f93b8', '#b9c6da', '#e6e8ee')}<path d="M0 82q30-10 60-4t60-6v68H0z" fill="#93aac4"/><path d="M0 88h120v14H0z" fill="#7f9cba"/><path d="M10 93h16M44 96h20M84 92h22" stroke="#b9cbdc" stroke-width="1.200"/>
+    ${snowRoof(6, 58, 24, 40, '#c98f7a', [[5, 12]])}${snowRoof(84, 52, 28, 46, '#b9a07c', [])}${snowRoof(34, 48, 42, 52, '#8f6a84', [])}<rect x="47" y="60" width="16" height="17" rx="8" fill="#ffd98a"/><path d="M55 60v17M47 69h16" stroke="#6b4a5c" stroke-width="1.300"/>${glow(i, 1, 55, 68, 26, '#ffdf9a', 0.6)}<path d="M45 78h20v3H45z" fill="#fbfdff"/><path d="M50 100V86q5-6 10 0v14z" fill="#5c4058"/><path d="M44 81h22l3 5q-14 4-28 0z" fill="#c2415b"/><path d="M43 81q12-5 24 0z" fill="#fbfdff"/>
+    <path d="M0 98q30-6 62 0t58-3v45H0z" fill="#f8fbff"/><path d="M0 116q40-8 74 0t46-2v26H0z" fill="#e6edf7"/><path d="M96 116v-20M96 98q-7-1-7 4M96 98q7-1 7 4" stroke="#4c5670" stroke-width="2" fill="none"/><path d="M90 95q6-6 12 0z" fill="#fbfdff"/><circle cx="89" cy="104" r="2.500" fill="#fff0b8"/><circle cx="103" cy="104" r="2.500" fill="#fff0b8"/>
+    ${[[10, 20], [24, 40], [38, 14], [52, 30], [70, 18], [84, 38], [100, 14], [112, 34], [16, 74], [74, 44], [30, 110], [68, 112], [106, 76], [8, 100], [46, 124], [90, 128]].map(([x, y], k) => `<circle cx="${x}" cy="${y}" r="${1.2 + (k % 3) * 0.5}" fill="#fff"/>`).join('')}`,
+  // the hour after it: doors open, footprints, a snowman
+  'snow-mine': (i) => `${sky(i, '#f3b79c', '#fbdcbc', '#fdf0dc')}${glow(i, 1, 96, 40, 30, '#fff6d8')}<circle cx="96" cy="40" r="7" fill="#fff6d8"/><path d="M0 88h120v14H0z" fill="#a9c1d2"/>
+    ${snowRoof(6, 58, 24, 40, '#c98f7a', [[4, 10], [14, 10]])}${snowRoof(84, 54, 28, 46, '#b9a07c', [[5, 12], [17, 12]])}${snowRoof(34, 48, 42, 52, '#8f6a84', [[3, 7], [34, 7]])}<path d="M48 100V72a7 7 0 0 1 14 0v28z" fill="#ffd98a"/><path d="M48 100V72l-9 4v26z" fill="#5c4058"/><path d="M42 66h26l3 5q-16 4-32 0z" fill="#c2415b"/><path d="M41 66q14-5 28 0z" fill="#fff"/>
+    <path d="M0 98q30-6 62 0t58-3v45H0z" fill="#fffaf5"/><path d="M0 116q40-8 74 0t46-2v26H0z" fill="#f3e3dc"/>${[[55, 104], [51, 109], [57, 113], [51, 119], [58, 124], [51, 131]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.200" ry="3.200" fill="#b99fae"/>`).join('')}
+    ${person(22, 122, 24, '#4e3dce', '#3b2a4c')}${person(38, 126, 18, '#e9a23b', '#7a4a2a')}<circle cx="90" cy="120" r="10" fill="#fff"/><circle cx="90" cy="105" r="7" fill="#fff"/><path d="M83 111q7 4 14 0v3q-7 4-14 0z" fill="#c2415b"/><circle cx="87.500" cy="103.500" r="1" fill="#3b2219"/><circle cx="92.500" cy="103.500" r="1" fill="#3b2219"/><path d="M90 105.500l7 1.500-7 1z" fill="#ee8f2c"/><path d="M84 99h12M86 99v-6h8v6z" stroke="#3b2a4c" stroke-width="1.500" fill="#3b2a4c"/><path d="M80 118l-9-7M100 118l8-8" stroke="#7a5636" stroke-width="1.600"/><path d="M90 130a10 10 0 0 0 9.500-13q1 9-9.500 13z" fill="#e3d3d8"/>`,
+  // the pier at night, every lantern of the town
+  'lanterns-pier': (i) => `${sky(i, '#141c3d', '#27355f', '#41547c')}${stars([[14, 12, 1], [36, 22], [58, 10], [82, 18, 1], [108, 10], [100, 34], [22, 36], [66, 32]])}
+    <path d="M88 74l3-34h9l3 34z" fill="#c9bfae"/><path d="M95.500 40h4.500l3 34h-4z" fill="#8f8a90"/><rect x="90" y="32" width="11" height="8" fill="#333c5a"/><path d="M88 32l7.500-7 7.500 7z" fill="#7c3240"/><path d="M80 76q16-9 40-3v10H80z" fill="#1d2748"/>
+    <path d="M0 78h120v62H0z" fill="#1f3157"/><path d="M8 86h20M44 84h18M78 90h22M96 98h16" stroke="#49628f" stroke-width="1.200"/><g><path d="M30 84h22l-4 7H34z" fill="#8a4a3a"/><path d="M41 84V68" stroke="#d9c7a0" stroke-width="1.500"/>${lamp(i, 9, 41, 66, 12)}${person(37, 85, 11, '#cfd6e0', '#5a4636')}</g>
+    <path d="M0 112L120 96v14L0 128z" fill="#6b4630"/><path d="M0 112L120 96v3.500L0 116z" fill="#a8744a"/>${[8, 30, 52, 74, 96, 116].map((x) => `<path d="M${x} ${124 - x * 0.13}v${20 - x * 0.05}" stroke="#4a2e20" stroke-width="4"/>`).join('')}
+    ${[[10, 112, 25, '#7c3b52', '#2a1c18'], [25, 111, 21, '#4d7d6a', '#7a4a2a'], [39, 108, 26, '#b07a34', '#d9d2c8'], [55, 106, 22, '#54467e', '#3b2219'], [70, 104, 25, '#8a4a3a', '#4a2a1c'], [84, 102, 19, '#46708f', '#7a4a2a'], [98, 100, 23, '#7c3b52', '#d9d2c8'], [112, 98, 20, '#5b7a45', '#2a1c18']].map((p, k) => person(...p) + lamp(i, k, p[0] + 7, p[1] - 11, 11)).join('')}
+    ${[[16, 134], [44, 130], [72, 128], [100, 122]].map(([x, y]) => `<path d="M${x - 5} ${y}h10M${x - 3} ${y + 3}h7" stroke="#ffd36b" stroke-opacity=".6" stroke-width="1.300" stroke-linecap="round"/>`).join('')}`,
+  // the lamp room at dawn, a cradle built too big
+  'lanterns-dawn': (i) => `${sky(i, '#8fb2c9', '#f3cfc0', '#fbe9cf')}<circle cx="60" cy="66" r="8" fill="#fff3d0"/>${glow(i, 1, 60, 66, 32, '#fff1cc')}<path d="M0 70h120v24H0z" fill="#9fc3cf"/><path d="M50 75h20M46 80h28M52 85h16" stroke="#fff3d6" stroke-width="1.800" stroke-linecap="round"/><path d="M82 70l3-8 1 8zM81 71h7l-1.500 2.500h-4z" fill="#6d7f95"/><path d="M20 30q4-5 8 0 4-5 8 0M88 24q3-4 6 0 3-4 6 0" stroke="#6d7f95" stroke-width="1.300" fill="none"/>
+    <path d="M0 0h120v11H0zM0 92h120v48H0z" fill="#a8744a"/><path d="M0 92h120v5H0z" fill="#d6a870"/><path d="M0 11h120v3H0z" fill="#7a4e30"/><path d="M0 0h6v94H0zM114 0h6v94h-6zM38 12h4v80h-4zM78 12h4v80h-4z" fill="#7a4e30"/><path d="M0 0h2v94H0zM38 12h1.500v80H38zM78 12h1.500v80H78z" fill="#b98656"/>
+    <path d="M48 93V84h11v9z" fill="#c9785a"/><path d="M53 84q-1-9-5-13M54 84q1-7 6-11M53.500 84V70" stroke="#5e8a4f" stroke-width="1.600" fill="none"/>${blossom(48, 70, 4.5)}${blossom(60, 73, 4)}${blossom(54, 67, 5)}
+    <path d="M0 104h120M0 120h120" stroke="#8a5a38" stroke-width="1"/><ellipse cx="66" cy="133" rx="46" ry="4" fill="#5a3420" fill-opacity=".4"/><path d="M24 126q42 14 84 0l2 4q-44 14-88 0z" fill="#6b4226"/><path d="M28 102h76l-6 27H34z" fill="#c58d57"/><path d="M28 102h76l-1 5H29z" fill="#e2b27a"/><path d="M28 102q-3-26 15-28 12 2 13 28z" fill="#b57a45"/><path d="M33 102q-1-19 10-21 8 2 8 21z" fill="#7a4e30"/><path d="M40 109v18M54 109v20M68 109v20M82 109v19M95 109v16" stroke="#9a6638" stroke-width="1.600"/>
+    <path d="M38 102q4-9 13-8 8-7 20-3 16-3 27 11z" fill="#fff8ee"/><path d="M58 102q6-9 17-9 13 0 21 9z" fill="#a9c8d6"/><path d="M66 95l3 7M76 93l2 9M86 95l1 7" stroke="#fff" stroke-width="1.600"/><circle cx="48" cy="95" r="5.500" fill="#c98f74"/><path d="M43 93q5-6 10.500-1-5 0-10.500 1z" fill="#4a2a1c"/><path d="M45.500 96q1.200 1 2.400 0M49.500 96q1.200 1 2.400 0" stroke="#5a2f1f" stroke-width=".8" fill="none"/><path d="M65 120l1.700 3.500 3.800.4-2.800 2.500.8 3.700-3.500-1.900-3.400 1.900.8-3.700-2.800-2.500 3.800-.4z" fill="#ffd98a"/>`,
+};
+
+export function memorySvg(key, w = 120) {
+  const i = `m${++uid}`;
+  return `<svg class="mem-art" width="${w}" height="${Math.round((w * 140) / 120)}" viewBox="0 0 120 140" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${DRAW[key](i)}</svg>`;
+}
+const cache = new Map();
+export function memoryImage(key, onReady) {
+  let im = cache.get(key);
+  if (!im) {
+    im = new Image();
+    im.onload = () => onReady && onReady();
+    im.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(memorySvg(key, 180))}`;
+    cache.set(key, im);
+  }
+  return im.complete && im.naturalWidth ? im : null;
+}

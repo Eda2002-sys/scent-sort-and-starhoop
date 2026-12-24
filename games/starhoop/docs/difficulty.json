@@ -1,0 +1,1275 @@
+[
+ {
+  "id": 1,
+  "name": "First Light",
+  "hard": "",
+  "hoops": 1,
+  "elements": [],
+  "target": 9,
+  "window": 13.25,
+  "winShare": 0.07621,
+  "powerBands": 36,
+  "witness": {
+   "angle": -90,
+   "power": 0
+  },
+  "fails": {
+   "planet": 0,
+   "hole": 0,
+   "rock": 0,
+   "out": 23978,
+   "drift": 0
+  }
+ },
+ {
+  "id": 2,
+  "name": "The Pull",
+  "hard": "",
+  "hoops": 1,
+  "elements": [
+   "planet"
+  ],
+  "target": 8.72,
+  "window": 9.25,
+  "winShare": 0.02701,
+  "powerBands": 36,
+  "witness": {
+   "angle": -93.25,
+   "power": 0
+  },
+  "fails": {
+   "planet": 2989,
+   "hole": 0,
+   "rock": 0,
+   "out": 22245,
+   "drift": 21
+  }
+ },
+ {
+  "id": 3,
+  "name": "Two Rings",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet"
+  ],
+  "target": 8.45,
+  "window": 11,
+  "winShare": 0.06723,
+  "powerBands": 36,
+  "witness": {
+   "angle": -64.625,
+   "power": 0
+  },
+  "fails": {
+   "planet": 457,
+   "hole": 0,
+   "rock": 0,
+   "out": 23750,
+   "drift": 4
+  }
+ },
+ {
+  "id": 4,
+  "name": "Swing By",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet"
+  ],
+  "target": 8.19,
+  "window": 11.75,
+  "winShare": 0.02219,
+  "powerBands": 35,
+  "witness": {
+   "angle": -61,
+   "power": 0
+  },
+  "fails": {
+   "planet": 3369,
+   "hole": 0,
+   "rock": 0,
+   "out": 21974,
+   "drift": 37
+  }
+ },
+ {
+  "id": 5,
+  "name": "Twin Moons",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet"
+  ],
+  "target": 7.94,
+  "window": 13.5,
+  "winShare": 0.05586,
+  "powerBands": 36,
+  "witness": {
+   "angle": -132.875,
+   "power": 0
+  },
+  "fails": {
+   "planet": 3827,
+   "hole": 0,
+   "rock": 0,
+   "out": 20655,
+   "drift": 24
+  }
+ },
+ {
+  "id": 6,
+  "name": "The Push",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "repulsor"
+  ],
+  "target": 7.69,
+  "window": 11.25,
+  "winShare": 0.03934,
+  "powerBands": 31,
+  "witness": {
+   "angle": -84.25,
+   "power": 0.4571
+  },
+  "fails": {
+   "planet": 736,
+   "hole": 0,
+   "rock": 0,
+   "out": 24198,
+   "drift": 1
+  }
+ },
+ {
+  "id": 7,
+  "name": "Push and Pull",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet",
+   "repulsor"
+  ],
+  "target": 7.46,
+  "window": 15,
+  "winShare": 0.03776,
+  "powerBands": 36,
+  "witness": {
+   "angle": -78.875,
+   "power": 0.3714
+  },
+  "fails": {
+   "planet": 3015,
+   "hole": 0,
+   "rock": 0,
+   "out": 21945,
+   "drift": 16
+  }
+ },
+ {
+  "id": 8,
+  "name": "Stones",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet",
+   "rock"
+  ],
+  "target": 7.23,
+  "window": 9.25,
+  "winShare": 0.0297,
+  "powerBands": 36,
+  "witness": {
+   "angle": -118.5,
+   "power": 0
+  },
+  "fails": {
+   "planet": 676,
+   "hole": 0,
+   "rock": 4135,
+   "out": 20373,
+   "drift": 1
+  }
+ },
+ {
+  "id": 9,
+  "name": "Half Orbit",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet"
+  ],
+  "target": 7,
+  "window": 11.5,
+  "winShare": 0.03109,
+  "powerBands": 36,
+  "witness": {
+   "angle": -38.125,
+   "power": 0
+  },
+  "fails": {
+   "planet": 4189,
+   "hole": 0,
+   "rock": 0,
+   "out": 20839,
+   "drift": 121
+  }
+ },
+ {
+  "id": 10,
+  "name": "Hairpin",
+  "hard": "hard",
+  "hoops": 3,
+  "elements": [
+   "planet",
+   "rock"
+  ],
+  "target": 3.73,
+  "window": 6.25,
+  "winShare": 0.01695,
+  "powerBands": 35,
+  "witness": {
+   "angle": -139,
+   "power": 0.2571
+  },
+  "fails": {
+   "planet": 5368,
+   "hole": 0,
+   "rock": 695,
+   "out": 19372,
+   "drift": 81
+  }
+ },
+ {
+  "id": 11,
+  "name": "Easy Breeze",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet"
+  ],
+  "target": 8.22,
+  "window": 10.5,
+  "winShare": 0.03001,
+  "powerBands": 36,
+  "witness": {
+   "angle": -43.375,
+   "power": 0
+  },
+  "fails": {
+   "planet": 4758,
+   "hole": 0,
+   "rock": 0,
+   "out": 20379,
+   "drift": 40
+  }
+ },
+ {
+  "id": 12,
+  "name": "One Way",
+  "hard": "",
+  "hoops": 1,
+  "elements": [
+   "planet",
+   "one-way"
+  ],
+  "target": 6.38,
+  "window": 18.25,
+  "winShare": 0.03387,
+  "powerBands": 36,
+  "witness": {
+   "angle": -13,
+   "power": 0.0857
+  },
+  "fails": {
+   "planet": 5298,
+   "hole": 0,
+   "rock": 0,
+   "out": 19350,
+   "drift": 429
+  }
+ },
+ {
+  "id": 13,
+  "name": "Return Trip",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet",
+   "rock",
+   "one-way"
+  ],
+  "target": 6.18,
+  "window": 9.75,
+  "winShare": 0.02123,
+  "powerBands": 33,
+  "witness": {
+   "angle": -99,
+   "power": 0
+  },
+  "fails": {
+   "planet": 1901,
+   "hole": 0,
+   "rock": 1287,
+   "out": 22191,
+   "drift": 26
+  }
+ },
+ {
+  "id": 14,
+  "name": "Figure Eight",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet",
+   "repulsor",
+   "one-way"
+  ],
+  "target": 5.99,
+  "window": 13.25,
+  "winShare": 0.02839,
+  "powerBands": 29,
+  "witness": {
+   "angle": -79.75,
+   "power": 0.5429
+  },
+  "fails": {
+   "planet": 4074,
+   "hole": 0,
+   "rock": 0,
+   "out": 21093,
+   "drift": 52
+  }
+ },
+ {
+  "id": 15,
+  "name": "The Loop",
+  "hard": "hard",
+  "hoops": 3,
+  "elements": [
+   "planet",
+   "rock",
+   "one-way"
+  ],
+  "target": 3.19,
+  "window": 5.5,
+  "winShare": 0.01183,
+  "powerBands": 30,
+  "witness": {
+   "angle": -48.625,
+   "power": 0.0286
+  },
+  "fails": {
+   "planet": 3019,
+   "hole": 0,
+   "rock": 1448,
+   "out": 21009,
+   "drift": 173
+  }
+ },
+ {
+  "id": 16,
+  "name": "Wormhole",
+  "hard": "",
+  "hoops": 1,
+  "elements": [
+   "wormhole"
+  ],
+  "target": 7.03,
+  "window": 7.5,
+  "winShare": 0.04485,
+  "powerBands": 36,
+  "witness": {
+   "angle": -104.125,
+   "power": 0
+  },
+  "fails": {
+   "planet": 0,
+   "hole": 0,
+   "rock": 0,
+   "out": 24792,
+   "drift": 0
+  }
+ },
+ {
+  "id": 17,
+  "name": "Shortcut",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet",
+   "rock",
+   "wormhole"
+  ],
+  "target": 5.45,
+  "window": 6,
+  "winShare": 0.01325,
+  "powerBands": 30,
+  "witness": {
+   "angle": -57.875,
+   "power": 0.2571
+  },
+  "fails": {
+   "planet": 1624,
+   "hole": 0,
+   "rock": 2844,
+   "out": 21116,
+   "drift": 28
+  }
+ },
+ {
+  "id": 18,
+  "name": "Behind the Wall",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet",
+   "rock",
+   "wormhole",
+   "one-way"
+  ],
+  "target": 5.28,
+  "window": 8.75,
+  "winShare": 0.00979,
+  "powerBands": 25,
+  "witness": {
+   "angle": -59,
+   "power": 0
+  },
+  "fails": {
+   "planet": 196,
+   "hole": 0,
+   "rock": 6451,
+   "out": 19047,
+   "drift": 8
+  }
+ },
+ {
+  "id": 19,
+  "name": "Drift",
+  "hard": "",
+  "hoops": 3,
+  "elements": [
+   "planet"
+  ],
+  "target": 5.12,
+  "window": 6.75,
+  "winShare": 0.0341,
+  "powerBands": 36,
+  "witness": {
+   "angle": -101.75,
+   "power": 0.2571
+  },
+  "fails": {
+   "planet": 6204,
+   "hole": 0,
+   "rock": 0,
+   "out": 18784,
+   "drift": 83
+  }
+ },
+ {
+  "id": 20,
+  "name": "Long Way Round",
+  "hard": "hard",
+  "hoops": 3,
+  "elements": [
+   "planet",
+   "rock",
+   "wormhole",
+   "one-way"
+  ],
+  "target": 2.73,
+  "window": 4.5,
+  "winShare": 0.00705,
+  "powerBands": 30,
+  "witness": {
+   "angle": -126.875,
+   "power": 0.1143
+  },
+  "fails": {
+   "planet": 3652,
+   "hole": 0,
+   "rock": 1020,
+   "out": 20949,
+   "drift": 152
+  }
+ },
+ {
+  "id": 21,
+  "name": "Asteroid Belt",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet",
+   "rock"
+  ],
+  "target": 6.01,
+  "window": 7.25,
+  "winShare": 0.01556,
+  "powerBands": 33,
+  "witness": {
+   "angle": -86.25,
+   "power": 0.0286
+  },
+  "fails": {
+   "planet": 58,
+   "hole": 0,
+   "rock": 5398,
+   "out": 20091,
+   "drift": 5
+  }
+ },
+ {
+  "id": 22,
+  "name": "Bank Shot",
+  "hard": "",
+  "hoops": 1,
+  "elements": [
+   "rock",
+   "bar"
+  ],
+  "target": 4.66,
+  "window": 5,
+  "winShare": 0.02789,
+  "powerBands": 36,
+  "witness": {
+   "angle": -104.375,
+   "power": 0.1429
+  },
+  "fails": {
+   "planet": 0,
+   "hole": 0,
+   "rock": 3177,
+   "out": 22054,
+   "drift": 1
+  }
+ },
+ {
+  "id": 23,
+  "name": "Zigzag",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "bar"
+  ],
+  "target": 4.52,
+  "window": 5,
+  "winShare": 0.02828,
+  "powerBands": 36,
+  "witness": {
+   "angle": -140.375,
+   "power": 0.0286
+  },
+  "fails": {
+   "planet": 0,
+   "hole": 0,
+   "rock": 0,
+   "out": 25211,
+   "drift": 11
+  }
+ },
+ {
+  "id": 24,
+  "name": "Pinball",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet",
+   "bar",
+   "one-way"
+  ],
+  "target": 4.38,
+  "window": 5.5,
+  "winShare": 0.03155,
+  "powerBands": 36,
+  "witness": {
+   "angle": -55.875,
+   "power": 0.0571
+  },
+  "fails": {
+   "planet": 2041,
+   "hole": 0,
+   "rock": 0,
+   "out": 23093,
+   "drift": 3
+  }
+ },
+ {
+  "id": 25,
+  "name": "Ricochet",
+  "hard": "hard",
+  "hoops": 3,
+  "elements": [
+   "planet",
+   "rock",
+   "bar"
+  ],
+  "target": 2.33,
+  "window": 3,
+  "winShare": 0.01233,
+  "powerBands": 35,
+  "witness": {
+   "angle": -43.625,
+   "power": 0.1429
+  },
+  "fails": {
+   "planet": 1706,
+   "hole": 0,
+   "rock": 1457,
+   "out": 22442,
+   "drift": 31
+  }
+ },
+ {
+  "id": 26,
+  "name": "Quiet Orbit",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet"
+  ],
+  "target": 5.14,
+  "window": 9.75,
+  "winShare": 0.03571,
+  "powerBands": 36,
+  "witness": {
+   "angle": -52,
+   "power": 0.0286
+  },
+  "fails": {
+   "planet": 2785,
+   "hole": 0,
+   "rock": 0,
+   "out": 22155,
+   "drift": 89
+  }
+ },
+ {
+  "id": 27,
+  "name": "In Order",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "bar",
+   "numbered"
+  ],
+  "target": 3.98,
+  "window": 4.5,
+  "winShare": 0.0262,
+  "powerBands": 36,
+  "witness": {
+   "angle": -95.875,
+   "power": 0
+  },
+  "fails": {
+   "planet": 0,
+   "hole": 0,
+   "rock": 0,
+   "out": 25266,
+   "drift": 10
+  }
+ },
+ {
+  "id": 28,
+  "name": "Count Three",
+  "hard": "",
+  "hoops": 3,
+  "elements": [
+   "planet",
+   "numbered"
+  ],
+  "target": 3.86,
+  "window": 6.75,
+  "winShare": 0.02119,
+  "powerBands": 33,
+  "witness": {
+   "angle": -127.5,
+   "power": 0.1143
+  },
+  "fails": {
+   "planet": 3968,
+   "hole": 0,
+   "rock": 0,
+   "out": 21368,
+   "drift": 70
+  }
+ },
+ {
+  "id": 29,
+  "name": "Rebound Order",
+  "hard": "",
+  "hoops": 3,
+  "elements": [
+   "planet",
+   "bar",
+   "numbered"
+  ],
+  "target": 3.74,
+  "window": 4.5,
+  "winShare": 0.02789,
+  "powerBands": 36,
+  "witness": {
+   "angle": -55.875,
+   "power": 0.0286
+  },
+  "fails": {
+   "planet": 2108,
+   "hole": 0,
+   "rock": 0,
+   "out": 23101,
+   "drift": 23
+  }
+ },
+ {
+  "id": 30,
+  "name": "Clockwork",
+  "hard": "hard",
+  "hoops": 3,
+  "elements": [
+   "planet",
+   "rock",
+   "numbered"
+  ],
+  "target": 2,
+  "window": 3.25,
+  "winShare": 0.0069,
+  "powerBands": 26,
+  "witness": {
+   "angle": -64.5,
+   "power": 0.2571
+  },
+  "fails": {
+   "planet": 3987,
+   "hole": 0,
+   "rock": 1725,
+   "out": 19900,
+   "drift": 165
+  }
+ },
+ {
+  "id": 31,
+  "name": "Soft Landing",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet"
+  ],
+  "target": 4.39,
+  "window": 7.5,
+  "winShare": 0.01791,
+  "powerBands": 33,
+  "witness": {
+   "angle": -54.625,
+   "power": 0.0857
+  },
+  "fails": {
+   "planet": 3695,
+   "hole": 0,
+   "rock": 0,
+   "out": 21743,
+   "drift": 53
+  }
+ },
+ {
+  "id": 32,
+  "name": "Nebula",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet",
+   "nebula"
+  ],
+  "target": 3.41,
+  "window": 5,
+  "winShare": 0.01853,
+  "powerBands": 34,
+  "witness": {
+   "angle": -88.375,
+   "power": 0.7429
+  },
+  "fails": {
+   "planet": 3253,
+   "hole": 0,
+   "rock": 0,
+   "out": 22008,
+   "drift": 214
+  }
+ },
+ {
+  "id": 33,
+  "name": "Mist Bend",
+  "hard": "",
+  "hoops": 3,
+  "elements": [
+   "planet",
+   "rock",
+   "nebula"
+  ],
+  "target": 3.3,
+  "window": 5.5,
+  "winShare": 0.01268,
+  "powerBands": 34,
+  "witness": {
+   "angle": -99.375,
+   "power": 0.3429
+  },
+  "fails": {
+   "planet": 1497,
+   "hole": 0,
+   "rock": 1579,
+   "out": 22437,
+   "drift": 114
+  }
+ },
+ {
+  "id": 34,
+  "name": "Fog Gate",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet",
+   "wormhole",
+   "nebula",
+   "one-way"
+  ],
+  "target": 3.2,
+  "window": 6.5,
+  "winShare": 0.01437,
+  "powerBands": 28,
+  "witness": {
+   "angle": -79.625,
+   "power": 0.2857
+  },
+  "fails": {
+   "planet": 4109,
+   "hole": 0,
+   "rock": 0,
+   "out": 21271,
+   "drift": 203
+  }
+ },
+ {
+  "id": 35,
+  "name": "Deep Fog",
+  "hard": "hard",
+  "hoops": 3,
+  "elements": [
+   "planet",
+   "rock",
+   "nebula",
+   "one-way"
+  ],
+  "target": 1.71,
+  "window": 5,
+  "winShare": 0.01372,
+  "powerBands": 23,
+  "witness": {
+   "angle": -90.625,
+   "power": 0.6286
+  },
+  "fails": {
+   "planet": 7477,
+   "hole": 0,
+   "rock": 362,
+   "out": 17667,
+   "drift": 94
+  }
+ },
+ {
+  "id": 36,
+  "name": "Calm Water",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet"
+  ],
+  "target": 8.27,
+  "window": 6.25,
+  "winShare": 0.02616,
+  "powerBands": 36,
+  "witness": {
+   "angle": -62.25,
+   "power": 0.2571
+  },
+  "fails": {
+   "planet": 4202,
+   "hole": 0,
+   "rock": 0,
+   "out": 21047,
+   "drift": 28
+  }
+ },
+ {
+  "id": 37,
+  "name": "Switchboard",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet",
+   "bar",
+   "wormhole"
+  ],
+  "target": 2.91,
+  "window": 4.25,
+  "winShare": 0.01711,
+  "powerBands": 35,
+  "witness": {
+   "angle": -103,
+   "power": 0.9714
+  },
+  "fails": {
+   "planet": 3631,
+   "hole": 0,
+   "rock": 0,
+   "out": 21804,
+   "drift": 77
+  }
+ },
+ {
+  "id": 38,
+  "name": "Event Horizon",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "black hole"
+  ],
+  "target": 2.82,
+  "window": 4.75,
+  "winShare": 0.01252,
+  "powerBands": 32,
+  "witness": {
+   "angle": -73.75,
+   "power": 0.4571
+  },
+  "fails": {
+   "planet": 0,
+   "hole": 2164,
+   "rock": 0,
+   "out": 22951,
+   "drift": 516
+  }
+ },
+ {
+  "id": 39,
+  "name": "Gravity Well",
+  "hard": "",
+  "hoops": 3,
+  "elements": [
+   "repulsor",
+   "black hole",
+   "one-way"
+  ],
+  "target": 2.74,
+  "window": 3.25,
+  "winShare": 0.0089,
+  "powerBands": 26,
+  "witness": {
+   "angle": -64.25,
+   "power": 0
+  },
+  "fails": {
+   "planet": 669,
+   "hole": 621,
+   "rock": 0,
+   "out": 24358,
+   "drift": 77
+  }
+ },
+ {
+  "id": 40,
+  "name": "Singularity",
+  "hard": "hard",
+  "hoops": 4,
+  "elements": [
+   "planet",
+   "black hole",
+   "rock",
+   "nebula",
+   "numbered"
+  ],
+  "target": 1.46,
+  "window": 3,
+  "winShare": 0.0022,
+  "powerBands": 11,
+  "witness": {
+   "angle": -56.125,
+   "power": 0.3429
+  },
+  "fails": {
+   "planet": 3633,
+   "hole": 3254,
+   "rock": 1548,
+   "out": 16942,
+   "drift": 522
+  }
+ },
+ {
+  "id": 41,
+  "name": "Old Friends",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet",
+   "bar"
+  ],
+  "target": 3.21,
+  "window": 5,
+  "winShare": 0.01722,
+  "powerBands": 36,
+  "witness": {
+   "angle": -89.375,
+   "power": 0.3143
+  },
+  "fails": {
+   "planet": 1525,
+   "hole": 0,
+   "rock": 0,
+   "out": 23883,
+   "drift": 101
+  }
+ },
+ {
+  "id": 42,
+  "name": "Crossroads",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet",
+   "repulsor",
+   "wormhole",
+   "numbered"
+  ],
+  "target": 2.49,
+  "window": 5.5,
+  "winShare": 0.00909,
+  "powerBands": 28,
+  "witness": {
+   "angle": -101.875,
+   "power": 0.4571
+  },
+  "fails": {
+   "planet": 2463,
+   "hole": 0,
+   "rock": 0,
+   "out": 23255,
+   "drift": 2
+  }
+ },
+ {
+  "id": 43,
+  "name": "Lantern Walk",
+  "hard": "",
+  "hoops": 3,
+  "elements": [
+   "black hole",
+   "nebula",
+   "one-way"
+  ],
+  "target": 2.41,
+  "window": 5.75,
+  "winShare": 0.00586,
+  "powerBands": 26,
+  "witness": {
+   "angle": -101.5,
+   "power": 0.4857
+  },
+  "fails": {
+   "planet": 0,
+   "hole": 2232,
+   "rock": 0,
+   "out": 22931,
+   "drift": 641
+  }
+ },
+ {
+  "id": 44,
+  "name": "Slalom",
+  "hard": "",
+  "hoops": 3,
+  "elements": [
+   "planet",
+   "rock"
+  ],
+  "target": 2.34,
+  "window": 4.25,
+  "winShare": 0.01753,
+  "powerBands": 36,
+  "witness": {
+   "angle": -78.75,
+   "power": 0.1143
+  },
+  "fails": {
+   "planet": 1698,
+   "hole": 0,
+   "rock": 5957,
+   "out": 17834,
+   "drift": 12
+  }
+ },
+ {
+  "id": 45,
+  "name": "Grand Tour",
+  "hard": "hard",
+  "hoops": 3,
+  "elements": [
+   "planet",
+   "rock",
+   "bar",
+   "wormhole",
+   "one-way",
+   "numbered"
+  ],
+  "target": 1.25,
+  "window": 1.75,
+  "winShare": 0.0042,
+  "powerBands": 27,
+  "witness": {
+   "angle": -118.25,
+   "power": 0.0286
+  },
+  "fails": {
+   "planet": 3718,
+   "hole": 0,
+   "rock": 2102,
+   "out": 19933,
+   "drift": 94
+  }
+ },
+ {
+  "id": 46,
+  "name": "Breathe",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet"
+  ],
+  "target": 2.75,
+  "window": 5.5,
+  "winShare": 0.01156,
+  "powerBands": 29,
+  "witness": {
+   "angle": -110.125,
+   "power": 0.2
+  },
+  "fails": {
+   "planet": 2958,
+   "hole": 0,
+   "rock": 0,
+   "out": 22567,
+   "drift": 131
+  }
+ },
+ {
+  "id": 47,
+  "name": "Undertow",
+  "hard": "",
+  "hoops": 4,
+  "elements": [
+   "planet",
+   "repulsor",
+   "nebula",
+   "one-way"
+  ],
+  "target": 2.13,
+  "window": 6.5,
+  "winShare": 0.00616,
+  "powerBands": 16,
+  "witness": {
+   "angle": -74.625,
+   "power": 0.6571
+  },
+  "fails": {
+   "planet": 4684,
+   "hole": 0,
+   "rock": 0,
+   "out": 21025,
+   "drift": 87
+  }
+ },
+ {
+  "id": 48,
+  "name": "Two Doors",
+  "hard": "",
+  "hoops": 2,
+  "elements": [
+   "planet",
+   "rock",
+   "wormhole",
+   "numbered"
+  ],
+  "target": 2.06,
+  "window": 6,
+  "winShare": 0.00971,
+  "powerBands": 28,
+  "witness": {
+   "angle": -78.625,
+   "power": 0.0286
+  },
+  "fails": {
+   "planet": 2653,
+   "hole": 0,
+   "rock": 1276,
+   "out": 21705,
+   "drift": 70
+  }
+ },
+ {
+  "id": 49,
+  "name": "Dark Garden",
+  "hard": "",
+  "hoops": 3,
+  "elements": [
+   "planet",
+   "black hole",
+   "nebula",
+   "numbered"
+  ],
+  "target": 2,
+  "window": 6.5,
+  "winShare": 0.00663,
+  "powerBands": 20,
+  "witness": {
+   "angle": -117.875,
+   "power": 0.5429
+  },
+  "fails": {
+   "planet": 3849,
+   "hole": 1204,
+   "rock": 0,
+   "out": 20447,
+   "drift": 284
+  }
+ },
+ {
+  "id": 50,
+  "name": "The Last Hoop",
+  "hard": "super",
+  "hoops": 4,
+  "elements": [
+   "planet",
+   "repulsor",
+   "black hole",
+   "bar",
+   "wormhole",
+   "nebula",
+   "one-way",
+   "numbered"
+  ],
+  "target": 0.87,
+  "window": 1.25,
+  "winShare": 0.00112,
+  "powerBands": 6,
+  "witness": {
+   "angle": -36.5,
+   "power": 0.3429
+  },
+  "fails": {
+   "planet": 2485,
+   "hole": 5983,
+   "rock": 0,
+   "out": 16943,
+   "drift": 516
+  }
+ }
+]

@@ -1,0 +1,12 @@
+{
+  "name": "starhoop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Starhoop: a physics aim puzzle.",
+  "scripts": {
+    "design": "node tools/design.js",
+    "solve": "node tools/solve.js",
+    "test": "node --test tests/",
+    "build": "node tools/build.js"
+  }
+}
