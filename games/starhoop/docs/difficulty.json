@@ -78,18 +78,18 @@
    "planet"
   ],
   "target": 8.19,
-  "window": 11.5,
-  "winShare": 0.01815,
-  "powerBands": 33,
+  "window": 11.75,
+  "winShare": 0.02219,
+  "powerBands": 35,
   "witness": {
-   "angle": -61.875,
+   "angle": -61,
    "power": 0
   },
   "fails": {
    "planet": 3369,
    "hole": 0,
    "rock": 0,
-   "out": 22079,
+   "out": 21974,
    "drift": 37
   }
  },
@@ -606,19 +606,19 @@
    "bar"
   ],
   "target": 2.33,
-  "window": 4.5,
-  "winShare": 0.01892,
+  "window": 3,
+  "winShare": 0.01233,
   "powerBands": 35,
   "witness": {
-   "angle": -45.125,
-   "power": 0.5143
+   "angle": -43.625,
+   "power": 0.1429
   },
   "fails": {
-   "planet": 1897,
+   "planet": 1706,
    "hole": 0,
-   "rock": 1510,
-   "out": 22011,
-   "drift": 47
+   "rock": 1457,
+   "out": 22442,
+   "drift": 31
   }
  },
  {
@@ -732,19 +732,19 @@
    "numbered"
   ],
   "target": 2,
-  "window": 3.75,
-  "winShare": 0.01129,
-  "powerBands": 32,
+  "window": 3.25,
+  "winShare": 0.0069,
+  "powerBands": 26,
   "witness": {
-   "angle": -60.75,
-   "power": 0.2
+   "angle": -64.5,
+   "power": 0.2571
   },
   "fails": {
-   "planet": 3488,
+   "planet": 3987,
    "hole": 0,
-   "rock": 1889,
-   "out": 20113,
-   "drift": 173
+   "rock": 1725,
+   "out": 19900,
+   "drift": 165
   }
  },
  {
@@ -807,19 +807,19 @@
    "nebula"
   ],
   "target": 3.3,
-  "window": 7.75,
-  "winShare": 0.01518,
+  "window": 5.5,
+  "winShare": 0.01268,
   "powerBands": 34,
   "witness": {
-   "angle": -101.25,
-   "power": 0.2
+   "angle": -99.375,
+   "power": 0.3429
   },
   "fails": {
-   "planet": 1232,
+   "planet": 1497,
    "hole": 0,
-   "rock": 1568,
-   "out": 22643,
-   "drift": 119
+   "rock": 1579,
+   "out": 22437,
+   "drift": 114
   }
  },
  {
@@ -834,19 +834,19 @@
    "one-way"
   ],
   "target": 3.2,
-  "window": 7.5,
-  "winShare": 0.01718,
-  "powerBands": 32,
+  "window": 6.5,
+  "winShare": 0.01437,
+  "powerBands": 28,
   "witness": {
-   "angle": -79.875,
-   "power": 0.2571
+   "angle": -79.625,
+   "power": 0.2857
   },
   "fails": {
-   "planet": 4192,
+   "planet": 4109,
    "hole": 0,
    "rock": 0,
-   "out": 21170,
-   "drift": 148
+   "out": 21271,
+   "drift": 203
   }
  },
  {
@@ -885,19 +885,19 @@
    "planet"
   ],
   "target": 8.27,
-  "window": 9.25,
-  "winShare": 0.03922,
+  "window": 6.25,
+  "winShare": 0.02616,
   "powerBands": 36,
   "witness": {
-   "angle": -51.5,
-   "power": 0
+   "angle": -62.25,
+   "power": 0.2571
   },
   "fails": {
-   "planet": 3819,
+   "planet": 4202,
    "hole": 0,
    "rock": 0,
-   "out": 21094,
-   "drift": 25
+   "out": 21047,
+   "drift": 28
   }
  },
  {
@@ -961,19 +961,19 @@
    "one-way"
   ],
   "target": 2.74,
-  "window": 2,
-  "winShare": 0.00489,
-  "powerBands": 33,
+  "window": 3.25,
+  "winShare": 0.0089,
+  "powerBands": 26,
   "witness": {
-   "angle": -62.875,
+   "angle": -64.25,
    "power": 0
   },
   "fails": {
-   "planet": 662,
-   "hole": 1167,
+   "planet": 669,
+   "hole": 621,
    "rock": 0,
-   "out": 23986,
-   "drift": 14
+   "out": 24358,
+   "drift": 77
   }
  },
  {
@@ -989,19 +989,19 @@
    "numbered"
   ],
   "target": 1.46,
-  "window": 6.5,
-  "winShare": 0.00832,
-  "powerBands": 21,
+  "window": 3,
+  "winShare": 0.0022,
+  "powerBands": 11,
   "witness": {
    "angle": -56.125,
    "power": 0.3429
   },
   "fails": {
-   "planet": 3654,
-   "hole": 3148,
-   "rock": 2439,
-   "out": 15992,
-   "drift": 507
+   "planet": 3633,
+   "hole": 3254,
+   "rock": 1548,
+   "out": 16942,
+   "drift": 522
   }
  },
  {
@@ -1015,18 +1015,18 @@
   ],
   "target": 3.21,
   "window": 5,
-  "winShare": 0.01518,
-  "powerBands": 34,
+  "winShare": 0.01722,
+  "powerBands": 36,
   "witness": {
-   "angle": -92.375,
-   "power": 0.4286
+   "angle": -89.375,
+   "power": 0.3143
   },
   "fails": {
-   "planet": 1182,
+   "planet": 1525,
    "hole": 0,
    "rock": 0,
-   "out": 24297,
-   "drift": 83
+   "out": 23883,
+   "drift": 101
   }
  },
  {
@@ -1041,19 +1041,19 @@
    "numbered"
   ],
   "target": 2.49,
-  "window": 9,
-  "winShare": 0.01714,
-  "powerBands": 30,
+  "window": 5.5,
+  "winShare": 0.00909,
+  "powerBands": 28,
   "witness": {
-   "angle": -98.375,
-   "power": 0.3429
+   "angle": -101.875,
+   "power": 0.4571
   },
   "fails": {
-   "planet": 2648,
+   "planet": 2463,
    "hole": 0,
    "rock": 0,
-   "out": 22857,
-   "drift": 6
+   "out": 23255,
+   "drift": 2
   }
  },
  {
@@ -1067,19 +1067,19 @@
    "one-way"
   ],
   "target": 2.41,
-  "window": 12,
-  "winShare": 0.01021,
-  "powerBands": 27,
+  "window": 5.75,
+  "winShare": 0.00586,
+  "powerBands": 26,
   "witness": {
-   "angle": -107.125,
-   "power": 0.4
+   "angle": -101.5,
+   "power": 0.4857
   },
   "fails": {
    "planet": 0,
-   "hole": 2259,
+   "hole": 2232,
    "rock": 0,
-   "out": 22716,
-   "drift": 716
+   "out": 22931,
+   "drift": 641
   }
  },
  {
@@ -1121,19 +1121,19 @@
    "numbered"
   ],
   "target": 1.25,
-  "window": 2,
-  "winShare": 0.00431,
-  "powerBands": 23,
+  "window": 1.75,
+  "winShare": 0.0042,
+  "powerBands": 27,
   "witness": {
-   "angle": -116.125,
-   "power": 0.0571
+   "angle": -118.25,
+   "power": 0.0286
   },
   "fails": {
-   "planet": 3364,
+   "planet": 3718,
    "hole": 0,
-   "rock": 2077,
-   "out": 20331,
-   "drift": 72
+   "rock": 2102,
+   "out": 19933,
+   "drift": 94
   }
  },
  {
@@ -1172,19 +1172,19 @@
    "one-way"
   ],
   "target": 2.13,
-  "window": 10.5,
-  "winShare": 0.01256,
-  "powerBands": 23,
+  "window": 6.5,
+  "winShare": 0.00616,
+  "powerBands": 16,
   "witness": {
-   "angle": -76.125,
+   "angle": -74.625,
    "power": 0.6571
   },
   "fails": {
-   "planet": 4627,
+   "planet": 4684,
    "hole": 0,
    "rock": 0,
-   "out": 20934,
-   "drift": 69
+   "out": 21025,
+   "drift": 87
   }
  },
  {
@@ -1226,19 +1226,19 @@
    "numbered"
   ],
   "target": 2,
-  "window": 8.75,
-  "winShare": 0.0121,
-  "powerBands": 33,
+  "window": 6.5,
+  "winShare": 0.00663,
+  "powerBands": 20,
   "witness": {
-   "angle": -119,
-   "power": 0.5143
+   "angle": -117.875,
+   "power": 0.5429
   },
   "fails": {
-   "planet": 3822,
-   "hole": 1429,
+   "planet": 3849,
+   "hole": 1204,
    "rock": 0,
-   "out": 20067,
-   "drift": 324
+   "out": 20447,
+   "drift": 284
   }
  },
  {
@@ -1257,19 +1257,19 @@
    "numbered"
   ],
   "target": 0.87,
-  "window": 4.5,
-  "winShare": 0.00254,
-  "powerBands": 7,
+  "window": 1.25,
+  "winShare": 0.00112,
+  "powerBands": 6,
   "witness": {
-   "angle": -38.625,
-   "power": 0.3143
+   "angle": -36.5,
+   "power": 0.3429
   },
   "fails": {
-   "planet": 2487,
-   "hole": 5694,
+   "planet": 2485,
+   "hole": 5983,
    "rock": 0,
-   "out": 17215,
-   "drift": 494
+   "out": 16943,
+   "drift": 516
   }
  }
 ]
