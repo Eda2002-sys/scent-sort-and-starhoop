@@ -120,7 +120,7 @@
     return { ghost: s.ghost !== false, met, obs: records(s.obs, 'obs'),
       atlas: { done: records(at.done, 'atlas'), first: whole(at.first, 0, 1e6), last: whole(at.last, 0, 1e6), whole: (Array.isArray(at.whole) ? at.whole : []).filter((w) => w >= 0 && w < 4) },
       forge: { done: records(fo.done, 'forge'), sand: cleanParts(fo.sand, 6), seen: fo.seen === true },
-      sky: { shots: cleanShots(sk.shots), put: cleanPut(sk.put), sound: sk.sound !== false, seen: sk.seen === true } };
+      sky: { shots: cleanShots(sk.shots), put: cleanPut(sk.put), sound: sk.sound !== false, seen: sk.seen === true, known: (Array.isArray(sk.known) ? sk.known : []).filter((k) => typeof k === 'string' && k.length < 100).slice(0, 120) } };
   }
   /* A solved board: keeps the best numbers and the flight that made them. Says whether it was the first time. */
   function record(map, id, w) {

@@ -45,6 +45,7 @@
   // look ahead 1.2 s and schedule on the audio clock, so a busy frame never makes it stutter
   function mtick() {
     if (!ctx || !mbus) return;
+    if (amb) return ambTick();
     const now = ctx.currentTime;
     if (mnext < now) mnext = now + 0.1;
     while (mnext < now + 1.2) {
@@ -59,6 +60,22 @@
         mnote(root * Math.pow(2, sc / 12), mnext + BEAT / 3, 3.6, 0.022, 'sine');
       }
       mnext += BEAT; mstep++;
+    }
+  }
+  /* The Living Sky plays itself: every element in the player's sky owns one tone, and the element
+     shines when its tone sounds. A few elements make a quiet sky, many make a fuller one. */
+  let amb = null;
+  const VOICE = { c: [-12, 6.5, 0.05], a: [0, 5, 0.034], f: [12, 3.4, 0.022], o: [-5, 6, 0.04], s: [7, 2.8, 0.024] }, AIR = [0, 2, 4, 7, 9];
+  function ambTick() {
+    const now = ctx.currentTime; if (mnext < now) mnext = now + 0.1;
+    while (mnext < now + 1.2) {
+      if (mstep % 6 === 0) { mnote(110, mnext, 13, 0.045, 'sine'); mnote(mstep % 12 ? 164.81 : 146.83, mnext + 1, 11, 0.026, 'sine'); }
+      if (amb.notes.length) {
+        const n = amb.notes[Math.floor(Math.random() * amb.notes.length)], v = VOICE[n.kind] || VOICE.s, f = 220 * Math.pow(2, (v[0] + AIR[n.at % 5] + (n.at % 10 > 4 ? 12 : 0)) / 12);
+        mnote(f, mnext, v[1], v[2], 'sine'); if (n.kind === 'f') mnote(f * 2.01, mnext, v[1] * 0.5, v[2] * 0.35, 'sine');
+        const cb = amb.sound; setTimeout(() => cb(n.id), Math.max(0, (mnext - now) * 1000 + 250));
+      }
+      mnext += 1.5 + Math.random() * 1.7 - Math.min(0.8, amb.notes.length * 0.05); mstep++;
     }
   }
   function musicLevel() {
@@ -125,6 +142,9 @@
     setEnabled(v) { enabled = v; if (master && ctx) master.gain.setTargetAtTime(v ? 0.55 : 0.0001,ctx.currentTime,0.05); if (!v) S.stretchEnd(); musicLevel(); },
     setMusic(v) { musicOn = v; musicLevel(); },
     startMusic() { musicLevel(); },
+    // notes: [{ id, kind, at }] or null for the ordinary music; sound(id) is called as each tone starts
+    ambient(notes, sound) { amb = notes ? { notes, sound } : null; mnext = 0; mstep = 0; },
+    ambientOn() { return !!amb; },
     // review aid: is the music running, how many beats are scheduled, the output latency
     musicState() { return { running: !!mtimer, beats: mstep, ctx: ctx ? ctx.state : 'none', baseLatencyMs: ctx && ctx.baseLatency != null ? +(ctx.baseLatency * 1000).toFixed(1) : null }; },
     // while a comet flies the music steps back so the hoop chimes lead

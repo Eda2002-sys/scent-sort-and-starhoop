@@ -110,7 +110,7 @@
     if (drag) cancelDrag();
     mode = 'home'; trial = null; level = null; comet = null; aim = null; ready = false; resetAimPanel();
     R.setLevel(null); layout();
-    show('hud', false); show('sheet', false); show('home', true); $('g-tools').classList.remove('on'); closeCard();
+    show('hud', false); show('sheet', false); show('skyroom', false); show('home', true); $('g-tools').classList.remove('on'); closeCard();
     skyIndex = Math.min(Meta.CONSTELLATIONS.length - 1, Meta.constellationOf(Math.min(save.unlocked, LEVELS.length)));
     renderHome();
     if (skyComplete() && !save.skySeen) return skyFinale();
@@ -718,6 +718,8 @@
   function settleAim(e) {
     const h = drag.hist; if (!aim || h.length < 2 || drag.fine) return;
     const lift = h[h.length - 1];
+    // a finger that rested before lifting did not roll: its last small correction was meant
+    if (e.timeStamp - lift.t > 60) return;
     for (let i = h.length - 2; i >= 0; i--) {
       const s = h[i];
       if (lift.t - s.t > 90) break;
@@ -918,6 +920,7 @@
     let dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
     // a phone turned sideways: the board would be too small, so play waits
     if (sideways.matches) { requestAnimationFrame(frame); return; }
+    if (mode === 'away') { requestAnimationFrame(frame); return; }   // the Living Sky draws itself
     if (mode === 'home') {
       // a home decoration must never stop the game loop: schedule the next frame first
       requestAnimationFrame(frame);
@@ -1076,6 +1079,7 @@
       res.catch = frontier ? Catch.addSparks(save, cometsUsed) : null;
       res.firstWin = firstWin;
       J.track('level_end', { level: level.id, result: 'win', ms: Date.now() - levelFrom }); if (level.id === 1 && firstWin) J.track('tutorial', { step: 'done' });
+      res.shot = { id: 'c' + level.id, angle: c.angle, power: c.power };
       paid('stardust', res.dust, 'level'); if (res.run?.done) { act('meteor run', 'done'); paid('stardust', res.run.reward, 'meteor run'); }
       persist();
       comet = null;
@@ -1184,6 +1188,8 @@
     on('sh-back', back || goHome);
     if (onMount) onMount(el);
   }
+  // the Living Sky takes the whole screen; the board and Home stop drawing meanwhile
+  function goAway() { if (mode !== 'home') goHome(); closeCard(); mode = 'away'; show('home', false); show('sheet', false); show('skyroom', true); }
   function openCard(html, onMount) {
     if (drag) cancelDrag();
     const c = $('card'); c.classList.remove('revealing'); c._chimed = false; c.innerHTML = html;
@@ -1289,7 +1295,7 @@
       '<div class="wsky"><canvas id="w-sky"></canvas><div class="wsky-l"><b>The ' + Meta.CONSTELLATIONS[myC].name + '</b><span id="w-count">' + (litBefore) + ' / 10</span></div></div>' +
       '<div class="rows">' + rows.join('') + '</div>' +
       (res.run && res.run.done ? '<div class="prize meteor" role="status"><b>Meteor Run · +'+res.run.reward+' stardust</b><small>Balance: '+save.dust+' · '+Meta.LONGSIGHT_PRICE+' per Long Sight</small></div>' : '') +
-      (nextLine ? '<p class="note">' + nextLine + '</p>' : '') +
+      (nextLine ? '<p class="note">' + nextLine + '</p>' : '') + '<div id="t-more"></div>' +
       '<div class="btns">' + (nextL ? '<button class="btn primary" id="b-next">Next: level ' + (id + 1) + (nextL.hard ? ' (Hard)' : '') + '</button>' : '<button class="btn primary" id="b-map">' + (finale ? 'Complete the sky' : 'See the sky') + '</button>') +
       (nextL ? '<button class="btn" id="b-map">Sky map</button>' : '') + '</div>',
       (c) => {
@@ -1300,6 +1306,7 @@
         stars.forEach((s, i) => setTimeout(() => { s.classList.add('in'); if (i < res.stars) { s.classList.add('lit'); Audio.star(i); buzz(10); } }, 180 + i * 170));
         winSky(c, res, myC, fresh, litBefore);
         if (res.dust) Audio.dust(3);
+        if (res.shot) host.winExtras.forEach((f) => f(c.querySelector('#t-more'), res.shot));
       });
     // at most one extra card follows a win (js/pacing.js); everything else waits on Home
     const after = (go, nextId) => () => {
@@ -1732,7 +1739,7 @@
   }
 
   // ---------- the optional modes live in their own files (js/observatory.js and the ones after it)
-  const host = { get save() { return save; }, persist, R, Audio, J, $, openCard, closeCard, openSheet, on, toast, buzz, act, goHome, startTrial, trialLevel, boardRules, extras,
+  const host = { get save() { return save; }, persist, R, Audio, J, $, openCard, closeCard, openSheet, goAway, SHAPES, skyPts, startLevel, on, toast, buzz, act, goHome, startTrial, trialLevel, boardRules, extras,
     get trial() { return trial; }, get ready() { return ready && !comet && mode === 'trial'; }, get flying() { return !!comet; }, skyComplete, setTrail, worldToScreen, canvas, layout, fitBoard, winExtras: [] };
   (root.SH.modes || []).forEach((m) => m(host));
 

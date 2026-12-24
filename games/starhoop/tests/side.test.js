@@ -4,6 +4,7 @@ const assert = require('node:assert');
 const Sim = require('../js/sim.js');
 const Side = require('../js/side.js');
 const P = require('../js/puzzles.js');
+const LEVELS = require('../js/levels.js');
 const { tolerance } = require('../tools/pull-tolerance.js');
 
 const real = { sin: Math.sin, cos: Math.cos };
@@ -105,4 +106,21 @@ test('a dropped part always ends in a free place inside the forge', () => {
 test('parts cannot stand on the launch pad, a hoop, the beacon or another part', () => {
   const p = P.FORGE[3], at = (x, y) => Side.placeError(p, p.parts, 0, { type: 'anchor', x, y });
   assert.match(at(p.portal.x, p.portal.y), /beacon/); assert.match(at(p.hoops[0].x, p.hoops[0].y), /hoop/); assert.match(at(p.parts[1].x, p.parts[1].y), /Another part/); assert.match(at(180, 560), /Outside/);
+});
+
+// ---------- Living Sky
+test('a kept flight is a few numbers that draw the same winning line after any number of reloads', () => {
+  const all = LEVELS.map((l) => ({ id: 'c' + l.id, w: l.witness, L: l })).concat(P.OBSERVATORY.map((l) => ({ id: l.id, w: l.witness, L: l })), P.ATLAS.map((l) => ({ id: l.id, w: l.witness, L: l })), P.FORGE.map((l) => ({ id: l.id, w: l.witness, L: Side.withParts(l, l.answer), parts: l.answer })));
+  for (const e of all) {
+    const shot = { id: e.id, angle: e.w.angle, power: e.w.power, trail: 'rose', parts: e.parts }, first = Side.flightPath(Sim, e.L, shot.angle, shot.power);
+    let kept = Side.repair({ sky: { shots: [shot] } }).sky.shots; for (let i = 0; i < 3; i++) kept = Side.repair(JSON.parse(JSON.stringify({ sky: { shots: kept } }))).sky.shots;
+    assert.equal(kept.length, 1, e.id); assert.ok(JSON.stringify(kept[0]).length < 420, e.id + ' is small');
+    const board = kept[0].parts ? Side.withParts(e.L.id ? P.FORGE.find((q) => q.id === e.id) : e.L, kept[0].parts) : e.L, again = Side.flightPath(Sim, board, kept[0].angle, kept[0].power);
+    assert.equal(again.status, 'won', e.id); assert.deepEqual(Array.from(again), Array.from(first), e.id);
+  }
+});
+test('a damaged sky is repaired without losing the good flights, and it never grows past its limit', () => {
+  const good = { id: 'c3', angle: -80, power: .5, trail: 'comet' }, s = Side.repair({ sky: { shots: [good, { id: 'c99', angle: 1, power: 1 }, { id: 'c4', angle: 'x', power: 1 }, null, { id: 'zz', angle: 1, power: 1 }], put: [{ id: 'c:0', x: NaN, y: 2 }, { id: 'c:1', x: .4, y: .4, k: 1 }], known: ['c:1', 7, null] } }).sky;
+  assert.deepEqual(s.shots.map((q) => q.id), ['c3']); assert.ok(s.put.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))); assert.deepEqual(s.known, ['c:1']);
+  assert.equal(Side.repair({ sky: { shots: Array.from({ length: 60 }, (_, i) => ({ ...good, angle: -80 + i / 10 })) } }).sky.shots.length, Side.SHOT_CAP);
 });
