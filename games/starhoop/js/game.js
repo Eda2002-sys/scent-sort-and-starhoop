@@ -34,7 +34,7 @@
   let aimPanelOpen = false;
   function layout() {
     const inPlay = inSide();
-    pads = { top: inPlay ? Math.min(70, innerHeight * 0.09) : 0, bottom: inPlay ? (aimPanelOpen ? 158 : 64) : 0 };
+    pads = { top: inPlay ? Math.min(70, innerHeight * 0.09) : 0, bottom: inPlay ? (aimPanelOpen ? 158 : 64) + (trial && trial.pad ? trial.pad + (aimPanelOpen ? 26 : 0) : 0) : 0 };
     R.resize(pads.top, pads.bottom);
     R.clearSprites();
   }
@@ -336,7 +336,7 @@
         bar: cOpen ? (cc.rounds > 0 ? 1 : cc.sparks / Catch.SPARKS) : 0, go: () => (cc.rounds > 0 ? catchReadyCard(() => { closeCard(); renderHome(); }) : catchInfoCard()) }
     ].concat(extras.map((x) => x()));
   }
-  const NOTE_NAME = { shower: 'comet shower', run: 'meteor run', catch: 'starcatch', atlas: 'celestial atlas', forge: 'starforge', sky: 'living sky', creator: 'starforge creator' };
+  const NOTE_NAME = { shower: 'comet shower', run: 'meteor run', catch: 'starcatch', atlas: 'celestial atlas', forge: 'starforge', sky: 'living sky', creator: 'starforge creator', motion: 'celestial motion' };
   const actHtml = (a) => '<span class="ev-ic ' + a.id + '"></span><span class="ev-txt"><b>' + a.name + '</b><em>' + a.sub + '</em></span><span class="meter' + (a.id === 'catch' ? ' gold' : '') + '"><i style="width:' + Math.round((a.bar || 0) * 100) + '%"></i></span>';
   function openActivity(a) {
     Audio.init(); Audio.tap();
@@ -451,9 +451,12 @@
 
   function boardRules(L) {
     const rules = [], planets = L.planets || [], add = (id, icon, name, text) => rules.push({id,icon,name,text});
-    if (planets.some(p => p.m > 0 && p.kind !== 'hole')) add('gravity','●','Gravity planet','Planets pull the comet toward them. Aim to the side and follow the curved path.');
-    if (planets.some(p => p.m < 0)) add('repel','⊖','Repelling planet','Blue planets push the comet away. Aim around their outward force.');
+    if (planets.some(p => p.m > 0 && !p.pulse && p.kind !== 'hole')) add('gravity','●','Gravity planet','Planets pull the comet toward them. Aim to the side and follow the curved path.');
+    if (planets.some(p => p.m < 0 && !p.pulse)) add('repel','⊖','Repelling planet','Blue planets push the comet away. Aim around their outward force.');
     if (L.rocks?.length) add('rock','◆','Asteroid','Touching a rock ends the flight. Aim around it.');
+    if (L.hoops.some(h => h.orbit)) add('orbit','◌','Orbital gate','The hoop goes round its dotted path at a steady pace. The beads show the next half seconds. The sky waits while you aim: set the launch moment with the slider.');
+    if (planets.some(p => p.pulse)) add('pulse','◉','Gravity pulse','The arcs around the planet are its beats, in order. A thick arc pulls or pushes, a thin one rests. The white mark shows where in the round you are.');
+    if (L.switches?.length) add('switch','✦','Switch','Flying through the star changes what it is tied to: a bar folds away, a hoop turns to its dashed outline, or a sleeping planet wakes.');
     if (L.hoops.some(h => h.dir)) add('direction','→','One-way hoop','Cross the hoop in the direction of its arrow to light it.');
     if (L.worms?.length) add('wormhole','◎','Wormhole','Enter a glowing ring and emerge from its matching ring at the same speed. Matching colors link each pair.');
     if (L.bumpers?.length) add('bounce','╱','Bounce bar','The comet reflects off the bar. Use the bounce to turn a corner.');
@@ -532,7 +535,8 @@
     const b0 = tip.getBoundingClientRect(), h = b0.height;
     const free = (y) => objs.every((o) => !(Math.min(b0.right, o.x1) - Math.max(b0.left, o.x0) > 0 && Math.min(y + h, o.y1) - Math.max(y, o.y0) > -4));
     // nearest free band to the top, then anywhere above the launch pad
-    for (let y = minTop; y + h < innerHeight - 60; y += 6) if (free(y)) { tip.style.top = y + 'px'; return; }
+    const low = innerHeight - 60 - (trial && trial.pad ? trial.pad + 16 : 0);
+    for (let y = minTop; y + h < low; y += 6) if (free(y)) { tip.style.top = y + 'px'; return; }
     tip.style.top = minTop + 'px';
   }
   function pointHand() {
@@ -886,7 +890,7 @@
       switch (e.type) {
         case 'hoop': {
           Audio.at(e.x).hoop(e.n - 1); Audio.at(null); buzz(15);
-          R.hoopFx[e.i] = 1;
+          R.hoopFx[e.i] = 1; if (L.motion) (comet.marks ||= []).push(e);
           R.burst(e.x, e.y, { n: 26, speed: 170, colors: ['#7dffe0', '#ffffff', '#ff9ccf'], life: 0.6, kind: 'star', size: 3 });
           R.ring(e.x, e.y, 'rgba(125,255,224,0.9)', 46, 0.45);
           const perfect = e.off < 0.25;
@@ -906,6 +910,7 @@
         case 'order': (comet.orderHoops ||= new Set()).add(e.i); Audio.wrong(); R.text(e.x, e.y - 18, 'Not yet: ' + (comet.nextOrder) + ' first', '#ffb3c8', 12); break;
         case 'crash': Audio.crash(); buzz([30, 30, 40]); R.shake = 9; R.burst(e.x, e.y, { n: 40, speed: 220, colors: ['#ffffff', '#ffb3dc', '#ff8a5c', '#9d7bff'], life: 0.8, size: 3 }); R.ring(e.x, e.y, 'rgba(255,170,220,0.9)', 50, 0.5); break;
         case 'out': case 'drift': Audio.miss(); break;
+        case 'switch': Audio.dust(4); Audio.soft(); buzz(14); R.burst(e.x, e.y, { n: 22, speed: 150, colors: ['#ffe08a', '#ffffff', '#7dffc8'], life: 0.5, kind: 'star', size: 3 }); R.ring(e.x, e.y, 'rgba(255,224,138,0.9)', 44, 0.45); break;
         case 'pad': break;
         case 'win': break;
       }
@@ -953,6 +958,7 @@
       const pw = ph < 0.15 ? 0 : Math.min(1, (ph - 0.15) / 0.5) * 0.5;
       if (pw > 0.02) { st.aim = { angle: -90, power: pw, preview: Sim.preview(level, -90, pw), demo: true }; st.ready = false; }
     }
+    if (trial && trial.before) trial.before(R, dt);
     R.frame(st, dt);
     if (trial && trial.draw) trial.draw(R, dt);
     requestAnimationFrame(frame);
@@ -967,7 +973,7 @@
     const L = sideLevel();
     if (hitStop > 0) { hitStop -= dt; return; }
     // slow motion on the final approach, when the beacon is open
-    let target = 1;
+    let target = trial && trial.slow ? 0.5 : 1;   // slow practice: the same steps, spent at half the pace
     if (solving() && comet.litCount === L.hoops.length) {
       const d = Math.hypot(comet.x - L.portal.x, comet.y - L.portal.y);
       if (d < 75) target = 0.42;
@@ -980,7 +986,7 @@
       const px = comet.x, py = comet.y, warpBefore = comet.warpSerial;
       Sim.step(L, comet, ev);
       const warped = comet.warpSerial !== warpBefore;
-      if (comet.status === 'flying' && !warped) nearMiss(L, px, py);
+      if (comet.status === 'flying' && !warped) nearMiss(L.motion ? Sim.now(L, comet) : L, px, py);
       acc -= Sim.DT;
       if (warped) { flightPath.breaks.push(flightPath.length / 2); comet.trail = []; }
       if (warped || (Math.round(comet.t / Sim.DT) & 1) === 0) { pushTrail(); flightPath.push(comet.x, comet.y); }
@@ -1007,7 +1013,7 @@
           // placed where the flight crossed it (its share of the path)
           {
             const fp = flightPath, m = fp.length / 2, stars = [];
-            L.hoops.forEach((h) => {
+            (comet.marks || L.hoops).forEach((h) => {
               let best = 0, bd = 1e9;
               for (let i = 0; i < m; i++) { const d = (fp[i * 2] - h.x) ** 2 + (fp[i * 2 + 1] - h.y) ** 2; if (d < bd) { bd = d; best = i; } }
               stars.push({ x: fp[best * 2], y: fp[best * 2 + 1], at: best / Math.max(1, m - 1) });
@@ -1740,7 +1746,7 @@
 
   // ---------- the optional modes live in their own files (js/observatory.js and the ones after it)
   const host = { get save() { return save; }, persist, R, Audio, J, $, openCard, closeCard, openSheet, goAway, SHAPES, skyPts, startLevel, on, toast, buzz, act, goHome, startTrial, trialLevel, boardRules, extras,
-    get trial() { return trial; }, get ready() { return ready && !comet && mode === 'trial'; }, get flying() { return !!comet; }, skyComplete, setTrail, worldToScreen, canvas, layout, fitBoard, winExtras: [], boot: [] };
+    get trial() { return trial; }, get ready() { return ready && !comet && mode === 'trial'; }, get flying() { return !!comet; }, get comet() { return comet; }, get aim() { return aim; }, get board() { return level; }, reaim: () => { if (aim && ready && !comet) setAim(aim.angle, aim.power); }, dropAim: () => { if (aim) aimMemory = { angle: aim.angle, power: aim.power }; aim = null; closeAimPanel(); }, skyComplete, setTrail, worldToScreen, canvas, layout, fitBoard, winExtras: [], boot: [] };
   (root.SH.modes || []).forEach((m) => m(host));
 
   // ---------- debug gallery: ?gallery shows every level with its intended flight
@@ -1790,7 +1796,8 @@
     const out = [];
     (L.planets || []).forEach((p, i) => out.push(box('planet ' + i, p.x, p.y, p.r, p.r)));
     (L.rocks || []).forEach((p, i) => out.push(box('rock ' + i, p.x, p.y, p.r, p.r)));
-    L.hoops.forEach((h, i) => { const e = Sim.hoopEnds(h); const p0 = worldToScreen(e[0], e[1]), p1 = worldToScreen(e[2], e[3]); const pad = 6 * R.s;
+    L.hoops.forEach((h, i) => { if (h.orbit) return out.push(box('orbit ' + (i + 1), h.orbit.x, h.orbit.y, h.orbit.r + h.w / 2, h.orbit.r + h.w * .2));
+      const e = Sim.hoopEnds(h); const p0 = worldToScreen(e[0], e[1]), p1 = worldToScreen(e[2], e[3]); const pad = 6 * R.s;
       out.push({ name: 'hoop ' + (i + 1), x0: Math.min(p0.x, p1.x) - pad, y0: Math.min(p0.y, p1.y) - pad, x1: Math.max(p0.x, p1.x) + pad, y1: Math.max(p0.y, p1.y) + pad }); });
     if (L.portal && !L.pads) { const p = L.portal; out.push(box('beacon', p.x, p.y - p.r * 0.2, p.r * 1.25, p.r * 0.7)); }
     (L.pads || []).forEach((p, i) => out.push(box('pad ' + i, p.x, p.y, p.r, p.r * 0.5)));

@@ -8,7 +8,7 @@
   else { root.SH = root.SH || {}; root.SH.Flags = api; }
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const FEATURES = ['observatory', 'atlas', 'forge', 'sky', 'creator'];
+  const FEATURES = ['observatory', 'atlas', 'forge', 'sky', 'creator', 'motion'];
   const KEY = 'starhoop.flags';
   function parse(text, before) {
     const on = {};
