@@ -28,6 +28,7 @@ import { openLetters } from './detective-ui.js';
 import * as RS from './stories.js';
 import { memoryImage } from './stories-art.js';
 import { openStories } from './stories-ui.js';
+import { markUrl } from './marks.js';
 import * as RC from './recipes.js';
 import { recipesPage, openFinish, themeFor, doorLine } from './recipes-ui.js';
 import { createJourney, watchPage, openReport } from './journey.js';
@@ -68,10 +69,12 @@ const INTROS = {
   },
 };
 
-// A light tap of vibration on Android phones (iPhone browsers ignore it).
+// A light tap of vibration on Android phones (iPhone browsers ignore it). Every vibration
+// of the game goes through buzz(), so an app shell only has to replace this one place.
+const canBuzz = () => typeof navigator.vibrate === 'function';
 const buzz = (p) => {
   try {
-    if (save.settings.sound && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(p);
+    if (save.settings.haptic && canBuzz() && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(p);
   } catch {
     /* not supported */
   }
@@ -92,7 +95,12 @@ function localStore() {
 loadFlags(localStore(), location.search);
 Object.assign(EV.OPENS, schedule(EV.OPENS, flagOn));
 const save = loadSave(localStore());
-save.settings = Object.assign({ sound: true, symbols: false, fast: false }, save.settings);
+save.settings = Object.assign({ sound: true, symbols: true, contrast: false, fast: false, haptic: save.settings?.sound !== false }, save.settings);
+// Marks are part of the bottles since the accessibility pass. Older saves carry the old
+// default (off) whether the player chose it or not, so they are switched on once.
+if (!save.settings.marksOn) Object.assign(save.settings, { symbols: true, marksOn: true });
+// An essence shown in the page: its color and its mark.
+const dot = (c, theme = THEME) => `--c:${theme.colors[c]};--m:${markUrl(theme.marks[c], theme.colors[c])}`;
 const persist = () => storeSave(localStore(), save);
 
 // Play notes for playtests: kept in this browser, never sent (PLAYTEST.md).
@@ -337,7 +345,7 @@ function setHud() {
   const ch = CHAPTERS[chapterOf(current)];
   $('recipe-chapter').textContent = `Chapter ${chapterOf(current) + 1} · for ${CHAPTERS[chapterOf(current)].for}`;
   $('recipe-title').textContent = ch.title;
-  $('level-label').innerHTML = `Level ${current + 1} · <i class="note-dot" style="--c:${THEME.colors[noteEssence(current)]}"></i>${NOTES[chapterOf(current)][current % 10]}`;
+  $('level-label').innerHTML = `Level ${current + 1} · <i class="note-dot" style="${dot(noteEssence(current))}"></i>${NOTES[chapterOf(current)][current % 10]}`;
   // The tag is set with the rest of the header, so it is right behind any
   // intro card too (it used to show the previous level's tag until play began).
   const lv = LEVELS[current];
@@ -641,7 +649,7 @@ function renderOrder() {
   }
   el.hidden = false;
   el.className = `order-badge ${order.done === true ? 'ok' : order.done === false ? 'miss' : ''}`;
-  el.innerHTML = `${portrait(order.who, order.done === false ? 'thinking' : 'smile', 30)}<span><b>${order.name}</b><i style="--c:${THEME.colors[order.color]}"></i>${order.done === true ? 'ready' : order.done === false ? 'missed' : 'first'}</span>`;
+  el.innerHTML = `${portrait(order.who, order.done === false ? 'thinking' : 'smile', 30)}<span><b>${order.name}</b><i style="${dot(order.color)}"></i>${order.done === true ? 'ready' : order.done === false ? 'missed' : 'first'}</span>`;
 }
 
 function renderEssences() {
@@ -649,9 +657,8 @@ function renderEssences() {
   const done = new Set(board.tubes.filter((t, i) => !board.isRecipe(i) && board.done(i)).map((t) => t[0]));
   // A one-colour level has nothing to track; a lone dot there reads as a stray mark.
   $('essences').hidden = colors.length < 2;
-  $('essences').classList.toggle('pictured', !!daily?.ids);
   $('essences').innerHTML = colors
-    .map((c) => `<div class="essence ${done.has(c) ? 'done' : ''} ${!daily && c === noteEssence(current) ? 'note' : ''}" style="--c:${board.theme.colors[c]}" title="${board.theme.names[c]}">${daily?.ids ? noteGlyph(daily.ids[c], 18) : ''}</div>`)
+    .map((c) => `<div class="essence ${done.has(c) ? 'done' : ''} ${!daily && c === noteEssence(current) ? 'note' : ''}" role="img" aria-label="${board.theme.names[c]}${done.has(c) ? ', finished' : ''}" style="${dot(c, board.theme)}" title="${board.theme.names[c]}"></div>`)
     .join('');
 }
 
@@ -916,7 +923,7 @@ function pyramidHtml(lv) {
           .map(
             ([t, cs], k) =>
               `<div class="py-row" style="--k:${k}"><span class="py-tier">${t}</span>${cs
-                .map((c) => `<span class="py-note" style="--c:${THEME.colors[c]}"><i></i>${THEME.names[c]}</span>`)
+                .map((c) => `<span class="py-note" style="${dot(c)}"><i></i>${THEME.names[c]}</span>`)
                 .join('')}</div>`,
           )
           .join('')}</div>`;
@@ -955,7 +962,7 @@ function essenceFlow() {
   layer.className = 'flow';
   layer.innerHTML = `<svg class="flow-streams" width="${app.width}" height="${app.height}">${streams}</svg>
     <div class="flow-fl" style="left:${fx}px;top:${fy}px">${collectionFlacon(PERFUMES[ch], 'now', { fill: (inCh + 1) / 10, size: 80, layers: noteLayers(ch, inCh + 1) })}</div>
-    <div class="flow-note" style="left:${fx}px;top:${fy + 64}px;--c:${THEME.colors[noteEssence(current)]}"><i class="note-dot"></i>+ ${NOTES[ch][inCh]}</div>`;
+    <div class="flow-note" style="left:${fx}px;top:${fy + 64}px;${dot(noteEssence(current))}"><i class="note-dot"></i>+ ${NOTES[ch][inCh]}</div>`;
   $('app').appendChild(layer);
   setTimeout(() => sfx.sfxNote(inCh), 560);
   return new Promise((resolve) => {
@@ -1054,7 +1061,7 @@ function win() {
       ${recipeFlacon(noteLayers(ch, inChapter + 1), CHAPTERS[ch].color)}
       <div class="win-txt">
         <b>${CHAPTERS[ch].title}</b>
-        <span><i class="note-dot" style="--c:${THEME.colors[noteEssence(current)]}"></i>${NOTES[ch][inChapter]} added, ${inChapter + 1} of 10 notes</span>
+        <span><i class="note-dot" style="${dot(noteEssence(current))}"></i>${NOTES[ch][inChapter]} added, ${inChapter + 1} of 10 notes</span>
         <div class="pips">${pips}</div>
       </div>
     </div>
@@ -1398,6 +1405,9 @@ function applySettings() {
   const st = save.settings;
   sfx.setMuted(!st.sound);
   board.symbols = st.symbols;
+  board.contrast = st.contrast;
+  document.body.classList.toggle('no-marks', !st.symbols);
+  document.body.classList.toggle('contrast', st.contrast);
   board.fastPour = st.fast;
   board.draw();
 }
@@ -1413,7 +1423,9 @@ function settingsCard() {
     ${ORNAMENT}
     <div class="settings">
       ${row('sound', 'Sound and music', 'Crystal chimes and the music box')}
-      ${row('symbols', 'Essence symbols', 'A mark on every color, for color-blind play')}
+      ${row('symbols', 'Essence marks', 'A small picture on every color')}
+      ${row('contrast', 'High contrast', 'Dark glass, bold outlines and marks')}
+      ${canBuzz() ? row('haptic', 'Vibration', 'A light tap when a bottle is finished') : ''}
       ${row('fast', 'Fast pouring', 'Shorter pour animation')}
       ${row('openAll', 'Open every level', 'Pick any of the 50 levels from the recipe book on Home')}
     </div>

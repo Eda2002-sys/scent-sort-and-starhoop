@@ -52,7 +52,7 @@ for (;;) {
   const did = await b.ev(B.step);
   if (did === 'FAIL') fails++;
   same = did === prev ? same + 1 : 0; prev = did;
-  if (did === 'unsolvable' || same > 900) { console.log('STUCK at', did, last, await b.ev('return document.body.innerText.slice(0,400)')); break; }
+  if (did === 'unsolvable' || same > 900) { console.log('STUCK at', did, last, await b.ev('const B = window.__game?.board; return JSON.stringify(B && { anim: B.anim && { ...B.anim }, locked: B.locked, queue: B.queue, tubes: B.tubes, hidden: B.hidden, rules: B.rules, time: B.time }) + document.body.innerText.slice(0, 400)')); break; }
   const st = await b.ev(B.state);
   if (last && st.cleared > last.cleared) {
     log.push(st);

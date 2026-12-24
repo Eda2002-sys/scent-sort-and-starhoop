@@ -8,6 +8,7 @@
 import { portrait, castName } from './portraits.js';
 import * as sfx from './audio.js';
 import { THEME } from './theme.js';
+import { markUrl } from './marks.js';
 
 export const PERFUMES = [
   { title: 'Harbor Dawn', for: 'Marin', who: 'the fisherman', color: '#4cc6df', notes: 'Sea salt, lemon, morning wind' },
@@ -424,7 +425,7 @@ export function notebookPage(root, k, { done, notes }) {
   const finished = k < done;
   const lines = NOTES[k]
     .map((n, i) => (notes[i]
-      ? `<li class="nb-line on" style="--i:${i}"><i style="--c:${THEME.colors[NOTE_ESSENCE[k][i]]}"></i><span>${n}</span><em>${THEME.names[NOTE_ESSENCE[k][i]]}</em></li>`
+      ? `<li class="nb-line on" style="--i:${i}"><i style="--c:${THEME.colors[NOTE_ESSENCE[k][i]]};--m:${markUrl(NOTE_ESSENCE[k][i], THEME.colors[NOTE_ESSENCE[k][i]])}"></i><span>${n}</span><em>${THEME.names[NOTE_ESSENCE[k][i]]}</em></li>`
       : `<li class="nb-line"><i></i><span class="nb-blank">Level ${k * 10 + i + 1}</span></li>`))
     .join('');
   const got = notes.filter(Boolean).length;
