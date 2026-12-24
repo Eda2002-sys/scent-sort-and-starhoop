@@ -37,8 +37,14 @@ def de(a,b):  # CIEDE2000
     RT=-2*math.sqrt(Cbp**7/(Cbp**7+25**7))*math.sin(math.radians(60*math.exp(-((hb-275)/25)**2)))
     return math.sqrt((dL/SL)**2+(dC/SC)**2+(dH/SH)**2+RT*(dC/SC)*(dH/SH))
 import sys
-n=int(sys.argv[1]) if len(sys.argv)>1 else 12
+CLASH=[]
+if sys.argv[1:]==['recipes']: # the ingredients of the Signature Recipes, without the pairs that never share a board
+    import re,pathlib
+    src=(pathlib.Path(__file__).parent.parent/'src/recipes.js').read_text()
+    P=re.findall(r"(\w+): '(#\w{6})'",src.split('export const LIQUID = {')[1].split('};')[0])
+    CLASH=[set(x) for x in re.findall(r"\['(\w+)', '(\w+)'\]",src.split('export const CLASH = ')[1].split(';')[0])]
+n=int(sys.argv[1]) if sys.argv[1:] and sys.argv[1].isdigit() else len(P) if CLASH else 12
 for k in [None,'deutan','protan','tritan']:
     L=[(nm,lab(sim(h,k))) for nm,h in P[:n]]
-    pairs=sorted(((de(a[1],b[1]),a[0],b[0]) for a,b in itertools.combinations(L,2)))
+    pairs=sorted(((de(a[1],b[1]),a[0],b[0]) for a,b in itertools.combinations(L,2) if {a[0],b[0]} not in CLASH))
     print(k or 'normal', ' '.join(f'{d:.1f}:{x}/{y}' for d,x,y in pairs[:5]))

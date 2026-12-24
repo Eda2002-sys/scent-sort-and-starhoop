@@ -17,13 +17,13 @@ export function openAtelier(root, save, ctx, start = '') {
     root.hidden = false;
     const el = root.firstElementChild;
     const $ = (s) => el.querySelector(s);
-    const leave = () => {
+    const leave = (result) => {
       ctx.persist();
       root.removeEventListener('keydown', onKey);
       root.hidden = true;
       root.innerHTML = '';
       ctx.repaint();
-      resolve();
+      resolve(result);
     };
     const onKey = (e) => {
       if (e.key === 'Escape') (el.querySelector('.at-back') || el.querySelector('.at-x'))?.click();
@@ -204,6 +204,7 @@ export function openAtelier(root, save, ctx, start = '') {
       el.innerHTML = `${head('My perfumes', '')}
         <p class="at-sum">${all.length} made, ${a.display.length} of ${A.DISPLAY_MAX} in the shop window</p>
         <div class="at-scroll">
+          ${ctx.recipes ? `<button type="button" class="rc-door">${flaconSvg(all.find((c) => A.tierOf(c)) || all[0], { size: 40, name: '' })}<span><b>Signature Recipes</b><small>${ctx.recipes.line()}</small></span></button>` : ''}
           ${rows.map((r) => `<div class="at-board">${r.map((c) => `<button type="button" class="at-own" data-id="${c.id}">${a.display.includes(c.id) ? '<i class="at-pin" title="In the shop"></i>' : ''}${flaconSvg(c, { size: 92 })}<b>${escapeText(c.name)}</b></button>`).join('')}</div>`).join('')}
           <section class="at-book"><h3>Signature accords <span>${found.length} of ${A.ACCORDS.length}</span></h3>
             ${found.length ? `<ul>${found.map((x) => `<li><b>${x.name}</b><span>${x.line}</span></li>`).join('')}</ul>` : '<p>Some notes belong together. When you find such a three, it is written here.</p>'}</section>
@@ -211,6 +212,7 @@ export function openAtelier(root, save, ctx, start = '') {
         <button class="btn at-go" type="button">${validDraft() ? 'Back to the workbench' : 'Create a new perfume'}</button>`;
       wire(leave);
       $('.at-go').onclick = () => (sfx.sfxTap(), (step = 0), bench());
+      if ($('.rc-door')) $('.rc-door').onclick = () => (sfx.sfxTap(), recipes());
       el.querySelectorAll('.at-own').forEach((b) => (b.onclick = () => (sfx.sfxTap(), detail(b.dataset.id))));
     }
     const validDraft = () => !!save.atelier.draft && A.LAYERS.some((l) => save.atelier.draft[l.id]);
@@ -225,6 +227,7 @@ export function openAtelier(root, save, ctx, start = '') {
         <div class="at-facts">${scentRose(c, 132)}<ul>${A.LAYERS.map((l) => `<li>${noteGlyph(c[l.id], 28)}<span><b>${A.ingredient(c[l.id]).name}</b>${l.name}</span></li>`).join('')}</ul></div>
         <p class="at-story">${accord ? `${accord.name}: ${accord.line}` : A.describe(c)}</p>
         <div class="at-acts"><button class="btn at-show" type="button">${shown ? 'Take out of the window' : 'Put in the shop window'}</button><button class="btn ghost at-ren" type="button">Rename</button></div>
+        ${ctx.recipes ? '<button class="btn at-blend" type="button">Make it at the sorting table</button>' : ''}
         <p class="at-where" aria-live="polite">${shown ? 'In your shop window.' : save.atelier.display.length >= A.DISPLAY_MAX ? 'The window holds three. The one that has stood longest makes room.' : 'Kept in your collection.'}</p>`;
       wire(cabinet);
       $('.at-show').onclick = () => {
@@ -234,6 +237,7 @@ export function openAtelier(root, save, ctx, start = '') {
         ctx.repaint();
         detail(id);
       };
+      if ($('.at-blend')) $('.at-blend').onclick = () => (sfx.sfxTap(), recipes(id));
       $('.at-ren').onclick = () => {
         sfx.sfxTap();
         const acts = $('.at-acts');
@@ -252,12 +256,16 @@ export function openAtelier(root, save, ctx, start = '') {
       };
     }
 
+    // The sorting table shares this page; a chosen recipe closes it and opens the board.
+    const recipes = (id) => ctx.recipes.open(el, { head, wire, id, back: () => (id ? detail(id) : cabinet()), play: (p) => leave({ play: p }) });
+
     const seedDraft = start === 'new' || !save.atelier.creations.length;
     if (!save.atelier.met) {
       save.atelier.met = true;
       ctx.persist();
     }
-    if (seedDraft) bench();
+    if (start.startsWith?.('recipes') && ctx.recipes && save.atelier.creations.length) recipes(start.slice(8));
+    else if (seedDraft) bench();
     else cabinet();
     sfx.sfxCardIn();
   });

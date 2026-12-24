@@ -255,3 +255,8 @@ export function toggleDisplay(save, id) {
 }
 export const displayed = (save) => save.atelier.display.map((id) => byId(save.atelier.creations, id)).filter(Boolean);
 export const foundAccords = (save) => ACCORDS.filter((a) => save.atelier.creations.some((c) => accordOf(c) === a));
+
+// Signature Recipes (recipes.js) leaves its marks on the perfume itself. The strongest
+// one shows on the bottle as a seal with one, two or three drops.
+const SIG_TIER = { r1: 1, r2: 1, r3: 1, r4: 1, r5: 2, r6: 2, r7: 2, r8: 2, r9: 3, r10: 3, r11: 3, r12: 3 };
+export const tierOf = (d) => Math.max(0, ...Object.keys(d?.sig || {}).map((k) => SIG_TIER[k] || 0));

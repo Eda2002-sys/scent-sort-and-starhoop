@@ -41,7 +41,8 @@
         <button class="icon-btn" id="btn-sound" aria-label="Settings"><svg><use href="#i-gear" /></svg></button>
       </header>
       <div class="essences" id="essences"></div>
-      <canvas id="board"></canvas>
+      <canvas id="board" tabindex="0" role="application" aria-label="Bottles. Arrow keys choose, Enter takes and pours." aria-describedby="board-say"></canvas>
+      <div id="board-say" class="unseen" aria-live="polite"></div>
       <div class="tip" id="tip" hidden></div>
       <div class="ev-pill" id="ev-pill" hidden></div>
       <div class="order-badge" id="order-badge" hidden></div>

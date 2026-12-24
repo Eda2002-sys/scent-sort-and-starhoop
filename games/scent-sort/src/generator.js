@@ -6,12 +6,17 @@ import { isSolvedTube, DEFAULT_CAPACITY } from './engine.js';
 // Deal colors into full bottles, then add empty bottles.
 // With a recipe, `capacity` of the colors are the perfume's notes: each gets one
 // extra layer (one more filled bottle in all) and an empty crystal flacon is added.
+// recipe can also be the notes themselves, base first, with a note asked for twice:
+// every ask adds one layer of its color (recipes.js).
 export function deal({ colors, empties, capacity = DEFAULT_CAPACITY, seed, recipe = false }) {
   const rand = rng(seed);
   const pool = [];
   for (let c = 0; c < colors; c++) for (let i = 0; i < capacity; i++) pool.push(c);
   let notes = null;
-  if (recipe) {
+  if (Array.isArray(recipe)) {
+    notes = recipe.slice();
+    pool.push(...notes);
+  } else if (recipe) {
     const ids = [...Array(colors).keys()];
     for (let i = ids.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
@@ -25,7 +30,7 @@ export function deal({ colors, empties, capacity = DEFAULT_CAPACITY, seed, recip
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
   const tubes = [];
-  const filled = pool.length / capacity;
+  const filled = Math.ceil(pool.length / capacity);
   for (let t = 0; t < filled; t++) tubes.push(pool.slice(t * capacity, (t + 1) * capacity));
   for (let e = 0; e < empties; e++) tubes.push([]);
   // The crystal flacon stands in the middle of the board, where the eye goes first.
