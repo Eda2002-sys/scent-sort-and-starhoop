@@ -619,3 +619,15 @@ i.ic-gear { width: 18px; height: 18px; }
 .topbar { position: relative; z-index: 2; }
 #hud .rules-btn { position: relative; }
 #hud .rules-btn::after { content: ''; position: absolute; inset: -5px 0; }
+
+/* ---------- optional activities: two on Home, the rest one tap away */
+.events.one { grid-template-columns: 1fr; }
+.events.one .event { max-width: 260px; width: 100%; margin: 0 auto; }
+.more-acts { min-height: 40px; padding: 0 16px; margin: -4px 0 6px; border: 0; background: none; color: #aeb9ec; font: inherit; font-size: 13px; font-weight: 700; }
+.more-acts:active { color: #fff; }
+.acts { display: grid; gap: 8px; margin: 4px 0 12px; }
+.acts .event { width: 100%; color: inherit; font: inherit; }
+.acts .ev-txt em { white-space: normal; }
+#h-events .event { grid-column: auto; }
+#h-events .ev-txt b { white-space: nowrap; }
+@media (max-width: 340px) { #h-events .event { grid-template-columns: 24px 1fr; gap: 2px 6px; padding: 8px; } #h-events .ev-ic { transform: scale(.8); transform-origin: left center; } #h-events .ev-txt b { font-size: 12px; } }

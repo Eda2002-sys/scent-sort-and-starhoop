@@ -1,7 +1,7 @@
 /* Starhoop: screens, input, the play loop, meta and events. */
 (function (root) {
   'use strict';
-  const { Sim, LEVELS, Meta, Audio, Catch, Diagnose } = root.SH;
+  const { Sim, LEVELS, Meta, Audio, Catch, Diagnose, Pacing, Flags } = root.SH;
   const $ = (id) => document.getElementById(id);
   const DEG = Math.PI / 180;
   const KEY = 'starhoop.v1';
@@ -17,6 +17,7 @@
   save.catch = Object.assign(Catch.fresh(), save.catch || {});
   // Play notes for playtests: kept in this browser, never sent (PLAYTEST.md).
   const J = root.SH.Journey.createJourney({ key: 'starhoop.journey', storage: { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) } });
+  try { Flags.load(localStorage, location.search); } catch (e) { /* storage blocked: features stay off */ }
   let levelFrom = 0;
   const act = (id, step) => J.track('activity', { id, step });
   const paid = (kind, n, from) => { if (n > 0) J.track('reward', { kind, n, from }); };
@@ -66,7 +67,8 @@
   let longSightOn = false, flightPath = [], practiceAimOn = false;
   let showerLevel = null, showerTotal = 0, showerReturn = null;
   // Starcatch round state (D63)
-  let catchLevel = null, catchBase = null, catchTaken = [], catchShots = 0, catchRet = null, catchNudged = false;
+  let catchLevel = null, catchBase = null, catchTaken = [], catchShots = 0, catchRet = null, cardBefore = false;
+  const visit = { catchNudged: false };
   function inSide() { return mode === 'play' || mode === 'shower' || mode === 'catch'; }
   function sideLevel() { return mode === 'shower' ? showerLevel : mode === 'catch' ? catchLevel : level; }
   let skyIndex = 0;
@@ -307,32 +309,57 @@
       $('h-next').innerHTML = '<button id="sky-again">View the completed sky ✦</button>';
       $('sky-again').onclick = skyFinale;
     }
-    const sh = save.shower, showerOpen = save.unlocked > Meta.SHOWER_UNLOCK;
-    const evS = $('ev-shower');
-    // an event appears on the sky map a few levels before it opens, not from the first launch
-    evS.style.display = save.unlocked >= Meta.SHOWER_UNLOCK - 2 ? '' : 'none';
-    $('ev-run').style.display = save.unlocked >= Meta.RUN_UNLOCK - 3 ? '' : 'none';
-    evS.classList.toggle('locked', !showerOpen);
-    evS.classList.toggle('ready', showerOpen && sh.shots > 0);
-    $('ev-shower-sub').textContent = !showerOpen ? 'After level ' + Meta.SHOWER_UNLOCK :
-      (sh.shots > 0 ? 'PLAY · ' + sh.shots + (sh.shots === 1 ? ' shot' : ' shots') : sh.charge + ' / ' + Meta.SHOWER_FULL + ' charges · dust reward');
-    $('ev-shower-bar').style.width = (showerOpen ? (sh.shots > 0 ? 100 : sh.charge / Meta.SHOWER_FULL * 100) : 0) + '%';
-    const runOpen = save.unlocked >= Meta.RUN_UNLOCK;
-    $('ev-run').classList.toggle('locked', !runOpen);
-    $('ev-run-sub').textContent = !runOpen ? 'From level ' + Meta.RUN_UNLOCK :
-      (save.run.active ? save.run.stage + ' / ' + Meta.RUN_LEN + ' · 80 dust prize' : allDone ? save.run.wins + ' runs finished' : '5 stages · 80 dust');
-    const cOpen = Catch.open(save), cc = save.catch;
-    $('ev-catch').style.display = save.unlocked >= Catch.UNLOCK - 2 ? '' : 'none';
-    $('ev-catch').classList.toggle('locked', !cOpen);
-    $('ev-catch').classList.toggle('ready', cOpen && cc.rounds > 0);
-    $('ev-catch-sub').textContent = !cOpen ? 'After level ' + Catch.UNLOCK : (cc.rounds > 0 ? ('Play · '+cc.shards+'/'+Catch.SHARDS+' stars → Long Sight') : cc.sparks + ' / ' + Catch.SPARKS + ' sparks · Long Sight');
-    $('ev-catch-bar').style.width = (cOpen ? (cc.rounds > 0 ? 100 : cc.sparks / Catch.SPARKS * 100) : 0) + '%';
-    const pips = $('ev-run-pips'); pips.innerHTML = '';
-    for (let i = 0; i < Meta.RUN_LEN; i++) { const e = document.createElement('i'); if (save.run.active && i < save.run.stage) e.className = 'on'; pips.appendChild(e); }
-    if (showerOpen) J.seen('comet shower'); if (runOpen) J.seen('meteor run'); if (cOpen) J.seen('starcatch');
+    renderActivities();
     noteNewStars(R.time);
     drawSky(R.time);
   }
+
+  // ---------- optional activities: two on Home at most, all of them one tap away (js/pacing.js)
+  const extras = [];   // features add themselves here: { id, name, open, ready, running, fresh, from, sub, bar, go }
+  function activities() {
+    const sh = save.shower, cc = save.catch, allDone = skyComplete();
+    const showerOpen = save.unlocked > Meta.SHOWER_UNLOCK, runOpen = save.unlocked >= Meta.RUN_UNLOCK, cOpen = Catch.open(save);
+    return [
+      { id: 'shower', name: 'Comet Shower', open: showerOpen, near: save.unlocked >= Meta.SHOWER_UNLOCK - 2, ready: sh.shots > 0, running: sh.charge > 0, fresh: !sh.seen,
+        sub: !showerOpen ? 'After level ' + Meta.SHOWER_UNLOCK : sh.shots > 0 ? 'PLAY · ' + sh.shots + (sh.shots === 1 ? ' shot' : ' shots') : sh.charge + ' / ' + Meta.SHOWER_FULL + ' charges · dust reward',
+        bar: showerOpen ? (sh.shots > 0 ? 1 : sh.charge / Meta.SHOWER_FULL) : 0, go: () => (sh.shots > 0 ? showerReadyCard(() => { closeCard(); renderHome(); }) : showerInfoCard()) },
+      { id: 'run', name: 'Meteor Run', open: runOpen, near: save.unlocked >= Meta.RUN_UNLOCK - 3, ready: false, running: save.run.active && save.run.stage > 0, fresh: !save.run.seen,
+        sub: !runOpen ? 'From level ' + Meta.RUN_UNLOCK : save.run.active ? save.run.stage + ' / ' + Meta.RUN_LEN + ' · 80 dust prize' : allDone ? save.run.wins + ' runs finished' : '5 stages · 80 dust',
+        bar: save.run.active ? save.run.stage / Meta.RUN_LEN : 0, go: runInfoCard },
+      { id: 'catch', name: 'Starcatch', open: cOpen, near: save.unlocked >= Catch.UNLOCK - 2, ready: cc.rounds > 0, running: cc.sparks > 0, fresh: !cc.seen,
+        sub: !cOpen ? 'After level ' + Catch.UNLOCK : cc.rounds > 0 ? 'Play · ' + cc.shards + '/' + Catch.SHARDS + ' stars → Long Sight' : cc.sparks + ' / ' + Catch.SPARKS + ' sparks · Long Sight',
+        bar: cOpen ? (cc.rounds > 0 ? 1 : cc.sparks / Catch.SPARKS) : 0, go: () => (cc.rounds > 0 ? catchReadyCard(() => { closeCard(); renderHome(); }) : catchInfoCard()) }
+    ].concat(extras.map((x) => x()));
+  }
+  const NOTE_NAME = { shower: 'comet shower', run: 'meteor run', catch: 'starcatch' };
+  const actHtml = (a) => '<span class="ev-ic ' + a.id + '"></span><span class="ev-txt"><b>' + a.name + '</b><em>' + a.sub + '</em></span><span class="meter' + (a.id === 'catch' ? ' gold' : '') + '"><i style="width:' + Math.round((a.bar || 0) * 100) + '%"></i></span>';
+  function openActivity(a) {
+    Audio.init(); Audio.tap();
+    if (!a.open) return toastHome(a.name + ' opens ' + a.sub.charAt(0).toLowerCase() + a.sub.slice(1));
+    a.go();
+  }
+  function renderActivities() {
+    const all = activities(), shown = all.filter((a) => a.open || a.near), pick = Pacing.promote(shown);
+    const box = $('h-events'); box.innerHTML = '';
+    for (const id of pick) {
+      const a = shown.find((x) => x.id === id), b = document.createElement('button');
+      b.id = 'ev-' + id; b.className = 'event ' + id + (a.open ? '' : ' locked') + (a.open && a.ready ? ' ready' : '');
+      b.innerHTML = actHtml(a); b.onclick = () => openActivity(a); box.appendChild(b);
+      if (a.open) J.seen(NOTE_NAME[id] || id);
+    }
+    box.classList.toggle('one', pick.length === 1);
+    $('h-more').style.display = shown.length > pick.length ? '' : 'none';
+    $('h-more').textContent = 'All activities · ' + shown.length;
+  }
+  function activitiesCard() {
+    const all = activities().filter((a) => a.open || a.near);
+    openCard('<h2>Activities</h2><p class="sub">All optional. Nothing here runs out while you are away.</p><div class="acts">' +
+      all.map((a) => '<button class="event ' + a.id + (a.open ? '' : ' locked') + '" id="act-' + a.id + '">' + actHtml(a) + '</button>').join('') +
+      '</div><div class="btns"><button class="btn primary" id="b-ok">Back to the sky</button></div>');
+    all.forEach((a) => { if (a.open) { J.seen(NOTE_NAME[a.id] || a.id); on('act-' + a.id, () => a.go()); } });
+    on('b-ok', () => { closeCard(); renderHome(); });
+  }
+  $('h-more').onclick = () => { Audio.init(); Audio.tap(); activitiesCard(); };
 
   $('c-prev').onclick = () => { if (skyIndex > 0) { skyIndex--; Audio.soft(); renderHome(); } };
   $('c-next').onclick = () => { if (skyIndex < 4) { skyIndex++; Audio.soft(); renderHome(); } };
@@ -362,17 +389,6 @@
       '<div class="btns"><button class="btn cyan" id="b-ls">Long Sight</button><button class="btn" id="b-close">Close</button></div>');
     on('b-ls', () => sightCard()); on('b-close', () => closeCard());
   }
-  $('ev-shower').onclick = () => {
-    Audio.init();
-    if (save.unlocked <= Meta.SHOWER_UNLOCK) return toastHome('Comet Shower opens after level ' + Meta.SHOWER_UNLOCK);
-    if (save.shower.shots > 0) { Audio.tap(); showerReadyCard(() => { closeCard(); renderHome(); }); } else showerInfoCard();
-  };
-  $('ev-run').onclick = () => { Audio.init(); Audio.tap(); runInfoCard(); };
-  $('ev-catch').onclick = () => {
-    Audio.init(); Audio.tap();
-    if (!Catch.open(save)) return toastHome('Starcatch opens after level ' + Catch.UNLOCK);
-    if (save.catch.rounds > 0) catchReadyCard(() => { closeCard(); renderHome(); }); else catchInfoCard();
-  };
   function toastHome(msg) { $('h-next').textContent = msg; }
 
   // ---------- play
@@ -423,7 +439,8 @@
     else if (level.hard && !level.tip) toast((level.hard === 'super' ? 'Super Hard: the last hoop of the sky' : 'Hard level: use your misses as guides') + (suggest ? '. Long Sight can help: tap the eye' : ''), 2800);
     // Detect actual board features, not just level numbers or a previously dismissed tip.
     const newRules = boardRules(level).filter(r => !save.tips['mechanic:' + r.id]);
-    const runNew = !!save.run.introPending;
+    // Meteor Run explains itself on a level that did not follow another card
+    const runNew = !!save.run.introPending && !cardBefore; cardBefore = false;
     if (newRules.length || runNew || gifted) mechanicCard(newRules, true, runNew, gifted);
   }
 
@@ -1235,24 +1252,18 @@
         winSky(c, res, myC, fresh, litBefore);
         if (res.dust) Audio.dust(3);
       });
+    // at most one extra card follows a win (js/pacing.js); everything else waits on Home
     const after = (go, nextId) => () => {
       if (finale) return res.constellation ? constellationCard(res.constellation, skyFinale) : skyFinale();
-      // never three cards in a row: after a constellation reveal a full Comet Shower waits for the next win
-      if (res.constellation) {
-        if (res.shower && res.shower.open) { save.shower.announce = true; persist(); }
-        return constellationCard(res.constellation, go);
-      }
-      afterWin(go, nextId);
+      const card = Pacing.nextCard(save, res, visit); persist();
+      cardBefore = !!card;
+      if (card === 'constellation') return constellationCard(res.constellation, go);
+      if (card === 'shower') return showerReadyCard(go, nextId);
+      if (card === 'catch') { visit.catchNudged = true; return catchReadyCard(go, nextId ? { id: nextId } : null); }
+      go();
     };
     on('b-next', after(() => startLevel(id + 1), id+1));
     on('b-map', after(goHome));
-    function afterWin(go, nextId) {
-      // a full Comet Shower opens by itself (it does not wait to be found)
-      if ((res.shower && res.shower.open) || (save.shower.announce && save.shower.shots > 0)) return showerReadyCard(go, nextId);
-      // a ready Starcatch opens by itself, once a session, never as a third card in a row
-      if (save.catch.rounds > 0 && !catchNudged) { catchNudged = true; return catchReadyCard(go, nextId ? { id: nextId } : null); }
-      go();
-    }
   }
 
   // the payoff: the level's star leaves the card, flies into the constellation and wires itself in
@@ -1435,7 +1446,7 @@
     });
     on('s-reset', () => {
       openCard('<h2>Start over?</h2><p>Stars, stardust and trails are cleared.</p><div class="btns"><button class="btn primary" id="r-yes">Start over</button><button class="btn" id="r-no">Keep my progress</button></div>');
-      on('r-yes', () => { save = Meta.fresh(); save.catch = Catch.fresh(); catchNudged = false; persist(); setTrail(); goHome(); });
+      on('r-yes', () => { save = Meta.fresh(); save.catch = Catch.fresh(); visit.catchNudged = false; persist(); setTrail(); goHome(); });
       on('r-no', settingsCard);
     });
     on('s-done', () => { closeCard(); renderHome(); });

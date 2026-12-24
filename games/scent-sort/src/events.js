@@ -12,6 +12,7 @@
 // screen after a win; events open one at a time, each with one sentence.
 import * as sfx from './audio.js';
 import { portrait } from './portraits.js';
+import { promote } from './pacing.js';
 
 // Level index the player must reach before an event opens.
 // Five levels apart at least, one new system at a time (docs/research/meta-research.md,
@@ -64,7 +65,8 @@ function rand(ev) {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-export const isOpen = (save, k) => save.level >= OPENS[k];
+// A player who has met an event keeps it, even if a later version opens it later.
+export const isOpen = (save, k) => save.level >= OPENS[k] || !!save.ev?.intro?.[k];
 
 // ---------- Icons ----------
 export const ICON = {
@@ -249,6 +251,19 @@ export function onWin(save, { firstTry, stars, tag = null }) {
   return { chips: chips.length ? `<div class="ev-chips">${chips.join('')}</div>` : '', card };
 }
 
+// A story scene or a finished chapter already follows this win: the event's news becomes a line
+// on the win card (what it paid is in the save already), and a new event waits for the next win.
+export function foldNews(save, out) {
+  if (!out.card) return out;
+  if (save.ev.introPending) {
+    delete save.ev.introPending;
+    return { ...out, card: null };
+  }
+  const paid = (out.card.body.match(/<div class="ev-reward">([\s\S]*?)<\/div>/) || [])[1]?.trim();
+  const chip = `<span class="chip">${ICON[out.card.kicker === 'Market Day' ? 'race' : 'night']}${out.card.title}${paid ? ` <small>${paid}</small>` : ''}</span>`;
+  return { chips: (out.chips || '<div class="ev-chips"></div>').replace(/<\/div>$/, chip + '</div>'), card: null };
+}
+
 const ordinal = (n) => ['1st', '2nd', '3rd', '4th', '5th'][n - 1];
 
 function raceResult(save, r) {
@@ -276,7 +291,7 @@ function nightWinCard(boats, share) {
     kicker: 'The Night Crossing',
     title: 'You reached the lighthouse',
     body: `<div class="night-art">${nightScene(7, boats)}</div>
-      <p>${boats} boats made it across. The ${NIGHT_PRIZE} petal prize is shared.</p>
+      <p>${boats} boats made it across, yours and the game's own. The ${NIGHT_PRIZE} petal prize is shared.</p>
       <div class="ev-reward">+${share} petals, +1 spare bottle</div>
       ${say('ambrose', 'smile', 'One, two, three. I kept the light on for you.')}`,
   };
@@ -301,8 +316,8 @@ function introFor(k) {
   const it = {
     touch: ['Celeste\'s Touch', 'Win on the first try for a golden drop: a free hint next level. Three drops add a spare bottle. A restart costs one drop.', ['elodie', 'joy', 'Her hands knew every bottle. Mine are learning.']],
     drop: ['Petal Drop', 'Win levels to earn petals. Open Petal Drop from Home: 40 bloom earns a hint; 120 bloom earns a bouquet for your shop. Three stars and Hard levels earn more petals.', ['fia', 'joy', 'From my garden. Catch the big jars!']],
-    race: ['Market Day', 'Race four perfumers to 5 wins. Sell out first for a spare bottle and petals.', ['vito', 'smile', 'Market day! Everyone is watching the square.']],
-    night: ['The Night Crossing', 'Win 7 levels before losing three lanterns. Each restart after a pour costs one lantern. Finish for a share of 150 petals and one spare bottle.', ['ambrose', 'smile', 'I will keep the lamp lit. Do not let yours go out.']],
+    race: ['Market Day', 'Race four perfumers to 5 wins. The game plays all four; nobody online is racing you. Sell out first for a spare bottle and petals.', ['vito', 'smile', 'Market day! Everyone is watching the square.']],
+    night: ['The Night Crossing', 'Win 7 levels before losing three lanterns. Each restart after a pour costs one lantern. Finish for a share of 150 petals and one spare bottle. The other boats are sailed by the game.', ['ambrose', 'smile', 'I will keep the lamp lit. Do not let yours go out.']],
   }[k];
   return {
     kicker: 'New in Rose Bay',
@@ -349,12 +364,14 @@ export function bayRunning(save) {
   const ev = save.ev;
   return [isOpen(save, 'touch'), !!ev.race, !!ev.night].filter(Boolean).length;
 }
-export function eventTiles(save, notesDone, daily, order, { more = [], letters = null } = {}) {
+export function eventTiles(save, notesDone, daily, order, { more = [], letters = null, shelf = false } = {}) {
   const ev = save.ev;
   const tiles = [];
+  const waiting = shelf ? ['shelf'] : [];
   function add(k,name,status,progress=null,ready=false) {
     const bar = progress == null ? '' : `<span class="home-meter"><i style="width:${Math.max(0,Math.min(100,progress*100))}%"></i></span>`;
-    tiles.push(`<button class="activity ${ready ? 'available' : ''}" type="button" data-ev="${k}">
+    if (ready) waiting.push(k);
+    tiles.push(`<button class="activity" type="button" data-ev="${k}">
       <span class="activity-top"><span class="ev-ico">${ICON[k]}</span><b>${name}</b></span>
       <span class="activity-status">${status}</span>${bar}</button>`);
   }
@@ -378,7 +395,10 @@ export function eventTiles(save, notesDone, daily, order, { more = [], letters =
   if (!order && (letters || isOpen(save,'order'))) add('order','Customer orders',letters ? (letters.waiting ? `${letters.waiting} letter${letters.waiting===1?'':'s'} waiting` : `${letters.solved} letters answered`) : `${ev.ordersDone || 0} delivered`,null,!!letters?.unseen);
   const upcoming = [['Morning Post',2],["Celeste’s Touch",OPENS.touch],['Petal Drop',OPENS.drop],['Daily Commission',17],['Market Day',OPENS.race],['Customer orders',letters===null ? OPENS.order : -1],['Night Crossing',OPENS.night],...more].sort((a,b)=>a[1]-b[1]).filter(([,i])=>save.level<i);
   const unlock=upcoming.length ? `<div class="home-unlock">Coming up${upcoming.slice(0,tiles.length<4 ? 3 : 1).map(([name,i])=>`<div><b>${name}</b><span>Level ${i+1}</span></div>`).join('')}</div>` : '';
-  return `<div class="ev-row">${tiles.join('')}${unlock}</div>`;
+  // Two things glow at most (pacing.js); the others still say what waits in their own line.
+  const glow = promote(waiting);
+  const html = tiles.map((t) => (glow.some((k) => t.includes(`data-ev="${k}"`)) ? t.replace('class="activity"', 'class="activity available"') : t)).join('');
+  return `<div class="ev-row" data-shelf="${glow.includes('shelf') ? 1 : ''}">${html}${unlock}</div>`;
 }
 
 // Detail card for an event tile (Petal Drop opens its own game instead).
@@ -411,7 +431,7 @@ export function eventDetail(save, k) {
       title: 'The Night Crossing',
       body: `<div class="night-art">${nightScene(n.step, n.curve[n.step])}</div>
         <div class="night-stats"><span><b>${n.step}/${NIGHT_STEPS}</b> crossed</span><span><b>${n.curve[n.step]}</b> boats</span><span class="lans">${lanterns(n.lanterns)}</span></div>
-        <p class="ev-small">Each restart blows out a lantern. The boats that reach the lighthouse share ${NIGHT_PRIZE} petals. Reaching the lighthouse also earns a spare bottle.</p>`,
+        <p class="ev-small">Each restart blows out a lantern. The other boats are sailed by the game; all that reach the lighthouse share ${NIGHT_PRIZE} petals. Reaching the lighthouse also earns a spare bottle.</p>`,
     };
   }
   return null;

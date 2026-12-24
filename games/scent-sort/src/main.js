@@ -14,6 +14,7 @@ import * as EV from './events.js';
 import { SHELVES } from './shelves.js';
 import { DECOR, initDecor, openSlots } from './decor.js';
 import * as DAILY from './daily.js';
+import { schedule } from './pacing.js';
 import { loadSave, storeSave } from './save.js';
 import { loadFlags, flagOn, FEATURES } from './flags.js';
 import * as AT from './atelier.js';
@@ -87,6 +88,7 @@ function localStore() {
   }
 }
 loadFlags(localStore(), location.search);
+Object.assign(EV.OPENS, schedule(EV.OPENS, flagOn));
 const save = loadSave(localStore());
 save.settings = Object.assign({ sound: true, symbols: false, fast: false }, save.settings);
 const persist = () => storeSave(localStore(), save);
@@ -981,7 +983,8 @@ function win() {
   save.resume = null;
   // Replays from the Recipe book give stars only: events, petals and streaks move
   // on first clears, so replaying Level 1 cannot farm them (a tester did, 41 petals).
-  const evr = firstClear ? EV.onWin(save, { firstTry: !attemptFailed, stars, tag: lv.tag || null }) : { chips: '', card: null };
+  let evr = firstClear ? EV.onWin(save, { firstTry: !attemptFailed, stars, tag: lv.tag || null }) : { chips: '', card: null };
+  if (chapterReady || (sceneAfter(current) && !save.scenes[sceneAfter(current)])) evr = EV.foldNews(save, evr);
   const orderChip = firstClear ? EV.orderResult(save, order) : '';
   if (orderChip) evr.chips = evr.chips ? evr.chips.replace('</div>', orderChip + '</div>') : `<div class="ev-chips">${orderChip}</div>`;
   const orderDone = order && order.done === true;
@@ -1059,6 +1062,7 @@ function win() {
     if (lv.finale && !firstClear) return openHome('Levels');
     const won = current;
     const after = sceneAfter(won);
+    const scened = after && !save.scenes[after];
     const playAfter = async () => {
       if (after && !save.scenes[after]) {
         await playScene($('overlay'), after);
@@ -1068,7 +1072,8 @@ function win() {
     };
     if (lv.finale) return chapterEnd(won, evr.card);
     await playAfter();
-    if (firstClear && atelierOpen() && !save.atelier.met) await atelierInvite();
+    // One stop after a win: the invitation waits while a scene or event news had its turn.
+    if (firstClear && atelierOpen() && !save.atelier.met && !evr.card && !scened) await atelierInvite();
     if (save.stars[won + 1] && save.stars[LEVELS.length - 1] && !storyComplete()) return openHome('Levels');
     startLevel(won + 1);
   };
@@ -1748,6 +1753,7 @@ function openHome(section = 'Events') {
   if (daily && dailyTile) dailyTile.status = pausedFailure ? 'Recovery options' : 'Resume commission';
   row.innerHTML = EV.eventTiles(save, notesGold, dailyTile, daily ? save.resume?.order : order, {
     more: [...(flagOn('atelier') ? [['Perfume Atelier', AT.OPENS_AT]] : []), ...(flagOn('detective') && !lettersOpen() ? [['Scent Detective', SD.OPENS_AT]] : []), ...(flagOn('window') ? [['Boutique Window', BW.OPENS_AT]] : []), ...(flagOn('stories') ? [['Rose Bay Stories', RS.OPENS_AT]] : [])],
+    shelf: (atelierOpen() && !save.atelier.met) || (windowOpen() && !save.window.met) || (storiesOpen() && RS.fresh(save).length > 0),
     letters: lettersOpen() ? { waiting: SD.waiting(save).length, solved: SD.journal(save).length, unseen: !save.detective.met } : null,
   });
   card.querySelector('h2').after(row.firstElementChild);
@@ -1825,7 +1831,7 @@ function openHome(section = 'Events') {
     const button = document.createElement('button');
     button.textContent = name === 'Events' ? 'Home' : name;
     button.dataset.tab=name;
-    if (name === 'Shelf' && ((atelierOpen() && !save.atelier.met) || (windowOpen() && !save.window.met) || (storiesOpen() && RS.fresh(save).length))) button.classList.add('has-new');
+    if (name === 'Shelf' && panel.querySelector('.ev-row')?.dataset.shelf) button.classList.add('has-new');
     button.onclick = () => { sfx.sfxTap(); select(name); };
     nav.append(button);
   }
