@@ -35,7 +35,7 @@ const BOTS = {
   },
   starhoop: {
     key: 'starhoop.v1',
-    seed: () => null,
+    seed: (n) => { const stars = {}; for (let i = 1; i < n; i++) stars[i] = 3; return { v: 1, unlocked: n, stars, constellations: Array.from({ length: Math.floor((n - 1) / 10) }, (_, i) => i), run: { seen: true }, shower: { seen: true }, catch: { seen: true } }; },
     step: `const c = document.querySelector('#card'), S = window.SH; const pick = (q) => { const e = c.querySelector(q); if (e && e.getClientRects().length) { e.click(); return true; } return false; };
       if (c.classList.contains('on')) { if (pick('#b-later')) return 'later'; const w = c.querySelector('#b-retry') ? 'FAIL' : c.querySelector('#b-next') ? 'win' : 'card'; if (pick('#b-next, #b-mechanic, #b-wear, #sky-home, .btn.primary, .btn')) return w; return 'stuck card'; }
       const d = S.debug(); if (d.mode === 'home') { const p = document.querySelector('#h-play'); p.click(); return 'home'; }
