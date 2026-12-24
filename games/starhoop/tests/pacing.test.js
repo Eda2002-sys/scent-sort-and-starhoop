@@ -27,7 +27,7 @@ test('Home shows two activities at most: earned first, then started, then new', 
   assert.deepEqual(P.promote([]), []);
 });
 test('features in development are off by default and unknown names change nothing', () => {
-  assert.deepEqual(Object.values(F.parse('')), [false, false, false, false]);
+  assert.ok(F.FEATURES.includes('creator')); assert.deepEqual(F.parse(''), Object.fromEntries(F.FEATURES.map((f) => [f, false])));
   assert.equal(F.parse('atlas:1,nope:1').atlas, true);
   assert.equal(F.parse('atlas:0', { atlas: true }).atlas, false);
   assert.ok(Object.values(F.parse('all:1')).every(Boolean));
