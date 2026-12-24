@@ -3246,3 +3246,11 @@ body:not(.no-marks) .essence.done::after { opacity: 1; background: var(--c); }
 .contrast .essence::after { opacity: 1; }
 .contrast .essence:not(.done) { box-shadow: 0 0 0 2px #1c0b08; }
 .contrast .essence.done { box-shadow: 0 0 0 3px #1c0b08, 0 0 0 5px #ffd76e; }
+
+/* Settings: the list scrolls, Done stays in reach (it had moved off a 320x568 phone). */
+.card:has(> .settings) { display: flex; flex-direction: column; overflow: hidden; }
+.card:has(> .settings) > * { flex: none; }
+.card:has(> .settings) > .settings { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-bottom: 8px; }
+@media (max-width: 340px) { .recipe::before, .recipe::after { display: none; } .recipe #recipe-chapter { letter-spacing: 0.04em; } }
+@media (max-height: 620px) { .card:has(> .settings) .set-row small { font-size: 12px; } .card:has(> .settings) .set-row { padding: 7px 12px; min-height: 50px; } }
+.card:has(> .settings) .set-row { flex: none; }
