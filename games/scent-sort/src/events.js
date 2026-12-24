@@ -438,7 +438,7 @@ export function eventDetail(save, k) {
 }
 
 // ---------- Scent Album: the 50 level notes as cards ----------
-export function albumCard(save, perfumes, notes) {
+export function albumCard(save, perfumes, notes, own = '') {
   const pages = perfumes
     .map((p, ch) => {
       const cards = notes[ch]
@@ -451,10 +451,10 @@ export function albumCard(save, perfumes, notes) {
         .join('');
       const gold = notes[ch].every((_, j) => save.stars[ch * 10 + j] === 3);
       const count = notes[ch].filter((_, j) => save.stars[ch * 10 + j] === 3).length;
-      return `<details class="al-page" name="perfume" ${ch === Math.min(4, Math.floor(save.level / 10)) ? 'open' : ''}><summary class="al-head" style="--c:${p.color}"><b>${p.title}</b><span>${gold ? 'Gold label' : count + ' / 10 gold'}</span></summary><div class="al-grid">${cards}</div></details>`;
+      return `<details class="al-page" name="perfume" ${!own.includes('open>') && ch === Math.min(4, Math.floor(save.level / 10)) ? 'open' : ''}><summary class="al-head" style="--c:${p.color}"><b>${p.title}</b><span>${gold ? 'Gold label' : count + ' / 10 gold'}</span></summary><div class="al-grid">${cards}</div></details>`;
     })
     .join('');
-  return { kicker: 'Scent Album', icon: ICON.album, title: 'Fifty notes', body: `<p class="ev-small">Every level adds its note. Three stars turn it gold; a full gold page pays 15 petals.</p><div class="album">${pages}</div>` };
+  return { kicker: 'Scent Album', icon: ICON.album, title: 'Fifty notes', body: `<p class="ev-small">Every level adds its note. Three stars turn it gold; a full gold page pays 15 petals.</p><div class="album">${own}${pages}</div>` };
 }
 
 // Pay any gold page that has not been paid yet. Returns the chapters just paid.

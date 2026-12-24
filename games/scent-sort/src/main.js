@@ -18,7 +18,7 @@ import { schedule } from './pacing.js';
 import { loadSave, storeSave } from './save.js';
 import { loadFlags, flagOn, FEATURES } from './flags.js';
 import * as AT from './atelier.js';
-import { flaconSvg, noteGlyph, roomImage } from './atelier-art.js';
+import { flaconSvg, noteGlyph, roomImage, escapeText } from './atelier-art.js';
 import { openAtelier } from './atelier-ui.js';
 import * as SD from './detective.js';
 import * as BW from './window.js';
@@ -28,6 +28,8 @@ import { openLetters } from './detective-ui.js';
 import * as RS from './stories.js';
 import { memoryImage } from './stories-art.js';
 import { openStories } from './stories-ui.js';
+import * as RC from './recipes.js';
+import { recipesPage, openFinish, themeFor, doorLine } from './recipes-ui.js';
 import { createJourney, watchPage, openReport } from './journey.js';
 
 const $ = (id) => document.getElementById(id);
@@ -122,6 +124,7 @@ if (flagOn('atelier')) AT.initAtelier(save);
 if (flagOn('detective')) SD.initDetective(save);
 if (flagOn('window')) BW.initWindow(save);
 if (flagOn('stories')) RS.initStories(save);
+if (flagOn('recipes')) RC.initRecipes(save);
 // A board saved mid-level is resumed, so a reload is not a restart. Only an attempt
 // with nothing to resume (an older save) still counts as starting over.
 const canResume = (i) => save.resume && save.resume.level === i;
@@ -136,7 +139,8 @@ let attemptFailed = false;
 let order = null;
 let undoLeft = UNDO_PER_LEVEL;
 let fails = 0;
-// The Daily Commission being played, or null during the story levels.
+// The board outside the story being played (the Daily Commission, or a Signature Recipe
+// when it has `signature`), or null during the story levels.
 let daily = null;
 // Starts over after a pour, counted per level: from the third try on, the level
 // starts with a spare flacon on the shelf (Match Factory "Try Again" boosters).
@@ -175,7 +179,7 @@ const board = new Board($('board'), {
   // card waits for the flow to finish (or for a tap that skips it).
   onWin: () => {
     homeQueued = false;
-    const f = daily ? null : essenceFlow();
+    const f = daily ? (daily.signature ? signatureFlow() : null) : essenceFlow();
     if (f) f.then(win);
     else win();
   },
@@ -199,7 +203,7 @@ const board = new Board($('board'), {
         'This bottle is complete. Choose an unfinished bottle.';
     } else if (r && to === r.at && src && src.length) {
       const next = r.notes[board.tubes[to].length];
-      message = next == null ? 'The recipe is already complete.' : `Next recipe note: ${THEME.names[next]}.`;
+      message = next == null ? 'The recipe is already complete.' : `Next recipe note: ${board.theme.names[next]}.`;
     } else {
       const dest = board.tubes[to];
       message = isSealed(board.tubes, to, board.rules) ? 'This bottle is sealed. Finish its matching color first.' :
@@ -234,8 +238,8 @@ const board = new Board($('board'), {
     afterMove(m);
   },
   onSealOpen: (e) => {
-    if (e.blocked) showTip(`Sealed until a ${THEME.names[e.color]} bottle is finished.`, 2600);
-    if (e.opened) showTip(`The ${THEME.names[e.color]} seal breaks open!`, 2000);
+    if (e.blocked) showTip(`Sealed until a ${board.theme.names[e.color]} bottle is finished.`, 2600);
+    if (e.opened) showTip(`The ${board.theme.names[e.color]} seal breaks open!`, 2000);
   },
 });
 
@@ -273,7 +277,17 @@ const goWindow = () => visit('window', () => openWindow($('overlay'), save, {
 }), () => BW.solvedCount(save));
 const lettersOpen = () => flagOn('detective') && SD.isOpen(save);
 const atelierOpen = () => flagOn('atelier') && AT.isOpen(save);
-const goAtelier = (start) => visit('atelier', () => openAtelier($('overlay'), save, { persist, repaint, reduced: reducedMotion }, start), () => save.atelier.creations.length);
+const recipesOpen = () => flagOn('recipes') && RC.isOpen(save);
+// table: the caller can start a Signature Recipe when the Atelier closes with one.
+const goAtelier = (start, table = false) => visit('atelier', () => openAtelier($('overlay'), save, {
+  persist, repaint, reduced: reducedMotion,
+  recipes: table && recipesOpen() ? { line: () => doorLine(save), open: (el, page) => recipesPage(el, save, { ...page, persist }) } : null,
+}, start), () => save.atelier.creations.length);
+async function atelierFromHome(start) {
+  const r = await goAtelier(start, true);
+  if (r?.play) leaveDaily(() => playSignature(r.play));
+  else openHome('Shelf');
+}
 // Shown once, after the win that opens it. It can be left for later.
 function atelierInvite() {
   save.atelier.met = true;
@@ -427,7 +441,7 @@ function startLevel(i, { skipIntro = false } = {}) {
   hintsLeft = HINTS_PER_LEVEL + bonus.hints;
   board.hint = null;
   $('btn-undo').classList.remove('pulse');
-  board.load({ ...lv, shelves: SHELVES[current], recipeName: CHAPTERS[chapterOf(current)].title, note: { color: noteEssence(current), name: NOTES[chapterOf(current)][current % 10] } });
+  board.load({ ...lv, theme: THEME, shelves: SHELVES[current], recipeName: CHAPTERS[chapterOf(current)].title, note: { color: noteEssence(current), name: NOTES[chapterOf(current)][current % 10] } });
   // Earned bonus bottles wait in the Spare button. The third try brings an extra
   // hint, not a bottle placed on the shelf: it used to change the puzzle uninvited,
   // even for a player replaying for three stars.
@@ -604,7 +618,7 @@ async function failAndRestart() {
   // A paid spare used in this attempt comes back, including Daily Commission.
   save.bottle += usedBottle;
   usedBottle = 0;
-  if (daily) { persist(); return playDaily(); }
+  if (daily) { persist(); return daily.signature ? playSignature(daily.from) : playDaily(); }
   save.attempt = null;
   save.resume = null;
   if (pours > 0) J.track('level_end', { level: current + 1, result: 'fail', ms: Date.now() - levelFrom });
@@ -635,8 +649,9 @@ function renderEssences() {
   const done = new Set(board.tubes.filter((t, i) => !board.isRecipe(i) && board.done(i)).map((t) => t[0]));
   // A one-colour level has nothing to track; a lone dot there reads as a stray mark.
   $('essences').hidden = colors.length < 2;
+  $('essences').classList.toggle('pictured', !!daily?.ids);
   $('essences').innerHTML = colors
-    .map((c) => `<div class="essence ${done.has(c) ? 'done' : ''} ${!daily && c === noteEssence(current) ? 'note' : ''}" style="--c:${THEME.colors[c]}" title="${THEME.names[c]}"></div>`)
+    .map((c) => `<div class="essence ${done.has(c) ? 'done' : ''} ${!daily && c === noteEssence(current) ? 'note' : ''}" style="--c:${board.theme.colors[c]}" title="${board.theme.names[c]}">${daily?.ids ? noteGlyph(daily.ids[c], 18) : ''}</div>`)
     .join('');
 }
 
@@ -958,7 +973,7 @@ function essenceFlow() {
 }
 
 function win() {
-  if (daily) return dailyDone();
+  if (daily) return daily.signature ? signatureDone() : dailyDone();
   sfx.sfxWin();
   buzz([25, 40, 25]);
   fails = 0;
@@ -1223,9 +1238,9 @@ function stuck(kind = 'stuck', returning = false) {
   const stakes = save.stars[current] == null ? EV.stakes(save) : [];
   if (!returning) { sfx.sfxFail(); buzz([30,60,35]); }
   const el = overlay(`
-    <div class="kicker">${daily ? 'Daily Commission' : `Level ${current + 1}`}</div>
+    <div class="kicker">${daily ? sideName() : `Level ${current + 1}`}</div>
     <div class="fail-emblem" aria-hidden="true">✧</div>
-    <h2>${daily ? 'Commission interrupted' : 'Level failed'}</h2>
+    <h2>${daily ? (daily.signature ? 'Recipe interrupted' : 'Commission interrupted') : 'Level failed'}</h2>
     ${ORNAMENT}
     <p><b>${kind === 'dead' ? 'No solution remains.' : 'No legal pours remain.'}</b> ${kind === 'dead' ? 'You can still pour, but no sequence will finish this blend.' : 'Every unfinished bottle is blocked by its color, capacity or seal.'}</p>
     <button class="btn" id="o-restart">Try again<small class="btn-sub">${!daily && stakes.length ? 'You’ll ' + stakes.join(' and ') + '.' : 'Restart this puzzle for free'}</small></button>
@@ -1342,7 +1357,7 @@ $('btn-hint').onclick = () => {
     const [from, to] = res.moves[0];
     board.selected = -1;
     board.hint = { from, to, until: board.time + 4 };
-    showTip(`Celeste's note: pour the ${THEME.names[board.tubes[from][board.tubes[from].length - 1]]} into the bottle she marks.`, 3500);
+    showTip(`Celeste's note: pour the ${board.theme.names[board.tubes[from][board.tubes[from].length - 1]]} into the bottle she marks.`, 3500);
     sfx.sfxSelect();
   } else if (said === 'nearly') {
     showTip('Every bottle is nearly done. Finish the blend!', 3000);
@@ -1632,21 +1647,31 @@ async function openStyles() {
   });
 }
 
+// Your own perfumes with a Signature Recipe, as a page of the Scent Album.
+function albumRecipes() {
+  if (!recipesOpen()) return '';
+  const own = RC.signed(save);
+  return `<details class="al-page al-own" name="perfume" ${own.length ? 'open' : ''}><summary class="al-head" style="--c:#b0502d"><b>Your perfumes</b><span>${RC.madeIds(save).length} / ${RC.RECIPES.length} recipes</span></summary>
+    ${own.length ? `<ul>${own.map((c) => `<li>${flaconSvg(c, { size: 52 })}<b>${escapeText(c.name)}</b><small>${RC.marksOf(c).length} ${RC.marksOf(c).length === 1 ? 'recipe' : 'recipes'}</small></li>`).join('')}</ul>` : '<p class="ev-small">Make one of your Atelier perfumes at the sorting table and it is pressed here.</p>'}</details>`;
+}
+
 // ---------- Daily Commission ----------
 function streakRow(n) {
   const k = ((n - 1) % 7) + 1;
   return `<div class="streak">${Array.from({ length: 7 }, (_, i) => `<span class="${i < k ? 'on' : ''}">${i === 6 ? EV.ICON.daily : ''}</span>`).join('')}</div><p class="ev-small">${n} day streak. Seven days in a row pay a spare bottle.</p>`;
 }
 
+const sideName = () => (daily?.signature ? 'Signature Recipe' : 'Daily Commission');
 function leaveDaily(next) {
   if (!daily || (!pours && !usedBottle)) return next();
-  const el=overlay(`<div class="kicker">Daily Commission</div><h2>Leave the commission?</h2>
-    <p>This daily blend will reset. Your story progress stays saved.</p>
-    <button class="btn" id="stay-daily">Back to Home</button><button class="btn ghost" id="quit-daily">Leave commission</button>`);
+  const sig=!!daily.signature;
+  const el=overlay(`<div class="kicker">${sideName()}</div><h2>Leave the ${sig?'recipe':'commission'}?</h2>
+    <p>This ${sig?'':'daily '}blend will reset. Your story progress stays saved.</p>
+    <button class="btn" id="stay-daily">Back to Home</button><button class="btn ghost" id="quit-daily">Leave ${sig?'recipe':'commission'}</button>`);
   const stay=()=>openHome();
   homeExit(el.querySelector('.card'),stay);
   el.querySelector('#stay-daily').onclick=stay;
-  el.querySelector('#quit-daily').onclick=()=>{save.bottle+=usedBottle;usedBottle=0;J.track('activity',{id:'daily',step:'leave'});persist();next();};
+  el.querySelector('#quit-daily').onclick=()=>{save.bottle+=usedBottle;usedBottle=0;J.track('activity',{id:sig?'recipes':'daily',step:'leave'});daily=null;persist();next();};
 }
 function dailyIntro() {
   const e = overlay(`<div class="kicker">Daily Commission</div><h2>A new recipe each day</h2>${ORNAMENT}<p>Fill the crystal flacon in note order and finish the other bottles. Today's first delivery earns petals for Petal Drop; seven consecutive days earn a spare bottle.</p><button class="btn" id="d-start">Accept commission</button><button class="btn ghost" id="d-later">Back to shop</button>`);
@@ -1681,7 +1706,7 @@ function playDaily() {
     $('level-tag').hidden = true;
     $('recipe').classList.remove('challenge-hard','challenge-super');
     $('app').dataset.challenge = '';
-    board.load({ ...lv, shelves: null, recipeName: 'Commission' });
+    board.load({ ...lv, theme: THEME, shelves: null, recipeName: 'Commission' });
     renderEssences();
     updateTools();
     updateGuide();
@@ -1716,6 +1741,81 @@ function dailyDone() {
   };
 }
 
+// ---------- Signature Recipes ----------
+// from: { creation, recipe, level } as the recipe page chose it. The level is already
+// proven there; starting over deals the same board again.
+function playSignature(from) {
+  const c = save.atelier.creations.find((x) => x.id === from.creation);
+  const lv = { ...from.level, from };
+  const rule = levelRules(lv).find((k) => !save.seen[k]);
+  if (rule) return introCard(rule, () => { save.seen[rule] = true; persist(); playSignature(from); });
+  if (daily?.from !== from) J.track('activity', { id: 'recipes', step: 'open' });
+  pausedFailure = null;
+  homeQueued = false;
+  clearTimeout(nextTipTimer);
+  daily = lv;
+  undoLeft = UNDO_PER_LEVEL;
+  hintsLeft = HINTS_PER_LEVEL;
+  pours = usedBottle = freeSpare = usedFree = 0;
+  levelDone = false;
+  order = null;
+  renderOrder();
+  $('ev-pill').hidden = true;
+  $('recipe-chapter').textContent = 'Signature Recipe';
+  $('recipe-title').textContent = c.name;
+  $('level-label').textContent = RC.recipe(from.recipe).name;
+  $('level-tag').hidden = true;
+  $('recipe').classList.remove('challenge-hard', 'challenge-super');
+  $('app').dataset.challenge = '';
+  board.load({ ...lv, theme: themeFor(THEME, lv.ids), shelves: null, recipeName: c.name });
+  updateTools();
+  renderEssences();
+  fitBoard(null);
+  updateGuide();
+  $('overlay').hidden = true;
+  showTip(`Fill the crystal flacon from the base up. First: ${board.theme.names[0]}.`, 5200, { optional: true });
+  checkDeadEnd();
+}
+// The sorted ingredients rise from their bottles to where the perfume will stand.
+function signatureFlow() {
+  if (reducedMotion) return null;
+  const app = $('app').getBoundingClientRect();
+  const cr = board.canvas.getBoundingClientRect();
+  const fx = app.width / 2;
+  const fy = app.height * 0.3;
+  const layer = document.createElement('div');
+  layer.className = 'flow sig-flow';
+  layer.innerHTML = `<svg class="flow-streams" width="${app.width}" height="${app.height}">${board.tubes.map((t, i) => (t.length ? `<path class="${board.isRecipe(i) ? 'note' : ''}" d="M${(cr.left - app.left + board.slots[i].x).toFixed(1)} ${(cr.top - app.top + board.slots[i].y - board.bh).toFixed(1)} Q${((cr.left - app.left + board.slots[i].x + fx) / 2).toFixed(1)} ${(fy - 40).toFixed(1)} ${fx.toFixed(1)} ${fy.toFixed(1)}" pathLength="1" stroke="${board.theme.colors[t[0]]}" style="--k:${i}"/>` : '')).join('')}</svg>`;
+  $('app').appendChild(layer);
+  return new Promise((resolve) => {
+    const end = () => { layer.remove(); resolve(); };
+    const t = setTimeout(end, 850);
+    layer.addEventListener('pointerdown', () => (clearTimeout(t), end()), { once: true });
+  });
+}
+async function signatureDone() {
+  const from = daily.from;
+  const par = daily.stats.moves;
+  const stars = starsFor(pours, par);
+  levelDone = true;
+  const out = RC.finish(save, from.creation, from.recipe, stars);
+  // Room in the window: the bottle goes there by itself. A full window is the player's.
+  if (!shownPerfumes().includes(from.creation) && shownPerfumes().length < AT.DISPLAY_MAX) AT.toggleDisplay(save, from.creation);
+  persist(); // kept before the animation
+  J.track('activity', { id: 'recipes', step: 'done' });
+  buzz([25, 40, 25]);
+  repaint();
+  const next = await openFinish($('overlay'), out, {
+    reduced: reducedMotion, stars, pours,
+    shown: () => shownPerfumes().includes(from.creation),
+    show: () => { AT.toggleDisplay(save, from.creation); persist(); repaint(); },
+  });
+  daily = null;
+  pours = 0;
+  if (next === 'more') return atelierFromHome(`recipes:${from.creation}`);
+  openHome('Shelf');
+}
+
 function openHome(section = 'Events') {
   const finished = storyComplete() && levelDone;
   const gap = LEVELS.findIndex((_,i) => !save.stars[i]);
@@ -1737,9 +1837,10 @@ function openHome(section = 'Events') {
   showShelf($('overlay'), {
         cleared: LEVELS.map((_, i) => save.stars[i] != null),
     done: save.perfumes,
-    continueLabel: finished ? 'Read the epilogue' : pausedFailure && !daily ? `Level ${target+1} · Recovery options` : `Continue Level ${target + 1}`,
+    continueLabel: daily?.signature && !levelDone ? (pausedFailure ? 'Recipe · Recovery options' : 'Back to the recipe') : finished ? 'Read the epilogue' : pausedFailure && !daily ? `Level ${target+1} · Recovery options` : `Continue Level ${target + 1}`,
     onContinue: () => {
-      if (finished) epilogue();
+      if (daily?.signature && !levelDone) resumeBoard();
+      else if (finished) epilogue();
       else if (daily) leaveDaily(() => startLevel(resumeIndex));
       else if (levelDone) startLevel(resumeIndex);
       else resumeBoard();
@@ -1750,10 +1851,10 @@ function openHome(section = 'Events') {
   const notesGold = Object.values(save.stars).filter((v) => v === 3).length;
   const row = document.createElement('div');
   const dailyTile = save.level >= DAILY.DAILY_OPENS ? { status: DAILY.dailyStatus(save), ready: !DAILY.doneToday(save) } : null;
-  if (daily && dailyTile) dailyTile.status = pausedFailure ? 'Recovery options' : 'Resume commission';
+  if (daily && !daily.signature && dailyTile) dailyTile.status = pausedFailure ? 'Recovery options' : 'Resume commission';
   row.innerHTML = EV.eventTiles(save, notesGold, dailyTile, daily ? save.resume?.order : order, {
-    more: [...(flagOn('atelier') ? [['Perfume Atelier', AT.OPENS_AT]] : []), ...(flagOn('detective') && !lettersOpen() ? [['Scent Detective', SD.OPENS_AT]] : []), ...(flagOn('window') ? [['Boutique Window', BW.OPENS_AT]] : []), ...(flagOn('stories') ? [['Rose Bay Stories', RS.OPENS_AT]] : [])],
-    shelf: (atelierOpen() && !save.atelier.met) || (windowOpen() && !save.window.met) || (storiesOpen() && RS.fresh(save).length > 0),
+    more: [...(flagOn('atelier') ? [['Perfume Atelier', AT.OPENS_AT]] : []), ...(flagOn('detective') && !lettersOpen() ? [['Scent Detective', SD.OPENS_AT]] : []), ...(flagOn('recipes') ? [['Signature Recipes', RC.OPENS_AT]] : []), ...(flagOn('window') ? [['Boutique Window', BW.OPENS_AT]] : []), ...(flagOn('stories') ? [['Rose Bay Stories', RS.OPENS_AT]] : [])],
+    shelf: (atelierOpen() && !save.atelier.met) || (windowOpen() && !save.window.met) || (storiesOpen() && RS.fresh(save).length > 0) || (recipesOpen() && !save.recipes.met),
     letters: lettersOpen() ? { waiting: SD.waiting(save).length, solved: SD.journal(save).length, unseen: !save.detective.met } : null,
   });
   card.querySelector('h2').after(row.firstElementChild);
@@ -1775,11 +1876,10 @@ function openHome(section = 'Events') {
     ab.className = 'at-entry';
     ab.type = 'button';
     ab.innerHTML = `<span class="at-entry-art">${flaconSvg(made[made.length - 1] || { top: 'tidemint', heart: 'moonrose', base: 'driftcedar', bottle: 'shell' }, { size: 44, name: '' })}</span>
-      <span><b>Perfume Atelier</b><small>${made.length ? `${made.length} of your own ${made.length === 1 ? 'perfume' : 'perfumes'}` : 'Create a perfume of your own'}</small></span>`;
+      <span><b>Perfume Atelier</b><small>${recipesOpen() && !save.recipes.met ? 'New: make your perfume at the sorting table' : made.length ? `${made.length} of your own ${made.length === 1 ? 'perfume' : 'perfumes'}` : 'Create a perfume of your own'}</small></span>`;
     ab.onclick = async () => {
       sfx.sfxTap();
-      await goAtelier();
-      openHome('Shelf');
+      await atelierFromHome();
     };
     card.querySelector('.shelf').after(ab);
   }
@@ -1855,7 +1955,7 @@ function openHome(section = 'Events') {
           return openHome();
         }
         if (k === 'daily') {
-          if (daily) return resumeBoard();
+          if (daily && !daily.signature) return resumeBoard();
           if (DAILY.doneToday(save)) {
             await eventCard(
               {
@@ -1868,7 +1968,7 @@ function openHome(section = 'Events') {
             );
             return openHome();
           }
-          return dailyIntro();
+          return leaveDaily(dailyIntro);
         }
         if (k === 'post') {
           await openPost();
@@ -1889,11 +1989,58 @@ function openHome(section = 'Events') {
           await eventCard(info,'Back');return openHome();
         }
         J.track('activity', { id: k, step: 'open' });
-        const c = k === 'album' ? EV.albumCard(save, CHAPTERS, NOTES) : EV.eventDetail(save, k);
+        const c = k === 'album' ? EV.albumCard(save, CHAPTERS, NOTES, albumRecipes()) : EV.eventDetail(save, k);
         await eventCard(c, 'Back');
         openHome();
       }),
   );
+}
+// The board without a pointer: arrows choose a bottle, Enter or Space takes and pours,
+// Escape puts it back. What a bottle holds is read out.
+{
+  const cv = $('board');
+  const say = $('board-say');
+  const list = (t, i) => {
+    const hid = board.hidden[i] || 0;
+    const runs = [];
+    t.slice().reverse().forEach((c, k) => {
+      const name = t.length - 1 - k < hid ? 'frosted' : board.theme.names[c];
+      const last = runs[runs.length - 1];
+      last && last[0] === name ? last[1]++ : runs.push([name, 1]);
+    });
+    return runs.map(([n, k]) => `${k} ${n}`).join(', then ');
+  };
+  const describe = (i) => {
+    const t = board.tubes[i];
+    const r = board.rules.recipe;
+    const at = `Bottle ${i + 1} of ${board.tubes.length}`;
+    if (board.isRecipe(i)) return `${at}, the recipe flacon. ${board.done(i) ? 'Complete' : `Next note: ${board.theme.names[r.notes[t.length]]}`}.`;
+    if (isSealed(board.tubes, i, board.rules)) return `${at}, sealed until ${board.theme.names[board.rules.seals[i]]} is finished. From the top: ${list(t, i)}.`;
+    return `${at}${i === board.selected ? ', in your hand' : ''}. ${!t.length ? 'Empty' : board.done(i) ? `Finished ${board.theme.names[t[0]]}` : `From the top: ${list(t, i)}`}.`;
+  };
+  cv.addEventListener('keydown', (e) => {
+    if (!board.tubes.length || board.locked) return;
+    const n = board.tubes.length;
+    let i = Math.min(board.cursor, n - 1);
+    const here = board.slots[Math.max(0, i)];
+    if (e.key === 'Escape') {
+      if (board.selected >= 0) board.tap(board.selected);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      if (i < 0) i = 0;
+      else if (board.anim) board.queue.length < 16 && board.queue.push(i);
+      else board.tap(i);
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') i = i < 0 ? 0 : (i + (e.key === 'ArrowRight' ? 1 : n - 1)) % n;
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const d = e.key === 'ArrowDown' ? 1 : -1;
+      const rows = board.slots.map((s, k) => ({ k, dy: (s.y - here.y) * d, dx: Math.abs(s.x - here.x) })).filter((s) => s.dy > 1).sort((a, b) => a.dy - b.dy || a.dx - b.dx);
+      i = i < 0 ? 0 : (rows[0]?.k ?? i);
+    } else return;
+    e.preventDefault();
+    board.cursor = i;
+    say.textContent = describe(i);
+  });
+  cv.addEventListener('focus', () => cv.matches(':focus-visible') && ((board.cursor = Math.max(0, board.cursor)), board.tubes.length && (say.textContent = describe(Math.min(board.cursor, board.tubes.length - 1)))));
+  for (const ev of ['blur', 'pointerdown']) cv.addEventListener(ev, () => (board.cursor = -1));
 }
 $('btn-home').onclick = () => {
   sfx.sfxTap();

@@ -2,7 +2,7 @@
 // the twelve notes. Glass is built from the same few layers a painter would use: the
 // liquid, a dark edge where the glass is thick, a bright edge toward the window, and
 // one long reflection. The light always comes from the upper left, like in the shop.
-import { ingredient, tint, cleanName, TRAITS, profile } from './atelier.js';
+import { ingredient, tint, cleanName, TRAITS, profile, tierOf } from './atelier.js';
 
 let uid = 0;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -123,9 +123,13 @@ const ACCENT = {
   charm: () => `<path d="M65 70h30" stroke="#8a6f58" stroke-width="1.7"/><path d="M70 71c-2 8-3 12-3 17" stroke="#8a6f58" stroke-width="1.2" fill="none"/><path d="M67 87c8 1 12 7 11 14-3 5-19 5-22 0-1-7 3-13 11-14z" fill="#f7dccb"/><path d="M67 88v16M67 88c-3 5-6 9-6 14M67 88c3 5 6 9 6 14" stroke="#d29a82" stroke-width="1" fill="none"/>`,
 };
 
+// The seal of a Signature Recipe at the foot of the bottle: one, two or three drops.
+const drop = (x, y) => `<path d="M${x} ${y - 4}c2.600 3.200 3 4.600 3 5.600a3 3 0 0 1-6 0c0-1 .4-2.400 3-5.600z"/>`;
+const SEAL = (n, id) => `<g class="fl-seal"><circle cx="80" cy="193" r="12" fill="url(#${id}m)"/><circle cx="80" cy="193" r="12" fill="none" stroke="#6d4a1c" stroke-width="1.200"/><circle cx="80" cy="193" r="9.800" fill="none" stroke="#fff3cf" stroke-opacity=".8" stroke-width=".8"/><g fill="#5c3312">${{ 1: drop(80, 192.5), 2: drop(76.4, 192.5) + drop(83.6, 192.5), 3: drop(80, 188.8) + drop(76, 195.4) + drop(84, 195.4) }[n]}</g></g>`;
+
 // One finished flacon. fill 0 to 1; name '' leaves the label unwritten.
-// anim: the parts get classes for the reveal.
-export function flaconSvg(d, { size = 120, fill = 1, name = d.name || '', plain = false, cls = '', cap = true } = {}) {
+// anim: the parts get classes for the reveal. bands: colors of still unmixed layers, bottom first.
+export function flaconSvg(d, { size = 120, fill = 1, name = d.name || '', plain = false, cls = '', cap = true, bands = null } = {}) {
   const id = `at${++uid}`;
   const b = BODY[d.bottle] || BODY.harbor;
   const c = d.top && d.heart && d.base ? tint(d) : '#e6d3b4';
@@ -139,7 +143,7 @@ export function flaconSvg(d, { size = 120, fill = 1, name = d.name || '', plain 
     </defs>
     <ellipse cx="80" cy="207" rx="50" ry="3.6" fill="#2a120a" fill-opacity=".28"/>
     <path d="${b.d}" fill="#f4ece2" fill-opacity=".34"/>
-    <g clip-path="url(#${id}i)"><g class="fl-liquid">${fill > 0 ? `<rect x="0" y="${top.toFixed(1)}" width="160" height="${(212 - top).toFixed(1)}" fill="url(#${id}l)"/><ellipse cx="80" cy="${top.toFixed(1)}" rx="66" ry="3.2" fill="${shade(c, 0.6)}" fill-opacity=".85"/>` : ''}</g></g>
+    <g clip-path="url(#${id}i)"><g class="fl-liquid">${fill > 0 ? `<rect x="0" y="${top.toFixed(1)}" width="160" height="${(212 - top).toFixed(1)}" fill="url(#${id}l)"/><ellipse cx="80" cy="${top.toFixed(1)}" rx="66" ry="3.2" fill="${shade(c, 0.6)}" fill-opacity=".85"/>` : ''}${bands ? `<g class="fl-bands">${bands.map((h, i) => `<rect x="0" y="${(200 - ((i + 1) * (200 - top)) / bands.length).toFixed(1)}" width="160" height="${((200 - top) / bands.length + (i ? 0.5 : 12)).toFixed(1)}" fill="${h}"/>`).join('')}</g>` : ''}</g></g>
     <path d="${b.d}" fill="url(#${id}g)"/>
     <path d="${b.cut}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round"/>
     <path d="${b.inner}" fill="none" stroke="${shade(c, -0.45)}" stroke-opacity=".3" stroke-width="1"/>
@@ -148,7 +152,7 @@ export function flaconSvg(d, { size = 120, fill = 1, name = d.name || '', plain 
     <rect x="65" y="${cap ? 53 : 62}" width="30" height="${cap ? 19 : 10}" rx="2.5" fill="url(#${id}m)"/><path d="M65 68.5h30" stroke="#6d4a1c" stroke-opacity=".5" stroke-width="1"/>
     ${cap ? `<g class="fl-cap">${(CAP[d.cap] || CAP.crystal)(c, id)}</g>` : ''}
     <g class="fl-label">${(LABEL[d.label] || LABEL.arch)(b.label, name, c)}</g>
-    <g class="fl-accent">${(ACCENT[d.accent] || ACCENT.none)(d.accent === 'ribbon' ? shade(c, -0.1) : c)}</g>
+    <g class="fl-accent">${(ACCENT[d.accent] || ACCENT.none)(d.accent === 'ribbon' ? shade(c, -0.1) : c)}</g>${tierOf(d) ? SEAL(tierOf(d), id) : ''}
   </svg>`;
 }
 
@@ -197,7 +201,7 @@ export function scentRose(d, size = 120, { words = true } = {}) {
 // Text is left out: at that size it would only be noise.
 const cache = new Map();
 export function roomImage(d, onReady) {
-  const key = [d.top, d.heart, d.base, d.bottle, d.cap, d.label, d.accent].join();
+  const key = [d.top, d.heart, d.base, d.bottle, d.cap, d.label, d.accent, tierOf(d)].join();
   let im = cache.get(key);
   if (!im) {
     im = new Image();

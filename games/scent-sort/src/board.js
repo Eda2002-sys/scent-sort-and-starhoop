@@ -56,6 +56,7 @@ export class Board {
     this.particles = [];
     this.time = 0;
     this.hint = null;
+    this.cursor = -1; // the bottle the keyboard is on
     canvas.addEventListener('pointerdown', (e) => this.onPointer(e));
     this.resize();
     this.loop = this.loop.bind(this);
@@ -95,6 +96,9 @@ export class Board {
     // Boards with ten or more essences show the symbols anyway: testers mixed up
     // close colours on 11 to 13 flacon boards with symbols off.
     this.autoSymbols = new Set(tubes.flat()).size >= 10;
+    if (level.theme) this.theme = level.theme;
+    this.marks = this.theme.marks || null;
+    if (this.marks) this.autoSymbols = true;
     this.locked = false;
     this.hint = null;
     const n = tubes.length;
@@ -544,7 +548,7 @@ export class Board {
   celebrate() {
     if (this.reducedMotion) return;
     for (let k = 0; k < 70; k++) {
-      const hex = this.theme.colors[Math.floor(Math.random() * 8)];
+      const hex = this.theme.colors[Math.floor(Math.random() * Math.min(8, this.theme.colors.length))];
       this.particles.push({
         kind: k % 4 === 0 ? 'spark' : 'petal',
         x: Math.random() * this.w,
@@ -776,7 +780,7 @@ export class Board {
         // with symbols on, frost must tell a color-blind player as much as the tint
         // tells everyone else (a persona found frost unreadable without hue).
         if (b.hidden) ctx.globalAlpha = 0.75;
-        drawGlyph(ctx, b.c, b.hidden ? ri * 0.38 : 0, cy, Math.min(lh * 0.3, ri * (b.hidden ? 0.30 : 0.55)));
+        drawGlyph(ctx, this.marks ? this.marks[b.c] : b.c, b.hidden ? ri * 0.38 : 0, cy, Math.min(lh * 0.3, ri * (b.hidden ? 0.30 : 0.55)));
         ctx.globalAlpha = 1;
       }
     }
@@ -1255,6 +1259,20 @@ export class Board {
       this.drawFlacon(ctx, i, s.x + shakeX, s.y - lifted + dropIn, 0, opts);
       ctx.restore();
     }
+    if (this.cursor >= 0 && this.slots[this.cursor]) {
+      const s = this.slots[this.cursor];
+      const y = s.y - (this.lift[this.cursor] || 0) * this.bw * 0.5;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(s.x - this.bw * 0.6, y - this.bh - this.bw * 0.2, this.bw * 1.2, this.bh + this.bw * 0.3, this.bw * 0.2);
+      ctx.strokeStyle = '#2a1108';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.strokeStyle = '#fff3cf';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+    }
     // Only an explicit Hint or the first tutorial moves show a destination.
     if (this.hint && !a && this.time < this.hint.until) this.drawHint(ctx);
     if (this.guide && !a) this.drawGuide(ctx);
@@ -1644,7 +1662,7 @@ function mixHex(a, b, t) {
   return '#' + pa.map((v, k) => Math.round(v + (pb[k] - v) * t).toString(16).padStart(2, '0')).join('');
 }
 
-function drawGlyph(ctx, c, x, y, r) {
+export function drawGlyph(ctx, c, x, y, r) {
   ctx.save();
   ctx.translate(x, y);
   ctx.fillStyle = 'rgba(255,255,255,0.92)';
@@ -1659,7 +1677,7 @@ function drawGlyph(ctx, c, x, y, r) {
     }
     ctx.closePath();
   };
-  switch (c % 12) {
+  switch (c % 15) {
     case 0: ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2); break; // circle
     case 1: poly(3, -Math.PI / 2, r * 1.05); break; // triangle
     case 2: poly(4, Math.PI / 4, r * 1.05); break; // square
@@ -1671,6 +1689,10 @@ function drawGlyph(ctx, c, x, y, r) {
     case 8: ctx.arc(0, 0, r * 0.9, Math.PI * 0.3, Math.PI * 1.7); ctx.arc(r * 0.35, 0, r * 0.7, Math.PI * 1.55, Math.PI * 0.45, true); ctx.closePath(); break; // moon
     case 9: ctx.moveTo(0, -r); ctx.bezierCurveTo(r * 0.9, 0, r * 0.8, r * 0.95, 0, r * 0.95); ctx.bezierCurveTo(-r * 0.8, r * 0.95, -r * 0.9, 0, 0, -r); break; // drop
     case 10: poly(6, 0); break; // hexagon
+    // three more for the rare notes of the Atelier
+    case 12: ctx.moveTo(-r * 0.8, -r * 0.9); ctx.lineTo(r * 0.8, -r * 0.9); ctx.lineTo(-r * 0.8, r * 0.9); ctx.lineTo(r * 0.8, r * 0.9); ctx.closePath(); break; // hourglass
+    case 13: ctx.arc(0, r * 0.45, r * 0.95, Math.PI, 0); ctx.closePath(); break; // dome
+    case 14: ctx.moveTo(-r, -r * 0.5); ctx.lineTo(0, r * 0.1); ctx.lineTo(r, -r * 0.5); ctx.lineTo(r, r * 0.2); ctx.lineTo(0, r * 0.8); ctx.lineTo(-r, r * 0.2); ctx.closePath(); break; // chevron
     default: { const t = r * 0.3; ctx.rect(-r, -r * 0.8, r * 2, t); ctx.rect(-r, -t / 2, r * 2, t); ctx.rect(-r, r * 0.8 - t, r * 2, t); } // bars
   }
   ctx.fill('evenodd');
