@@ -336,7 +336,7 @@
         bar: cOpen ? (cc.rounds > 0 ? 1 : cc.sparks / Catch.SPARKS) : 0, go: () => (cc.rounds > 0 ? catchReadyCard(() => { closeCard(); renderHome(); }) : catchInfoCard()) }
     ].concat(extras.map((x) => x()));
   }
-  const NOTE_NAME = { shower: 'comet shower', run: 'meteor run', catch: 'starcatch' };
+  const NOTE_NAME = { shower: 'comet shower', run: 'meteor run', catch: 'starcatch', atlas: 'celestial atlas', forge: 'starforge', sky: 'living sky' };
   const actHtml = (a) => '<span class="ev-ic ' + a.id + '"></span><span class="ev-txt"><b>' + a.name + '</b><em>' + a.sub + '</em></span><span class="meter' + (a.id === 'catch' ? ' gold' : '') + '"><i style="width:' + Math.round((a.bar || 0) * 100) + '%"></i></span>';
   function openActivity(a) {
     Audio.init(); Audio.tap();
