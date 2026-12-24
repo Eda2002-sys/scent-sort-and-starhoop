@@ -1,7 +1,7 @@
 /* Starhoop: screens, input, the play loop, meta and events. */
 (function (root) {
   'use strict';
-  const { Sim, LEVELS, Meta, Audio, Catch, Diagnose, Pacing, Flags } = root.SH;
+  const { Sim, LEVELS, Meta, Audio, Catch, Diagnose, Pacing, Flags, Side } = root.SH;
   const $ = (id) => document.getElementById(id);
   const DEG = Math.PI / 180;
   const KEY = 'starhoop.v1';
@@ -18,6 +18,7 @@
   // Play notes for playtests: kept in this browser, never sent (PLAYTEST.md).
   const J = root.SH.Journey.createJourney({ key: 'starhoop.journey', storage: { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) } });
   try { Flags.load(localStorage, location.search); } catch (e) { /* storage blocked: features stay off */ }
+  save.side = Side.repair(save.side);
   let levelFrom = 0;
   const act = (id, step) => J.track('activity', { id, step });
   const paid = (kind, n, from) => { if (n > 0) J.track('reward', { kind, n, from }); };
@@ -69,7 +70,11 @@
   // Starcatch round state (D63)
   let catchLevel = null, catchBase = null, catchTaken = [], catchShots = 0, catchRet = null, cardBefore = false;
   const visit = { catchNudged: false };
-  function inSide() { return mode === 'play' || mode === 'shower' || mode === 'catch'; }
+  // An optional board (Observatory, Atlas, Starforge): any number of free flights, no comets, no lives,
+  // no events. trial: { level, seed, title, tip, onWin(c), onMiss, leave, flights, ghost, grab, draw }
+  let trial = null;
+  const solving = () => mode === 'play' || mode === 'trial';
+  function inSide() { return mode === 'play' || mode === 'shower' || mode === 'catch' || mode === 'trial'; }
   function sideLevel() { return mode === 'shower' ? showerLevel : mode === 'catch' ? catchLevel : level; }
   let skyIndex = 0;
   let tipShown = false;
@@ -103,9 +108,9 @@
   const skyComplete = () => LEVELS.every(l => !!save.stars[l.id]);
   function goHome() {
     if (drag) cancelDrag();
-    mode = 'home'; level = null; comet = null; aim = null; ready = false; resetAimPanel();
+    mode = 'home'; trial = null; level = null; comet = null; aim = null; ready = false; resetAimPanel();
     R.setLevel(null); layout();
-    show('hud', false); show('home', true); closeCard();
+    show('hud', false); show('sheet', false); show('home', true); $('g-tools').classList.remove('on'); closeCard();
     skyIndex = Math.min(Meta.CONSTELLATIONS.length - 1, Meta.constellationOf(Math.min(save.unlocked, LEVELS.length)));
     renderHome();
     if (skyComplete() && !save.skySeen) return skyFinale();
@@ -398,8 +403,8 @@
     level = Sim.prepare(LEVELS[id - 1]);
     mode = 'play';
     Audio.setKey(id); $('g-comets').classList.remove('last');
-    show('home', false); show('hud', true); closeCard();
-    layout();
+    show('home', false); show('sheet', false); show('hud', true); $('g-tools').classList.remove('on'); closeCard();
+    trial = null; layout();
     R.setLevel(level);
     cometsLeft = Meta.COMETS; cometsUsed = 0; ghosts = []; comet = null; aim = null; outcome = null; hintPath = null; missCount = 0; lastMiss = null;
     longSightOn = false; practiceAimOn = false; ready = true; endTimer = 0;
@@ -459,7 +464,7 @@
   }
   function mechanicCard(rules, isNew, runNew, gifted = false) {
     const rows = rules.map(r => '<div class="mechanic-row"><span class="mechanic-icon" aria-hidden="true" style="color:'+({wormhole:'#c08bff',hole:'#a3a5bd',repel:'#5cc8ff',gravity:'#ffcf9a',nebula:'#bb9dff',rock:'#a7b4c8',direction:'#ff8cc6',order:'#ff8cc6',bounce:'#83e8f0'}[r.id]||'#fff')+'">'+(r.id==='wormhole'?'<span style="font-size:11px;white-space:nowrap">◎↔◎</span>':r.icon)+'</span><div><b>'+r.name+'</b><p>'+r.text+'</p></div></div>').join('');
-    openCard('<p class="kicker">Level '+level.id+'</p><h2>'+(isNew ? (rules.length ? 'New mechanic' : gifted ? 'Your first Hard level' : 'Meteor Run unlocked') : 'How this level works')+'</h2>'+(!isNew ? '<p>Light every hoop in one flight, then reach the beacon. Pull back and release, or use Aim controls.</p>' : '')+rows+(gifted ? '<div class="reward-ledger"><strong>2 free Long Sights added</strong><p>Tap the eye before aiming to see the full flight path in gold. One is used only when you launch. If you miss twice, Aim help offers practice aim at no cost.</p></div>' : '')+(runNew ? '<div class="reward-ledger"><strong>Meteor Run</strong><p>Reach 5 stages for 80 stardust (enough for 2 Long Sights). A failed new level removes one stage, once per level.</p></div>' : '')+'<div class="btns"><button class="btn primary" id="b-mechanic">'+(isNew?'Try it':'Back to level')+'</button></div>');
+    openCard('<p class="kicker">'+(trial ? trial.title : 'Level '+level.id)+'</p><h2>'+(isNew ? (rules.length ? 'New mechanic' : gifted ? 'Your first Hard level' : 'Meteor Run unlocked') : 'How this level works')+'</h2>'+(!isNew ? '<p>Light every hoop in one flight, then reach the beacon. Pull back and release, or use Aim controls.</p>' : '')+rows+(gifted ? '<div class="reward-ledger"><strong>2 free Long Sights added</strong><p>Tap the eye before aiming to see the full flight path in gold. One is used only when you launch. If you miss twice, Aim help offers practice aim at no cost.</p></div>' : '')+(runNew ? '<div class="reward-ledger"><strong>Meteor Run</strong><p>Reach 5 stages for 80 stardust (enough for 2 Long Sights). A failed new level removes one stage, once per level.</p></div>' : '')+'<div class="btns"><button class="btn primary" id="b-mechanic">'+(isNew?'Try it':'Back to level')+'</button></div>');
     on('b-mechanic', () => { if (isNew) { rules.forEach(r => {save.tips['mechanic:'+r.id]=1;}); if(runNew) save.run.introPending=false; if(gifted) delete save.tips.sightPending; persist(); } closeCard(); });
   }
 
@@ -546,6 +551,7 @@
 
   function renderComets() {
     const el = $('g-comets'); el.innerHTML = '';
+    if (mode === 'trial') { el.innerHTML = '<span class="flights">' + (trial.flights ? trial.flights + (trial.flights === 1 ? ' flight' : ' flights') : 'Free flights') + '</span>'; return; }
     for (let i = 0; i < Meta.COMETS; i++) {
       const e = document.createElement('i');
       if (i >= cometsLeft) e.className = 'used';
@@ -569,7 +575,7 @@
       const bonus = document.createElement('span'); bonus.textContent = 'All: +' + Catch.SWEEP_DUST + ' dust'; chip.appendChild(bonus);
       el.appendChild(chip); return;
     }
-    if (!level || mode !== 'play') return;
+    if (!level || !solving()) return;
     const n = level.hoops.length; if (!n) return;
     const lit = c ? c.litCount : 0;
     const chip = document.createElement('div'); chip.className = 'hb' + (lit === n ? ' open' : '');
@@ -619,6 +625,7 @@
     e.stopPropagation(); Audio.tap();
     if (comet) { toast('Let your comet finish its flight first.', 1500); return; }
     if (mode === 'shower') return endShower();
+    if (mode === 'trial') return trial.leave();
     if (mode === 'catch') {
       if (catchShots === Catch.COMETS) return endCatch();
       openCard('<h2>End this round?</h2><p>Keep the stars you caught. You’ll lose '+catchShots+(catchShots===1?' unused comet.':' unused comets.')+'</p>'+
@@ -649,6 +656,7 @@
   function dragScale() { return Math.max(150, Math.min(innerHeight * 0.36, 300)); }
   canvas.addEventListener('pointerdown', (e) => {
     if (!inSide() || aimPanelOpen || $('card').classList.contains('on')) return;
+    if (mode === 'trial' && trial.grab && ready && !comet && !drag && trial.grab(e)) return;
     Audio.init();
     $('g-hand').classList.remove('on');
     if (!ready || comet) return;
@@ -723,8 +731,8 @@
     // Normal Sight is intentionally partial; the paid/earned assist reveals the whole flight.
     const early = mode === 'play' && L.id <= 9;
     const coached = mode === 'play' && save.settings.hints !== false && practiceAimOn;
-    const duration = longSightOn || coached ? Sim.MAX_T + Sim.DT : (early ? 2.6 : mode !== 'play' ? Sim.MAX_T : L.hard ? 1.0 : 1.45);
-    const result = (early || coached || longSightOn || mode !== 'play') ? Sim.simulate(L, angle, power) : null;
+    const duration = longSightOn || coached ? Sim.MAX_T + Sim.DT : (early ? 2.6 : !solving() ? Sim.MAX_T : trial ? trial.sight || 1.2 : L.hard ? 1.0 : 1.45);
+    const result = (early || coached || longSightOn || !solving()) ? Sim.simulate(L, angle, power) : null;
     aim = { angle, power, long: longSightOn, coached, result, preview: Sim.preview(L, angle, power, duration / Sim.PREVIEW_T) };
     if (aimPanelOpen) updateAimPanel();
     if (drag) showDragFeedback();
@@ -769,7 +777,7 @@
     $('g-angle-v').textContent = Number((aim.angle + 90).toFixed(3)) + '°';
     $('g-power-v').textContent = Number((aim.power * 100).toFixed(1)) + '%';
     const lab = $('g-aim-label');
-    lab.textContent = longSightOn ? 'Long Sight · full path' : aim.coached ? 'Practice assist · full path' : mode !== 'play' ? 'Preview your event shot' : 'Aim then launch';
+    lab.textContent = longSightOn ? 'Long Sight · full path' : aim.coached ? 'Practice assist · full path' : !solving() ? 'Preview your event shot' : 'Aim then launch';
     if (aim.result && mode === 'play') lab.textContent = (longSightOn ? 'Long Sight · ' : aim.coached ? 'Practice · ' : '') + (aim.result.status === 'won' ? 'On target! Launch when ready' : aim.result.lit + '/' + aim.result.of + ' hoops predicted');
     if (aim.result && mode === 'shower') lab.textContent = aim.result.status === 'won' ? 'Predicted reward: +' + (5 * sideLevel().pads[aim.result.pad].mult) + ' dust' : 'No pad predicted · adjust your shot';
     if (aim.result && mode === 'catch') lab.textContent = 'Predicted catch: ' + aim.result.dust + ' stars';
@@ -862,6 +870,7 @@
     buzz(12);
     R.burst(L.start.x, L.start.y, { n: 14, speed: 120, colors: R.trail[1] === 'prism' ? ['#fff'] : [R.trail[0], '#fff'], life: 0.4 });
     aim = null; practiceAimOn = false; ready = false; acc = 0; timeScale = 1; hitStop = 0; nearSlow = 0;
+    if (mode === 'trial') { trial.flights++; renderComets(); if (trial.onLaunch) trial.onLaunch(); }
     if (mode === 'play') {
       cometsLeft--; cometsUsed++; renderComets();
       if (longSightOn) { J.track('hint', { kind: 'long sight' }); save.longSight--; longSightOn = false; persist(); renderSight(); }
@@ -922,7 +931,7 @@
     if (comet && comet.status === 'flying') stepComet(dt);
     else if (comet && endTimer > 0) {
       endTimer -= dt;
-      if (comet.status === 'won' && mode === 'play') {
+      if (comet.status === 'won' && solving()) {
         // spiral into the beacon
         const p = level.portal;
         comet.spin = (comet.spin || 0) + dt * 9;
@@ -942,6 +951,7 @@
       if (pw > 0.02) { st.aim = { angle: -90, power: pw, preview: Sim.preview(level, -90, pw), demo: true }; st.ready = false; }
     }
     R.frame(st, dt);
+    if (trial && trial.draw) trial.draw(R, dt);
     requestAnimationFrame(frame);
   }
 
@@ -955,7 +965,7 @@
     if (hitStop > 0) { hitStop -= dt; return; }
     // slow motion on the final approach, when the beacon is open
     let target = 1;
-    if (mode === 'play' && comet.litCount === L.hoops.length) {
+    if (solving() && comet.litCount === L.hoops.length) {
       const d = Math.hypot(comet.x - L.portal.x, comet.y - L.portal.y);
       if (d < 75) target = 0.42;
     }
@@ -983,7 +993,7 @@
     if (comet.status !== 'flying') {
       flightPath.push(comet.x, comet.y);
       if (comet.status === 'won') {
-        if (mode === 'play') {
+        if (solving()) {
           const allPerfect = L.hoops.length > 1 && (comet.perfects || 0) === L.hoops.length;
           Audio.win(L.hoops.length, allPerfect); buzz([20, 40, 20, 40, 60]); R.flash = 1;
           if (allPerfect) R.text(L.portal.x, L.portal.y - L.portal.r - 14, 'Perfect shot!', '#fff2a8', 16);
@@ -1017,7 +1027,7 @@
   let nearSlow = 0, sparkT = 0;
   function nearMiss(L, px, py) {
     const c = comet;
-    if (mode !== 'play') return;
+    if (!solving()) return;
     if (!c.nearHoop) c.nearHoop = [];
     L.hoops.forEach((h, i) => {
       if (c.lit[i] || c.nearHoop[i]) return;
@@ -1057,6 +1067,7 @@
     layout(); fitBoard();
     if (mode === 'shower') return showerNext();
     if (mode === 'catch') return catchNext();
+    if (mode === 'trial') return trialNext();
     const c = comet;
     if (c.status === 'won') {
       const firstWin = !save.stars[level.id];
@@ -1110,6 +1121,34 @@
     }
   }
 
+  function startTrial(t) {
+    if (drag) cancelDrag();
+    resetAimPanel(); aimMemory = null; aim = null; comet = null;
+    trial = Object.assign({ flights: 0 }, t); mode = 'trial'; level = Sim.prepare(t.level);
+    Audio.setKey(1 + (t.seed % 5) * 10);
+    show('home', false); show('sheet', false); show('hud', true); closeCard(); $('g-tools').classList.remove('on');
+    layout(); R.setLevel(level, 400 + t.seed);
+    ghosts = t.ghost ? [t.ghost] : []; hintPath = null; missCount = 0; lastMiss = null; spot = null; longSightOn = false; practiceAimOn = false; endTimer = 0; ready = true;
+    $('g-num').textContent = t.mark || '✧'; $('g-name').textContent = t.name;
+    $('g-hard').className = 'hard'; const lv = $('g-hard').parentNode, nm = $('g-name'); lv.classList.remove('is-hard', 'cut');
+    requestAnimationFrame(() => { if (nm.scrollWidth > nm.clientWidth + 1) lv.classList.add('cut'); });
+    renderComets(); renderHoops(null); renderSight(); renderRunTag(); fitBoard();
+    clearTimeout(handTimer); $('g-hand').classList.remove('on');
+    $('g-tip').classList.remove('on'); tipShown = false;
+    if (t.tip) { $('g-tip').textContent = t.tip; $('g-tip').classList.add('on'); tipShown = true; placeTip(); }
+  }
+  // the board changed under the player's hands (a part moved): same flight rules, new layout
+  function trialLevel(l) { level = Sim.prepare(l); trial.level = l; R.level = level; if (aim) aim = null; }
+  function trialNext() {
+    const c = comet, path = flightPath.slice(); path.breaks = (flightPath.breaks || []).slice();
+    comet = null;
+    if (c.status === 'won') return trial.onWin({ flights: trial.flights, angle: c.angle, power: c.power, perfects: c.perfects || 0, path });
+    missCount++; lastMiss = { angle: c.angle, power: c.power };
+    ghosts = save.side.ghost ? [path] : []; ready = true; renderHoops(null);
+    toast((c.near && (c.litCount > 0 || c.nearPortal) ? 'So close. ' : '') + (c.repeat ? 'Same flight as before. Change the aim or the pull' : missReason(c)), 2800);
+    if (trial.onMiss) trial.onMiss(c, path);
+  }
+
   // advice from the player's own shot, not from the answer: the miss is replayed with
   // small changes (a stronger or softer pull, a little left or right). Advice is given
   // only when every change that does better points the same way; otherwise none.
@@ -1135,6 +1174,16 @@
   }
 
   // ---------- cards
+  // a full page over the sky, for the optional modes: a title, a way back, one scrolling column
+  function openSheet(title, html, back, onMount) {
+    if (mode !== 'home') goHome();
+    closeCard(); show('home', false); show('sheet', true);
+    const el = $('sheet');
+    el.innerHTML = '<header><button class="icon-btn" id="sh-back" aria-label="Back"><i class="ic-back"></i></button><h1>' + title + '</h1></header><div class="sh-body">' + html + '</div>';
+    el.querySelector('.sh-body').scrollTop = 0;
+    on('sh-back', back || goHome);
+    if (onMount) onMount(el);
+  }
   function openCard(html, onMount) {
     if (drag) cancelDrag();
     const c = $('card'); c.classList.remove('revealing'); c._chimed = false; c.innerHTML = html;
@@ -1446,7 +1495,7 @@
     });
     on('s-reset', () => {
       openCard('<h2>Start over?</h2><p>Stars, stardust and trails are cleared.</p><div class="btns"><button class="btn primary" id="r-yes">Start over</button><button class="btn" id="r-no">Keep my progress</button></div>');
-      on('r-yes', () => { save = Meta.fresh(); save.catch = Catch.fresh(); visit.catchNudged = false; persist(); setTrail(); goHome(); });
+      on('r-yes', () => { save = Meta.fresh(); save.catch = Catch.fresh(); save.side = Side.repair(null); visit.catchNudged = false; persist(); setTrail(); goHome(); });
       on('r-no', settingsCard);
     });
     on('s-done', () => { closeCard(); renderHome(); });
@@ -1681,6 +1730,11 @@
       if (save.longSight > 0 && level.id >= Meta.LONGSIGHT_GIFT_AT) $('g-sight').classList.add('suggest');
     } else goHome();
   }
+
+  // ---------- the optional modes live in their own files (js/observatory.js and the ones after it)
+  const host = { get save() { return save; }, persist, R, Audio, J, $, openCard, closeCard, openSheet, on, toast, buzz, act, goHome, startTrial, trialLevel, boardRules, extras,
+    get trial() { return trial; }, get ready() { return ready && !comet && mode === 'trial'; }, get flying() { return !!comet; }, skyComplete, setTrail, worldToScreen, canvas, layout, fitBoard, winExtras: [] };
+  (root.SH.modes || []).forEach((m) => m(host));
 
   // ---------- debug gallery: ?gallery shows every level with its intended flight
   function gallery() {

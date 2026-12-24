@@ -631,3 +631,42 @@ i.ic-gear { width: 18px; height: 18px; }
 #h-events .event { grid-column: auto; }
 #h-events .ev-txt b { white-space: nowrap; }
 @media (max-width: 340px) { #h-events .event { grid-template-columns: 24px 1fr; gap: 2px 6px; padding: 8px; } #h-events .ev-ic { transform: scale(.8); transform-origin: left center; } #h-events .ev-txt b { font-size: 12px; } }
+
+/* ---------- optional modes: a full page over the sky */
+.sheet { background: linear-gradient(180deg, rgba(5, 6, 22, .72), rgba(9, 8, 32, .9)); }
+.sheet.on { display: flex; flex-direction: column; align-items: center; }
+.sheet > header { width: 100%; max-width: 560px; display: flex; align-items: center; gap: 12px; padding: calc(var(--safe-t) + 10px) 16px 8px; }
+.sheet h1 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: .02em; }
+.sheet .icon-btn { width: 44px; height: 44px; flex: none; }
+.sh-body { flex: 1; width: 100%; max-width: 560px; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 4px 16px calc(var(--safe-b) + 24px); }
+.sh-body .lead { margin: 4px 0 12px; font-size: 14px; line-height: 1.45; color: #cfd3f5; }
+.sh-count { font-size: 13px; color: var(--muted); margin-bottom: 10px; } .sh-count b { color: #fff; font-size: 17px; }
+.sh-body .toggle { margin-top: 16px; }
+.studies { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
+.study { display: flex; flex-direction: column; align-items: stretch; text-align: left; padding: 0 0 10px; border-radius: 18px; overflow: hidden; background: rgba(20, 20, 58, .8); border: 1px solid rgba(160, 175, 255, .2); touch-action: pan-y; }
+.study canvas { width: 100%; aspect-ratio: 162 / 214; object-fit: cover; object-position: 50% 0; display: block; opacity: .72; border-bottom: 1px solid rgba(160, 175, 255, .14); }
+.study b { margin: 9px 11px 0; font-size: 14px; line-height: 1.2; } .study em { margin: 3px 11px 0; font-style: normal; font-size: 12px; color: var(--muted); }
+.study.done canvas { opacity: 1; } .study.done { border-color: rgba(125, 255, 224, .45); } .study.done em { color: #a9f7e4; }
+.study.gold { border-color: rgba(255, 207, 74, .75); box-shadow: 0 0 18px rgba(255, 190, 60, .18); } .study.gold em { color: #ffe08a; }
+.study:active { transform: scale(.98); }
+.plate { width: 118px; margin: 4px auto 10px; border-radius: 18px; overflow: hidden; border: 1px solid rgba(125, 255, 224, .5); line-height: 0; }
+.plate canvas { width: 100%; aspect-ratio: 162 / 214; object-fit: cover; object-position: 50% 0; } .plate.gold { border: 2px solid #ffcf4a; box-shadow: 0 0 22px rgba(255, 190, 60, .35); }
+.flights { font-size: 12px; font-weight: 700; color: #bfe9f5; white-space: nowrap; }
+.tools { display: none; } .tools.on { display: flex; }
+.ev-ic.observatory { background: radial-gradient(circle at 50% 78%, transparent 0 8px, #ffcf4a 9px 10px, transparent 11px), radial-gradient(circle at 62% 30%, #fff 0 2px, transparent 3px), linear-gradient(160deg, #1f3f8f, #0d1a4a); }
+@media (max-height: 600px) { .plate { width: 78px; margin-bottom: 4px; } }
+
+/* ---------- Celestial Atlas */
+.today-card { padding: 16px; border-radius: 20px; background: linear-gradient(150deg, rgba(62, 44, 140, .85), rgba(18, 26, 78, .85)); border: 1px solid rgba(160, 175, 255, .3); text-align: center; }
+.today-card .kicker { margin: 0; font-size: 12px; font-weight: 800; color: #9fe9ff; } .today-card h2 { margin: 4px 0; font-size: 24px; } .today-card p { margin: 4px 0 12px; font-size: 14px; color: #d5d8f7; }
+.today-card .btn { width: 100%; min-height: 48px; }
+.figure { text-align: center; margin: 14px 0 8px; } .figure canvas { display: block; width: 100%; height: clamp(170px, 32vh, 270px); } .figure b { font-size: 15px; }
+.figure.small canvas { height: clamp(120px, 24vh, 190px); } .figure.small { margin: 0; }
+.weeks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 12px; }
+.wk { display: grid; justify-items: center; gap: 2px; padding: 8px 2px; border-radius: 14px; border: 1px solid rgba(160, 175, 255, .16); background: rgba(20, 20, 58, .6); touch-action: pan-y; }
+.wk canvas { width: 44px; height: 44px; } .wk small { font-size: 12px; color: var(--muted); } .wk.on { border-color: #9fe9ff; background: rgba(44, 48, 120, .7); } .wk.on small { color: #fff; }
+.days { display: grid; gap: 6px; }
+.day { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 10px; min-height: 54px; padding: 8px 12px; border-radius: 14px; text-align: left; background: rgba(20, 20, 58, .7); border: 1px solid rgba(160, 175, 255, .14); touch-action: pan-y; }
+.day i { font-style: normal; font-size: 18px; color: #8f98d8; } .day b { display: block; font-size: 14px; } .day em { font-style: normal; font-size: 12px; color: var(--muted); } .day u { text-decoration: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.day.done i { color: #ffe08a; } .day.today { border-color: #9fe9ff; } .day.today u { color: #9fe9ff; font-weight: 800; } .day:disabled { opacity: .5; }
+.ev-ic.atlas { background: radial-gradient(circle at 26% 68%, #fff 0 2px, transparent 3px), radial-gradient(circle at 48% 34%, #fff 0 2.5px, transparent 3.5px), radial-gradient(circle at 74% 58%, #fff 0 2px, transparent 3px), linear-gradient(150deg, #5a4fd0, #1a7f96); }
