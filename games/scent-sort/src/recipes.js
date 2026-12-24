@@ -165,7 +165,6 @@ export function initRecipes(save) {
 export const marksOf = (c) => RECIPES.filter((r) => c?.sig?.[r.id]);
 export const madeIds = (save) => RECIPES.filter((r) => save.atelier.creations.some((c) => c.sig?.[r.id])).map((r) => r.id);
 export const signed = (save) => save.atelier.creations.filter((c) => marksOf(c).length);
-export { tierOf } from './atelier.js';
 
 // 'open', or the reason in words.
 export function stateOf(save, r) {
