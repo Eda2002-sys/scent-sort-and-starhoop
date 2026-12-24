@@ -30,7 +30,11 @@
     aurora: { name: 'Aurora', colors: ['#b8ffd9', '#2ee6a0'] },
     ember: { name: 'Ember', colors: ['#ffd0a8', '#ff6b3d'] },
     violet: { name: 'Violet', colors: ['#e2d1ff', '#9d6bff'] },
-    prism: { name: 'Prism', colors: ['#ffffff', 'prism'] }
+    prism: { name: 'Prism', colors: ['#ffffff', 'prism'] },
+    // earned in the Starforge
+    jade: { name: 'Jade', colors: ['#dcfff2', '#1fb8a6'] },
+    dusk: { name: 'Dusk', colors: ['#ffe0b8', '#b04dd8'] },
+    starlight: { name: 'Starlight', colors: ['#fffbe6', '#f0b93a'] }
   };
 
   function fresh() {

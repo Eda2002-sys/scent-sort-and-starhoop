@@ -84,3 +84,25 @@ test('solving again, or an archived sky, never gives a second fragment or takes 
   assert.deepEqual(Side.fragmentsOf(a, 1), [false, true, false, false, false, false, false]); assert.deepEqual(Side.fragmentsOf(a, 0).filter(Boolean).length, 1);
   assert.deepEqual(Side.repair({ atlas: a }).atlas, a, 'and a reload keeps them');
 });
+
+// ---------- Starforge
+test('every forge board is unsolved as found, solvable by moving parts, and both places are allowed', () => {
+  for (const p of P.FORGE) {
+    assert.equal(p.parts.length, p.answer.length);
+    for (const list of [p.parts, p.answer]) list.forEach((q, i) => { assert.equal(Side.placeError(p, list, i, q), '', p.id + ' part ' + i); assert.deepEqual(Side.snap(q), { type: q.type, x: q.x, y: q.y, a: q.a }, p.id + ' stands on the grid'); });
+    const L = Sim.prepare(Side.withParts(p, p.parts)); let row = 0;
+    for (let pw = 0; pw <= 1; pw += .1) { row = 0; for (let a = -170; a <= -10; a += .5) { row = Sim.simulate(L, a, pw).status === 'won' ? row + 1 : 0; assert.ok(row < 2, p.id + ' can be won without moving a part'); } }
+  }
+  assert.deepEqual([1, 2, 3].map((t) => P.FORGE.filter((p) => p.tier === t).length), [4, 5, 3]);
+});
+test('a dropped part always ends in a free place inside the forge', () => {
+  let seed = 5; const r = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  for (const p of P.FORGE) for (let n = 0; n < 40; n++) {
+    const parts = p.parts.map((q) => ({ ...q })), i = Math.floor(r() * parts.length), q = Side.nearestFree(p, parts, i, { type: parts[i].type, a: r() * 400 - 200, x: r() * 900 - 270, y: r() * 1300 - 300 });
+    assert.ok(q, p.id); parts[i] = q; assert.equal(Side.placeError(p, parts, i, q), '', p.id);
+  }
+});
+test('parts cannot stand on the launch pad, a hoop, the beacon or another part', () => {
+  const p = P.FORGE[3], at = (x, y) => Side.placeError(p, p.parts, 0, { type: 'anchor', x, y });
+  assert.match(at(p.portal.x, p.portal.y), /beacon/); assert.match(at(p.hoops[0].x, p.hoops[0].y), /hoop/); assert.match(at(p.parts[1].x, p.parts[1].y), /Another part/); assert.match(at(180, 560), /Outside/);
+});
