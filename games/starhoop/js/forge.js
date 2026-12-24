@@ -24,9 +24,9 @@
         return '<section class="tier"><header><h2>' + name + '</h2><span>' + (k === row.length ? Meta.TRAILS[trail].name + ' trail earned' : k + ' of ' + row.length + ' · ' + Meta.TRAILS[trail].name + ' trail') + '</span></header><div class="relics">' +
           row.map((p) => { const i = LIST.indexOf(p), r = done(p); return '<button class="relic' + (r ? ' done' : '') + '" data-i="' + i + '"' + (isOpen(i) ? '' : ' disabled') + '><canvas aria-hidden="true"></canvas><b>' + p.name + '</b><em>' + (r ? Art.RELICS[p.id].name : isOpen(i) ? 'Ready' : 'After ' + LIST[i - 1].name) + '</em></button>'; }).join('') + '</div></section>'; }).join('');
       host.openSheet('Starforge', '<p class="lead">Move the sky, then let go. Arranging and flying are free, as often as you like.</p><div class="sh-count"><b>' + n + '</b> of 12 artifacts</div>' + html +
-        '<button class="btn sand" id="fg-sand"' + (sandOpen ? '' : ' disabled') + '>Free forge<small>' + (sandOpen ? 'Your parts, your sky, no goal' : 'Opens after the four first parts') + '</small></button>', host.goHome, (el) => {
+        '<button class="btn sand" id="fg-sand"' + (sandOpen ? '' : ' disabled') + '>Free forge<small>' + (sandOpen ? 'Your parts, your sky, no goal' : 'Opens after the four first parts') + '</small></button>' + (SH.Creator ? '<button class="btn sand" id="fg-make">Creator<small>Make a whole sky and send it to a friend</small></button>' : ''), host.goHome, (el) => {
         el.querySelectorAll('.relic').forEach((b) => { const p = LIST[+b.dataset.i], c = Art.fit(b.querySelector('canvas')); c.g.translate((c.w - c.h) / 2, 0); Art.relic(c.g, p.id, c.h, done(p) ? 1 : .16); b.onclick = () => { host.Audio.tap(); play(+b.dataset.i); }; });
-        host.on('fg-sand', sandbox);
+        host.on('fg-sand', sandbox); host.on('fg-make', () => SH.Creator.open());
       });
     }
 

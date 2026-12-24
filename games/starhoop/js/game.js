@@ -336,7 +336,7 @@
         bar: cOpen ? (cc.rounds > 0 ? 1 : cc.sparks / Catch.SPARKS) : 0, go: () => (cc.rounds > 0 ? catchReadyCard(() => { closeCard(); renderHome(); }) : catchInfoCard()) }
     ].concat(extras.map((x) => x()));
   }
-  const NOTE_NAME = { shower: 'comet shower', run: 'meteor run', catch: 'starcatch', atlas: 'celestial atlas', forge: 'starforge', sky: 'living sky' };
+  const NOTE_NAME = { shower: 'comet shower', run: 'meteor run', catch: 'starcatch', atlas: 'celestial atlas', forge: 'starforge', sky: 'living sky', creator: 'starforge creator' };
   const actHtml = (a) => '<span class="ev-ic ' + a.id + '"></span><span class="ev-txt"><b>' + a.name + '</b><em>' + a.sub + '</em></span><span class="meter' + (a.id === 'catch' ? ' gold' : '') + '"><i style="width:' + Math.round((a.bar || 0) * 100) + '%"></i></span>';
   function openActivity(a) {
     Audio.init(); Audio.tap();
@@ -1142,7 +1142,7 @@
     if (t.tip) { $('g-tip').textContent = t.tip; $('g-tip').classList.add('on'); tipShown = true; placeTip(); }
   }
   // the board changed under the player's hands (a part moved): same flight rules, new layout
-  function trialLevel(l) { level = Sim.prepare(l); trial.level = l; R.level = level; if (aim) aim = null; }
+  function trialLevel(l) { level = Sim.prepare(l); trial.level = l; R.level = level; if (aim) aim = null; renderHoops(null); }
   function trialNext() {
     const c = comet, path = flightPath.slice(); path.breaks = (flightPath.breaks || []).slice();
     comet = null;
@@ -1740,7 +1740,7 @@
 
   // ---------- the optional modes live in their own files (js/observatory.js and the ones after it)
   const host = { get save() { return save; }, persist, R, Audio, J, $, openCard, closeCard, openSheet, goAway, SHAPES, skyPts, startLevel, on, toast, buzz, act, goHome, startTrial, trialLevel, boardRules, extras,
-    get trial() { return trial; }, get ready() { return ready && !comet && mode === 'trial'; }, get flying() { return !!comet; }, skyComplete, setTrail, worldToScreen, canvas, layout, fitBoard, winExtras: [] };
+    get trial() { return trial; }, get ready() { return ready && !comet && mode === 'trial'; }, get flying() { return !!comet; }, skyComplete, setTrail, worldToScreen, canvas, layout, fitBoard, winExtras: [], boot: [] };
   (root.SH.modes || []).forEach((m) => m(host));
 
   // ---------- debug gallery: ?gallery shows every level with its intended flight
@@ -1817,7 +1817,9 @@
   if (params.has('gallery')) { gallery(); return; }
   root.SH.Journey.watchPage(window, J, { input: matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse', w: innerWidth, h: innerHeight });
   layout();
-  if (params.get('level')) startLevel(Math.max(1, Math.min(LEVELS.length, Math.floor(Number(params.get('level')) || 1))));
+  // a mode may open the page itself (a sky that came with the link)
+  if (host.boot.some((f) => f())) { /* opened */ }
+  else if (params.get('level')) startLevel(Math.max(1, Math.min(LEVELS.length, Math.floor(Number(params.get('level')) || 1))));
   // first launch: straight onto Level 1, no menu before the first shot (the sky map comes with the first wins)
   else if (save.plays === 0 && save.unlocked === 1) startLevel(1);
   else goHome();

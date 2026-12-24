@@ -173,6 +173,6 @@
   }
   const fragmentsOf = (atlas, week) => Array.from({ length: 7 }, (_, k) => !!atlas.done['a' + (week * 7 + k + 1)]);
 
-  return { PARTS, SNAP, ZONE, snap, withParts, placeError, nearestFree, clearBoard, routeOf, routesOf,
+  return { PARTS, SNAP, ZONE, snap, discs, hoopDiscs, touch, withParts, placeError, nearestFree, clearBoard, routeOf, routesOf,
     repair, record, cleanParts, cleanShots, cleanPut, shotKey, SHOT_CAP, flightPath, EPOCH, CYCLE, dayOf, slotOf, dateOf, visitAtlas, openSlots, fragmentsOf };
 });
