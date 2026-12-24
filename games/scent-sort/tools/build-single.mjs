@@ -43,7 +43,7 @@ let html = readFileSync(join(root, 'index.html'), 'utf8');
 const css = readFileSync(join(src, 'game.css'), 'utf8');
 html = html.replace('<link rel="stylesheet" href="src/game.css" />', () => `<style>\n${css}\n</style>`);
 html = html.replace('<script type="module" src="src/main.js"></script>', () => `<script>\n${bundle.replace(/<\/script/gi, '<\\/script')}\n</script>`);
-if (html.includes('src/')) throw new Error('index.html still points at src/');
+if (/(src|href)="src\//.test(html)) throw new Error('index.html still points at src/');
 mkdirSync(join(root, 'dist'), { recursive: true });
 writeFileSync(join(root, 'dist', 'scent-sort.html'), html);
 console.log(`dist/scent-sort.html ${(html.length / 1024).toFixed(0)} KB, ${modules.length} modules`);
