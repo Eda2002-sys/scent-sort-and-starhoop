@@ -3,6 +3,7 @@
 // is input, motion and drawing.
 import { pour, pourAmount, isWon, isSolvedTube, legalMoves, cloneTubes, isSealed, recipeDone } from './engine.js';
 import * as sfx from './audio.js';
+import { drawGlyph } from './marks.js';
 
 const ease = {
   outCubic: (t) => 1 - Math.pow(1 - t, 3),
@@ -97,20 +98,21 @@ export class Board {
     // close colours on 11 to 13 flacon boards with symbols off.
     this.autoSymbols = new Set(tubes.flat()).size >= 10;
     if (level.theme) this.theme = level.theme;
-    this.marks = this.theme.marks || null;
-    if (this.marks) this.autoSymbols = true;
+    if (this.theme.always) this.autoSymbols = true;
     this.locked = false;
     this.hint = null;
     const n = tubes.length;
     this.lift = Array(n).fill(0);
     this.shake = Array(n).fill(0);
-    this.flash = Array(n).fill(0);
     this.bubbles = Array(n).fill(0);
     this.reveal = Array(n).fill(0);
     this.corkT = tubes.map((t, i) => (this.done(i, tubes) ? 1 : 0));
     this.sealBreak = Array(n).fill(0);
+    this.slosh = tubes.map(() => ({ a: 0, v: 0 })); // how far the surface leans, and how fast
+    this.gleam = Array(n).fill(1); // light passing over a bottle that was just finished
     this.wasSealed = tubes.map((_, i) => isSealed(this.tubes, i, this.rules));
     this.particles = [];
+    this.tags = [];
     this.intro = 0;
     this.shape = level.shelves || null;
     this.recipeName = level.recipeName || 'Recipe';
@@ -248,11 +250,13 @@ export class Board {
         return;
       }
       this.selected = i;
+      this.sway(i, 0.7);
       sfx.sfxSelect();
       return;
     }
     if (this.selected === i) {
       this.selected = -1;
+      this.sway(i, -0.7);
       sfx.sfxDeselect();
       return;
     }
@@ -272,6 +276,10 @@ export class Board {
       return;
     }
     this.startPour(from, i, n);
+  }
+
+  sway(i, push) {
+    if (!this.reducedMotion) this.slosh[i].v += push;
   }
 
   snapshot() {
@@ -311,7 +319,7 @@ export class Board {
     // shrinks with it (a ghost slot used to stay tappable and threw on tap, 14 Dec).
     const removed = this.tubes.length - snap.tubes.length;
     if (removed > 0) {
-      for (const k of ['lift', 'shake', 'bubbles', 'reveal', 'corkT', 'sealBreak', 'flash', 'wasSealed']) this[k].length = snap.tubes.length;
+      for (const k of ['lift', 'shake', 'bubbles', 'reveal', 'corkT', 'sealBreak', 'gleam', 'slosh', 'wasSealed']) this[k].length = snap.tubes.length;
       if (this.rules.seals) this.rules.seals.length = snap.tubes.length;
     }
     this.tubes = snap.tubes;
@@ -334,7 +342,8 @@ export class Board {
       this.hidden.push(0);
       if (this.rules.seals) this.rules.seals.push(null);
       for (const k of ['lift', 'shake', 'bubbles', 'reveal', 'corkT', 'sealBreak']) this[k].push(0);
-      this.flash.push(0);
+      this.gleam.push(1);
+      this.slosh.push({ a: 0, v: 0 });
       this.wasSealed.push(false);
     }
     this.tubes = cloneTubes(tubes);
@@ -354,7 +363,8 @@ export class Board {
     this.hidden.push(0);
     if (this.rules.seals) this.rules.seals.push(null);
     for (const k of ['lift', 'shake', 'bubbles', 'reveal', 'corkT', 'sealBreak']) this[k].push(0);
-    this.flash.push(1);
+    this.gleam.push(0);
+    this.slosh.push({ a: 0, v: 0 });
     this.wasSealed.push(false);
     this.layout();
     return true;
@@ -376,9 +386,18 @@ export class Board {
       const target = i === this.selected ? 1 : 0;
       this.lift[i] += (target - this.lift[i]) * Math.min(1, dt * 16);
       this.shake[i] = Math.max(0, this.shake[i] - dt * 3);
-      this.flash[i] = Math.max(0, this.flash[i] - dt * 1.4);
       this.bubbles[i] = Math.max(0, this.bubbles[i] - dt * 0.9);
       this.reveal[i] = Math.max(0, this.reveal[i] - dt * 1.5);
+      this.gleam[i] = Math.min(1, this.gleam[i] + dt * 1.7);
+      // Liquid settles like a damped spring: two or three small swings, then still.
+      const q = this.slosh[i];
+      if (q.a || q.v) {
+        for (let k = 0; k < 4; k++) {
+          q.v += (-190 * q.a - 7 * q.v) * (dt / 4);
+          q.a += q.v * (dt / 4);
+        }
+        if (Math.abs(q.a) < 0.002 && Math.abs(q.v) < 0.02) q.a = q.v = 0;
+      }
       if (this.sealBreak[i] > 0) this.sealBreak[i] = Math.min(1.5, this.sealBreak[i] + dt * 1.6);
       if (this.done(i) && !(this.anim && this.anim.to === i && !this.anim.committed))
         this.corkT[i] = Math.min(1, this.corkT[i] + dt * 2.6);
@@ -408,6 +427,7 @@ export class Board {
     }
     if (a.t >= P.move + P.tilt + P.flow + P.back) {
       this.anim = null;
+      this.sway(a.from, -(a.side || 1) * 1.6);
       if (isWon(this.tubes, this.rules)) {
         this.queue = [];
         this.locked = true;
@@ -438,6 +458,7 @@ export class Board {
     a.committed = true;
     this.tubes = a.result;
     this.bubbles[a.to] = 1;
+    this.sway(a.to, (a.side || 1) * 1.3);
     // A frosted layer clears when it comes to the top.
     const left = this.tubes[a.from].length;
     const oldHidden = this.hidden[a.from];
@@ -457,13 +478,14 @@ export class Board {
       if (solved) {
         sfx.sfxRecipe();
         this.corkT[a.to] = 0;
+        if (!this.reducedMotion) this.gleam[a.to] = 0;
         this.burst(a.to, a.color);
         this.callouts.push({ text: 'Perfume composed!', x: this.slots[a.to].x, y: this.slots[a.to].y - this.bh - this.bw * 0.5, t: 0, color: this.theme.goldLight });
         this.onCombo && this.onCombo(3);
       } else sfx.sfxNote(this.tubes[a.to].length);
     } else if (solved) {
       const done = this.tubes.filter((t, k) => this.done(k)).length;
-      sfx.sfxCork(done);
+      sfx.sfxStopper(done);
       // Flacons finished on back-to-back pours: a named blend and a rising chord.
       if (this.streak >= 2) {
         const s = this.slots[a.to];
@@ -473,6 +495,7 @@ export class Board {
         this.onCombo && this.onCombo(this.streak);
       }
       this.corkT[a.to] = 0;
+      if (!this.reducedMotion) this.gleam[a.to] = 0;
       this.burst(a.to, a.color);
       // Finishing the essence that carries the level's note writes the note in.
       if (this.note && a.color === this.note.color) {
@@ -575,9 +598,27 @@ export class Board {
     return { r, bodyH, t, bt, neck: w * 0.19, br: w * 0.15, sr: w * 0.34 };
   }
 
-  outerPath(ctx, w, h) {
+  outerPath(ctx, w, h, cut = false) {
     const { r, bodyH, neck, br, sr } = this.geom(w, h);
     ctx.beginPath();
+    // The recipe flacon is cut crystal: straight shoulders and corners, so its outline
+    // alone tells it from the round bottles.
+    if (cut) {
+      ctx.moveTo(-neck, -h);
+      ctx.lineTo(-neck, -bodyH);
+      ctx.lineTo(-r * 0.56, -bodyH);
+      ctx.lineTo(-r, -bodyH + sr * 0.8);
+      ctx.lineTo(-r, -br);
+      ctx.lineTo(-r + br, 0);
+      ctx.lineTo(r - br, 0);
+      ctx.lineTo(r, -br);
+      ctx.lineTo(r, -bodyH + sr * 0.8);
+      ctx.lineTo(r * 0.56, -bodyH);
+      ctx.lineTo(neck, -bodyH);
+      ctx.lineTo(neck, -h);
+      ctx.closePath();
+      return;
+    }
     ctx.moveTo(-neck, -h);
     ctx.lineTo(-neck, -bodyH - h * 0.02);
     ctx.quadraticCurveTo(-neck, -bodyH + sr * 0.1, -r * 0.62, -bodyH + sr * 0.18);
@@ -593,11 +634,27 @@ export class Board {
     ctx.closePath();
   }
 
-  innerPath(ctx, w, h) {
+  innerPath(ctx, w, h, cut = false) {
     const { r, bodyH, t, bt, neck, sr } = this.geom(w, h);
     const ri = r - t;
     const nk = neck - t * 0.55;
     ctx.beginPath();
+    if (cut) {
+      ctx.moveTo(-nk, -h + t * 0.4);
+      ctx.lineTo(-nk, -bodyH + t);
+      ctx.lineTo(-ri * 0.56, -bodyH + t);
+      ctx.lineTo(-ri, -bodyH + sr * 0.8 + t * 0.6);
+      ctx.lineTo(-ri, -bt - t);
+      ctx.lineTo(-ri + t, -bt);
+      ctx.lineTo(ri - t, -bt);
+      ctx.lineTo(ri, -bt - t);
+      ctx.lineTo(ri, -bodyH + sr * 0.8 + t * 0.6);
+      ctx.lineTo(ri * 0.56, -bodyH + t);
+      ctx.lineTo(nk, -bodyH + t);
+      ctx.lineTo(nk, -h + t * 0.4);
+      ctx.closePath();
+      return;
+    }
     ctx.moveTo(-nk, -h + t * 0.4);
     ctx.lineTo(-nk, -bodyH - h * 0.02);
     ctx.quadraticCurveTo(-nk, -bodyH + sr * 0.2 + t, -ri * 0.6, -bodyH + sr * 0.26 + t);
@@ -668,20 +725,26 @@ export class Board {
     }
     if (!merged.length) return;
     ctx.save();
-    this.innerPath(ctx, w, h);
+    this.innerPath(ctx, w, h, this.isRecipe(i));
     ctx.clip();
     const X = r * 3;
+    const marked = this.symbols || this.autoSymbols || this.contrast;
+    // The surface swings, the layers under it only a little.
+    const lean = Math.abs(angle) < 0.2 ? this.slosh[i].a : 0;
+    const slope = (top) => k + lean * (top ? 1 : 0.25);
     merged.forEach((b, m) => {
       const yb = m === 0 ? h : surfaceFor(b.from);
       const yt = surfaceFor(b.to);
       const isTop = m === merged.length - 1;
+      const kt = slope(isTop);
+      const kb = slope(false);
       ctx.beginPath();
-      ctx.moveTo(-X, yb + (m === 0 ? 0 : k * -X));
-      ctx.lineTo(X, yb + (m === 0 ? 0 : k * X));
+      ctx.moveTo(-X, yb + (m === 0 ? 0 : kb * -X));
+      ctx.lineTo(X, yb + (m === 0 ? 0 : kb * X));
       const wob = isTop ? opts.wobble || 0 : 0;
       for (let s = 10; s >= 0; s--) {
         const x = -X + (s / 10) * X * 2;
-        ctx.lineTo(x, yt + k * x + Math.sin(this.time * 10 + s * 0.9) * wob);
+        ctx.lineTo(x, yt + kt * x + Math.sin(this.time * 10 + s * 0.9) * wob);
       }
       ctx.closePath();
       if (b.hidden) {
@@ -716,7 +779,7 @@ export class Board {
         if (Math.abs(angle) < 0.2) {
           ctx.strokeStyle = '#FFF5E9';
           ctx.lineWidth = 2.4;
-          const qx = (this.symbols || this.autoSymbols) ? -ri * 0.30 : 0;
+          const qx = marked ? -ri * 0.30 : 0;
           ctx.strokeText('?', qx, cy);
           ctx.fillText('?', qx, cy);
         }
@@ -744,10 +807,18 @@ export class Board {
           ctx.strokeStyle = shade(hex, 0.5, 0.45);
           ctx.lineWidth = Math.max(1, w * 0.018);
           ctx.beginPath();
-          ctx.moveTo(-X, yt + k * -X);
-          ctx.lineTo(X, yt + k * X);
+          ctx.moveTo(-X, yt + kt * -X);
+          ctx.lineTo(X, yt + kt * X);
           ctx.stroke();
         }
+      }
+      if (this.contrast && !isTop) {
+        ctx.strokeStyle = '#1c0b08';
+        ctx.lineWidth = Math.max(2, w * 0.045);
+        ctx.beginPath();
+        ctx.moveTo(-X, yt + kt * -X);
+        ctx.lineTo(X, yt + kt * X);
+        ctx.stroke();
       }
       // A just-cleared frosted layer glows for a moment.
       if (this.reveal[i] > 0 && b.idx === (opts.hidden || 0) && !b.hidden) {
@@ -759,7 +830,7 @@ export class Board {
         const hex = b.hidden ? '#e6dbe1' : this.theme.colors[b.c];
         ctx.save();
         ctx.translate(0, yt);
-        ctx.transform(1, k, 0, 1, 0, 0);
+        ctx.transform(1, kt, 0, 1, 0, 0);
         ctx.fillStyle = shade(hex, 0.4, 0.75);
         ctx.beginPath();
         ctx.ellipse(0, 0, ri, Math.max(1.2, w * 0.03), 0, 0, Math.PI * 2);
@@ -771,8 +842,16 @@ export class Board {
         ctx.restore();
       }
     });
+    // The round wall bends the light: the liquid is darker where the glass turns away.
+    const wall = ctx.createLinearGradient(-ri, 0, ri, 0);
+    wall.addColorStop(0, 'rgba(38,10,20,0.34)');
+    wall.addColorStop(0.11, 'rgba(38,10,20,0)');
+    wall.addColorStop(0.88, 'rgba(38,10,20,0)');
+    wall.addColorStop(1, 'rgba(38,10,20,0.38)');
+    ctx.fillStyle = wall;
+    ctx.fillRect(-ri, surfaceFor(acc) + 1, wi, h);
     // Essence symbols: an etched mark per layer so colors never rely on hue alone.
-    if ((this.symbols || this.autoSymbols) && Math.abs(angle) < 0.2) {
+    if (marked && Math.abs(angle) < 0.2) {
       for (const b of bands) {
         if (b.to - b.from < 0.6) continue;
         const cy = surfaceFor((b.from + b.to) / 2);
@@ -780,7 +859,8 @@ export class Board {
         // with symbols on, frost must tell a color-blind player as much as the tint
         // tells everyone else (a persona found frost unreadable without hue).
         if (b.hidden) ctx.globalAlpha = 0.75;
-        drawGlyph(ctx, this.marks ? this.marks[b.c] : b.c, b.hidden ? ri * 0.38 : 0, cy, Math.min(lh * 0.3, ri * (b.hidden ? 0.30 : 0.55)));
+        const size = Math.min(lh * (this.contrast ? 0.34 : 0.28), ri * (b.hidden ? 0.30 : 0.5));
+        drawGlyph(ctx, this.theme.marks[b.c], b.hidden ? ri * 0.38 : 0, cy, size, b.hidden ? '#e6d5dc' : this.theme.colors[b.c], this.contrast);
         ctx.globalAlpha = 1;
       }
     }
@@ -865,7 +945,12 @@ export class Board {
       ctx.restore();
     }
     // Glass body behind the liquid.
-    this.outerPath(ctx, w, h);
+    const cut = this.isRecipe(i);
+    this.outerPath(ctx, w, h, cut);
+    if (this.contrast) {
+      ctx.fillStyle = 'rgba(28,12,10,0.86)';
+      ctx.fill();
+    }
     const back = ctx.createLinearGradient(-r, 0, r, 0);
     back.addColorStop(0, 'rgba(255,248,240,0.30)');
     back.addColorStop(0.3, 'rgba(255,248,240,0.10)');
@@ -876,7 +961,7 @@ export class Board {
     this.drawLiquid(ctx, i, tube, level, w, h, angle, opts);
     // Heavy base: thick clear glass that picks up the color of the first layer.
     ctx.save();
-    this.outerPath(ctx, w, h);
+    this.outerPath(ctx, w, h, cut);
     ctx.clip();
     const baseHex = tube.length ? this.theme.colors[tube[0]] : '#ffffff';
     const bg = ctx.createLinearGradient(0, -bt, 0, 0);
@@ -890,15 +975,38 @@ export class Board {
     ctx.moveTo(-r * 0.8, -bt);
     ctx.lineTo(r * 0.8, -bt);
     ctx.stroke();
-    // Broad window reflection on the left, thin streak on the right.
-    const hl = ctx.createLinearGradient(-r, 0, -r * 0.2, 0);
-    hl.addColorStop(0, 'rgba(255,255,255,0)');
-    hl.addColorStop(0.35, 'rgba(255,255,255,0.42)');
-    hl.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = hl;
-    ctx.fillRect(-r * 0.86, -bodyH + sr * 0.6, r * 0.5, bodyH - sr * 0.6 - bt * 0.4);
-    ctx.fillStyle = 'rgba(255,255,255,0.5)';
-    ctx.fillRect(r * 0.62, -bodyH + sr * 0.8, w * 0.03, bodyH * 0.45);
+    // The shop window mirrored in the glass: two panes that follow the curve on the left,
+    // and the thin line of the far edge on the right.
+    const top = -bodyH + sr * 0.75;
+    const low = -bt * 1.5;
+    const bar = lerp(top, low, 0.42);
+    for (const [y0, y1, a0, a1] of [[top, bar - h * 0.012, 0.62, 0.34], [bar + h * 0.012, low, 0.34, 0.08]]) {
+      const hl = ctx.createLinearGradient(0, y0, 0, y1);
+      hl.addColorStop(0, `rgba(255,252,244,${a0})`);
+      hl.addColorStop(1, `rgba(255,252,244,${a1})`);
+      ctx.fillStyle = hl;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.8, y0 + sr * 0.18);
+      ctx.quadraticCurveTo(-r * 0.7, y0, -r * 0.54, y0);
+      ctx.lineTo(-r * 0.57, y1);
+      ctx.quadraticCurveTo(-r * 0.7, y1, -r * 0.8, y1 - sr * 0.08);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(255,252,244,0.55)';
+    ctx.lineWidth = Math.max(1, w * 0.025);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(r * 0.79, top + sr * 0.3);
+    ctx.lineTo(r * 0.79, lerp(top, low, 0.72));
+    ctx.stroke();
+    // The thick foot gathers the light of the lowest layer in a bright curve.
+    ctx.strokeStyle = tube.length ? shade(baseHex, 0.62, 0.8) : 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = Math.max(1, w * 0.03);
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.62, -bt * 0.42);
+    ctx.quadraticCurveTo(0, -bt * 0.08, r * 0.62, -bt * 0.42);
+    ctx.stroke();
     // Shoulder glint.
     ctx.strokeStyle = 'rgba(255,255,255,0.6)';
     ctx.lineWidth = Math.max(1, w * 0.03);
@@ -908,11 +1016,11 @@ export class Board {
     ctx.stroke();
     ctx.restore();
     // Outline: a dark edge for contrast on the light wall, a bright rim inside it.
-    this.outerPath(ctx, w, h);
-    ctx.lineWidth = Math.max(2, w * 0.05);
-    ctx.strokeStyle = 'rgba(40,18,14,0.35)';
+    this.outerPath(ctx, w, h, cut);
+    ctx.lineWidth = this.contrast ? Math.max(5, w * 0.11) : Math.max(2, w * 0.05);
+    ctx.strokeStyle = this.contrast ? '#1c0b08' : 'rgba(40,18,14,0.35)';
     ctx.stroke();
-    ctx.lineWidth = Math.max(1, w * 0.022);
+    ctx.lineWidth = this.contrast ? Math.max(2, w * 0.05) : Math.max(1, w * 0.022);
     ctx.strokeStyle = opts.selected || this.isRecipe(i) ? this.theme.goldLight : 'rgba(255,250,242,0.9)';
     ctx.stroke();
     // Gold collar at the base of the neck and a lip at the top.
@@ -928,6 +1036,20 @@ export class Board {
     ctx.beginPath();
     ctx.roundRect(-neck * 1.12, -h - h * 0.012, neck * 2.24, h * 0.035, h * 0.012);
     ctx.fill();
+    // One band of light crosses a bottle as it is finished.
+    if (this.gleam[i] < 1 && !opts.moving) {
+      const gx = lerp(-r * 2.4, r * 2.4, ease.inOutCubic(this.gleam[i]));
+      ctx.save();
+      this.outerPath(ctx, w, h, cut);
+      ctx.clip();
+      const gg = ctx.createLinearGradient(gx - r * 0.8, -r * 0.3, gx + r * 0.8, r * 0.3);
+      gg.addColorStop(0, 'rgba(255,250,235,0)');
+      gg.addColorStop(0.5, 'rgba(255,250,235,0.6)');
+      gg.addColorStop(1, 'rgba(255,250,235,0)');
+      ctx.fillStyle = gg;
+      ctx.fillRect(-r, -h, w, h);
+      ctx.restore();
+    }
     // Seal: wax over the mouth, tied with a ribbon, in the color that opens it.
     if (this.rules.seals && this.rules.seals[i] != null && !opts.moving) this.drawSeal(ctx, i, w, h);
     // Crystal stopper on a finished flacon.
@@ -937,19 +1059,9 @@ export class Board {
       if (opts.cork !== false && this.done(i) && ck > 0) this.drawStopper(ctx, w, h, tube[tube.length - 1], ck);
     } else if (opts.cork !== false && isSolvedTube(tube, this.capacity, opts.hidden || 0) && ck > 0) {
       this.drawStopper(ctx, w, h, tube[0], ck);
-      if (ck > 0.4) this.drawTag(ctx, i, w, h, tube[0], (ck - 0.4) / 0.6);
+      if (ck > 0.4) this.tags.push([i, x, y, tube[0], (ck - 0.4) / 0.6]);
     }
     ctx.restore();
-    if (this.flash[i] > 0) {
-      ctx.save();
-      ctx.globalAlpha = this.flash[i] * 0.5;
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = '#fff3d6';
-      ctx.beginPath();
-      ctx.ellipse(x, y - h / 2, w * 0.8, h * 0.6, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
   }
 
   // The crystal recipe flacon: the notes still to add stand inside it as faint
@@ -963,7 +1075,7 @@ export class Board {
     const lh = (floor - ceil) / this.capacity;
     const ri = r - t;
     ctx.save();
-    this.outerPath(ctx, w, h);
+    this.outerPath(ctx, w, h, true);
     ctx.clip();
     const pulse = 0.5 + 0.5 * Math.sin(this.time * 4);
     // A darker glass behind the ghost layers: in front of the bright window (top
@@ -985,6 +1097,7 @@ export class Board {
       ctx.setLineDash([w * 0.07, w * 0.05]);
       ctx.strokeRect(-ri + 2, y0 + 2, ri * 2 - 4, lh - 4);
       ctx.setLineDash([]);
+      if (this.symbols || this.autoSymbols || this.contrast) drawGlyph(ctx, this.theme.marks[notes[k]], 0, y0 + lh / 2, Math.min(lh * 0.28, ri * 0.5), '#4a3028', this.contrast);
     }
     ctx.globalAlpha = 1;
     // Facets: a few bright diagonal cuts across the crystal.
@@ -1027,55 +1140,87 @@ export class Board {
       fs -= 0.5;
       ctx.font = `italic 700 ${fs}px "Cormorant Garamond", Georgia, serif`;
     }
-    ctx.fillText(this.recipeName, 0, py + ph * 0.54);
+    let title = this.recipeName;
+    while (ctx.measureText(title).width > pw * 0.94 && title.length > 4) title = `${title.replace(/…$/, '').slice(0, -1).trimEnd()}…`;
+    ctx.fillText(title, 0, py + ph * 0.54);
     ctx.restore();
   }
 
+  // The stopper falls in, sits down with a small give, and its shape names the family:
+  // a bud for flowers, a drop for fresh notes, a ball for warm ones, a block for woods.
   drawStopper(ctx, w, h, color, ck) {
     const hex = this.theme.colors[color];
-    const drop = (1 - ease.outBack(ck)) * w * 1.6;
-    const sh = w * 0.62;
-    const sw = w * 0.56;
+    const land = 0.62;
+    const drop = ck < land ? (1 - (ck / land) ** 2) * w * 1.3 : 0;
+    const give = ck < land || this.reducedMotion ? 0 : Math.sin(((ck - land) / (1 - land)) * Math.PI) * 0.12;
+    const s = w * 0.3;
     ctx.save();
     ctx.translate(0, -h - drop);
+    ctx.scale(1 + give, 1 - give);
     ctx.globalAlpha = Math.min(1, ck * 3);
-    // Faceted crystal: an octagon with a lighter facet on the left.
-    ctx.beginPath();
-    const pts = [
-      [-sw * 0.22, 0],
-      [-sw * 0.5, -sh * 0.25],
-      [-sw * 0.5, -sh * 0.62],
-      [-sw * 0.22, -sh * 0.9],
-      [sw * 0.22, -sh * 0.9],
-      [sw * 0.5, -sh * 0.62],
-      [sw * 0.5, -sh * 0.25],
-      [sw * 0.22, 0],
-    ];
-    pts.forEach(([px, py], k) => (k ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
-    ctx.closePath();
-    const g = ctx.createLinearGradient(-sw / 2, -sh, sw / 2, 0);
-    g.addColorStop(0, shade(hex, 0.75, 0.95));
-    g.addColorStop(0.5, shade(hex, 0.35, 0.9));
-    g.addColorStop(1, shade(hex, -0.1, 0.95));
+    const g = ctx.createLinearGradient(-s, -s * 1.9, s, 0);
+    g.addColorStop(0, shade(hex, 0.75, 0.96));
+    g.addColorStop(0.5, shade(hex, 0.35, 0.93));
+    g.addColorStop(1, shade(hex, -0.12, 0.96));
     ctx.fillStyle = g;
+    ctx.beginPath();
+    const facets = [];
+    switch (this.theme.families[color]) {
+      case 'floral':
+        ctx.moveTo(-s * 0.38, 0);
+        ctx.bezierCurveTo(-s * 1.15, -s * 0.45, -s * 0.95, -s * 1.25, -s * 0.8, -s * 1.75);
+        ctx.quadraticCurveTo(-s * 0.5, -s * 1.6, -s * 0.36, -s * 1.3);
+        ctx.quadraticCurveTo(-s * 0.2, -s * 1.75, 0, -s * 2);
+        ctx.quadraticCurveTo(s * 0.2, -s * 1.75, s * 0.36, -s * 1.3);
+        ctx.quadraticCurveTo(s * 0.5, -s * 1.6, s * 0.8, -s * 1.75);
+        ctx.bezierCurveTo(s * 0.95, -s * 1.25, s * 1.15, -s * 0.45, s * 0.38, 0);
+        facets.push([-s * 0.36, -s * 1.3, 0, -s * 0.15], [s * 0.36, -s * 1.3, 0, -s * 0.15]);
+        break;
+      case 'fresh':
+        ctx.moveTo(-s * 0.38, 0);
+        ctx.bezierCurveTo(-s * 1.25, -s * 0.55, -s * 0.5, -s * 1.35, 0, -s * 2.15);
+        ctx.bezierCurveTo(s * 0.5, -s * 1.35, s * 1.25, -s * 0.55, s * 0.38, 0);
+        facets.push([0, -s * 2, -s * 0.22, -s * 0.8], [-s * 0.22, -s * 0.8, -s * 0.1, -s * 0.1]);
+        break;
+      case 'woody':
+        ctx.moveTo(-s * 0.45, 0);
+        ctx.lineTo(-s * 0.95, -s * 0.28);
+        ctx.lineTo(-s * 0.95, -s * 1.5);
+        ctx.lineTo(-s * 0.7, -s * 1.72);
+        ctx.lineTo(s * 0.7, -s * 1.72);
+        ctx.lineTo(s * 0.95, -s * 1.5);
+        ctx.lineTo(s * 0.95, -s * 0.28);
+        ctx.lineTo(s * 0.45, 0);
+        facets.push([-s * 0.95, -s * 1.42, s * 0.95, -s * 1.42], [-s * 0.45, -s * 1.42, -s * 0.45, -s * 0.05], [s * 0.45, -s * 1.42, s * 0.45, -s * 0.05]);
+        break;
+      default:
+        ctx.arc(0, -s * 0.95, s * 0.95, 0, Math.PI * 2);
+        facets.push([-s * 0.55, -s * 0.5, s * 0.55, -s * 0.5]);
+    }
+    ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-    ctx.lineWidth = Math.max(1, w * 0.02);
+    ctx.strokeStyle = 'rgba(50,20,16,0.4)';
+    ctx.lineWidth = Math.max(2, w * 0.05);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = Math.max(1, w * 0.022);
     ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,0.5)';
     ctx.beginPath();
-    ctx.moveTo(-sw * 0.22, -sh * 0.9);
-    ctx.lineTo(-sw * 0.12, -sh * 0.45);
-    ctx.lineTo(-sw * 0.22, 0);
-    ctx.moveTo(sw * 0.22, -sh * 0.9);
-    ctx.lineTo(sw * 0.12, -sh * 0.45);
-    ctx.lineTo(sw * 0.22, 0);
+    for (const [x0, y0, x1, y1] of facets) {
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+    }
     ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath();
+    ctx.ellipse(-s * 0.42, -s * 1.12, s * 0.13, s * 0.26, 0.35, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 
   // A paper tag on a thread, naming the essence, swings in once the flacon is done.
-  drawTag(ctx, i, w, h, color, k) {
+  drawTag(ctx, i, w, h, color, k, at) {
     const { neck, bodyH } = this.geom(w, h);
     const name = this.theme.names[color];
     const swing = Math.sin(this.time * 1.8 + i) * 0.05 + (1 - ease.outBack(Math.min(1, k))) * 0.9;
@@ -1094,8 +1239,11 @@ export class Board {
     ctx.rotate(0.5);
     const fs = Math.max(8, Math.round(w * 0.17));
     ctx.font = `700 ${fs}px "Cormorant Garamond", Georgia, serif`;
-    const tw = Math.max(w * 0.5, ctx.measureText(name).width + fs * 1.1);
-    const th = fs * 1.5;
+    const chip = fs * 1.15;
+    const tw = Math.max(w * 0.5, ctx.measureText(name).width + chip + fs * 1.1);
+    const th = fs * 1.6;
+    // at the end of a shelf it moves in, away from the edge of the screen
+    ctx.translate(Math.min(0, this.w - 4 - (at + neck * 1.2 + len * 0.5 + tw / 2)), 0);
     ctx.fillStyle = 'rgba(40,18,10,0.25)';
     ctx.beginPath();
     ctx.roundRect(-tw / 2 + 1.5, 2, tw, th, 3);
@@ -1118,12 +1266,13 @@ export class Board {
     ctx.stroke();
     ctx.fillStyle = this.theme.colors[color];
     ctx.beginPath();
-    ctx.arc(0, th * 0.22, 1.8, 0, Math.PI * 2);
+    ctx.arc(-tw / 2 + fs * 0.45 + chip / 2, th * 0.52, chip / 2, 0, Math.PI * 2);
     ctx.fill();
+    drawGlyph(ctx, this.theme.marks[color], -tw / 2 + fs * 0.45 + chip / 2, th * 0.52, chip * 0.29, this.theme.colors[color]);
     ctx.fillStyle = '#4a2a1c';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(name, 0, th * 0.62);
+    ctx.fillText(name, chip / 2 + fs * 0.05, th * 0.56);
     ctx.restore();
   }
 
@@ -1149,7 +1298,7 @@ export class Board {
     ctx.fill();
     // Wax disc on the mouth.
     const cy = -h - w * 0.02;
-    const rr = w * 0.3;
+    const rr = w * 0.33;
     const wg = ctx.createRadialGradient(-rr * 0.3, cy - rr * 0.3, 1, 0, cy, rr * 1.1);
     wg.addColorStop(0, shade(hex, 0.35));
     wg.addColorStop(0.6, hex);
@@ -1163,23 +1312,13 @@ export class Board {
     }
     ctx.closePath();
     ctx.fill();
-    // Embossed flower stamp.
+    // Stamped with the mark of the essence that opens it.
     ctx.strokeStyle = shade(hex, -0.35);
     ctx.lineWidth = Math.max(1, w * 0.025);
     ctx.beginPath();
     ctx.arc(0, cy, rr * 0.62, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = shade(hex, -0.3);
-    for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
-      ctx.beginPath();
-      ctx.ellipse(Math.cos(a) * rr * 0.28, cy + Math.sin(a) * rr * 0.28, rr * 0.16, rr * 0.1, a, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = shade(hex, 0.4);
-    ctx.beginPath();
-    ctx.arc(0, cy, rr * 0.1, 0, Math.PI * 2);
-    ctx.fill();
+    drawGlyph(ctx, this.theme.marks[this.rules.seals[i]], 0, cy, rr * 0.4, hex, this.contrast);
     ctx.restore();
   }
 
@@ -1240,6 +1379,7 @@ export class Board {
     this.drawShelves(ctx);
     const a = this.anim;
     const introK = ease.outCubic(this.intro);
+    this.tags = [];
     for (let i = 0; i < this.tubes.length; i++) {
       if (a && i === a.from) continue;
       const s = this.slots[i];
@@ -1257,6 +1397,13 @@ export class Board {
       ctx.save();
       ctx.globalAlpha = Math.min(1, this.intro * 1.6);
       this.drawFlacon(ctx, i, s.x + shakeX, s.y - lifted + dropIn, 0, opts);
+      ctx.restore();
+    }
+    // Tags hang in front of every bottle, so the neighbor never covers a name.
+    for (const [i, x, y, color, k] of this.tags) {
+      ctx.save();
+      ctx.translate(x, y);
+      this.drawTag(ctx, i, this.bw, this.bh, color, k, x);
       ctx.restore();
     }
     if (this.cursor >= 0 && this.slots[this.cursor]) {
@@ -1462,25 +1609,34 @@ export class Board {
     const x2 = b.x;
     const y2 = b.y - this.bh - this.bw * 0.35;
     ctx.strokeStyle = 'rgba(255,226,160,0.95)';
-    ctx.shadowColor = 'rgba(255,200,120,0.9)';
-    ctx.shadowBlur = 8;
-    ctx.lineWidth = Math.max(2, this.bw * 0.06);
+    ctx.lineWidth = Math.max(2.5, this.bw * 0.07);
     ctx.setLineDash([this.bw * 0.12, this.bw * 0.1]);
     ctx.lineDashOffset = -this.time * 30;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.quadraticCurveTo((x1 + x2) / 2, top - this.bw * 0.4, x2, y2);
+    // A dark edge first: on the bright window the pale arrow alone was lost.
+    ctx.save();
+    ctx.shadowBlur = 0;
+    ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(52,20,12,0.72)';
+    ctx.lineWidth += 4;
+    ctx.stroke();
+    ctx.restore();
     ctx.stroke();
     ctx.setLineDash([]);
     // Arrow head at the target.
     const ang = Math.atan2(y2 - (top - this.bw * 0.4), x2 - (x1 + x2) / 2);
-    const hs = this.bw * 0.22;
+    const hs = this.bw * 0.3;
     ctx.fillStyle = 'rgba(255,226,160,1)';
     ctx.beginPath();
     ctx.moveTo(x2, y2);
     ctx.lineTo(x2 - Math.cos(ang - 0.5) * hs, y2 - Math.sin(ang - 0.5) * hs);
     ctx.lineTo(x2 - Math.cos(ang + 0.5) * hs, y2 - Math.sin(ang + 0.5) * hs);
     ctx.closePath();
+    ctx.strokeStyle = 'rgba(52,20,12,0.72)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
     ctx.fill();
     ctx.restore();
   }
@@ -1655,47 +1811,8 @@ export class Board {
   }
 }
 
-// Twelve marks, one per essence, readable at small size in white on any color.
 function mixHex(a, b, t) {
   const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
   const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
   return '#' + pa.map((v, k) => Math.round(v + (pb[k] - v) * t).toString(16).padStart(2, '0')).join('');
-}
-
-export function drawGlyph(ctx, c, x, y, r) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.fillStyle = 'rgba(255,255,255,0.92)';
-  ctx.strokeStyle = 'rgba(40,20,20,0.55)';
-  ctx.lineWidth = Math.max(1, r * 0.18);
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  const poly = (n, rot = -Math.PI / 2, rr = r) => {
-    for (let k = 0; k < n; k++) {
-      const a = rot + (k / n) * Math.PI * 2;
-      ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
-    }
-    ctx.closePath();
-  };
-  switch (c % 15) {
-    case 0: ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2); break; // circle
-    case 1: poly(3, -Math.PI / 2, r * 1.05); break; // triangle
-    case 2: poly(4, Math.PI / 4, r * 1.05); break; // square
-    case 3: poly(4, -Math.PI / 2); break; // diamond
-    case 4: for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k / 10) * Math.PI * 2; const rr = k % 2 ? r * 0.45 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); break; // star
-    case 5: ctx.moveTo(0, r * 0.9); ctx.bezierCurveTo(-r * 1.3, -r * 0.1, -r * 0.5, -r * 1.1, 0, -r * 0.35); ctx.bezierCurveTo(r * 0.5, -r * 1.1, r * 1.3, -r * 0.1, 0, r * 0.9); break; // heart
-    case 6: { const t = r * 0.36; ctx.rect(-t, -r, t * 2, r * 2); ctx.rect(-r, -t, r * 2, t * 2); break; } // plus
-    case 7: ctx.arc(0, 0, r * 0.9, 0, Math.PI * 2); ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2, true); break; // ring
-    case 8: ctx.arc(0, 0, r * 0.9, Math.PI * 0.3, Math.PI * 1.7); ctx.arc(r * 0.35, 0, r * 0.7, Math.PI * 1.55, Math.PI * 0.45, true); ctx.closePath(); break; // moon
-    case 9: ctx.moveTo(0, -r); ctx.bezierCurveTo(r * 0.9, 0, r * 0.8, r * 0.95, 0, r * 0.95); ctx.bezierCurveTo(-r * 0.8, r * 0.95, -r * 0.9, 0, 0, -r); break; // drop
-    case 10: poly(6, 0); break; // hexagon
-    // three more for the rare notes of the Atelier
-    case 12: ctx.moveTo(-r * 0.8, -r * 0.9); ctx.lineTo(r * 0.8, -r * 0.9); ctx.lineTo(-r * 0.8, r * 0.9); ctx.lineTo(r * 0.8, r * 0.9); ctx.closePath(); break; // hourglass
-    case 13: ctx.arc(0, r * 0.45, r * 0.95, Math.PI, 0); ctx.closePath(); break; // dome
-    case 14: ctx.moveTo(-r, -r * 0.5); ctx.lineTo(0, r * 0.1); ctx.lineTo(r, -r * 0.5); ctx.lineTo(r, r * 0.2); ctx.lineTo(0, r * 0.8); ctx.lineTo(-r, r * 0.2); ctx.closePath(); break; // chevron
-    default: { const t = r * 0.3; ctx.rect(-r, -r * 0.8, r * 2, t); ctx.rect(-r, -t / 2, r * 2, t); ctx.rect(-r, r * 0.8 - t, r * 2, t); } // bars
-  }
-  ctx.fill('evenodd');
-  ctx.stroke();
-  ctx.restore();
 }

@@ -61,6 +61,14 @@ export async function launch({ w = 390, h = 844, touch = true, reduced = false, 
   const point = async (type, x, y) => (touch
     ? send('Input.dispatchTouchEvent', { type: { down: 'touchStart', move: 'touchMove', up: 'touchEnd' }[type], touchPoints: type === 'up' ? [] : [{ x, y }] })
     : send('Input.dispatchMouseEvent', { type: { down: 'mousePressed', move: 'mouseMoved', up: 'mouseReleased' }[type], x, y, button: 'left', clickCount: 1 }));
+  const told = new Set();
+  const measure = (root) => ev(`const out = []; const W = innerWidth, H = innerHeight; for (const e of document.querySelectorAll(${JSON.stringify(root)} + ' *')) { if (e.closest('svg') && e.tagName !== 'svg') continue; const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0) continue; const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+      let p = e.parentElement, clip = false; while (p) { const o = getComputedStyle(p); if (/(auto|scroll|hidden|clip)/.test(o.overflowX + o.overflowY)) { clip = true; break; } p = p.parentElement; }
+      const n = e.id || (typeof e.className === 'string' ? e.className : '') || e.tagName; if (r.right > W + 1 || r.left < -1) { if (!clip) out.push('wide:' + n); }
+      if (e.scrollWidth > e.clientWidth + 1 && /(hidden|clip)/.test(s.overflowX) && e.clientWidth && e.innerText) out.push('cut:' + n);
+      if (e.matches('button, a, input') && !e.disabled && (r.width < 40 || r.height < 40)) { const cx = r.x + r.width / 2, cy = r.y + r.height / 2; const at = (x, y) => { const t = document.elementFromPoint(x, y); return t && (e === t || e.contains(t)); };
+        // a wider invisible touch area counts; something hidden behind a card is not measured
+        if (at(cx, cy) && !((r.width >= 40 || (at(cx - 19, cy) && at(cx + 19, cy))) && (r.height >= 40 || (at(cx, cy - 19) && at(cx, cy + 19))))) out.push('small:' + n + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)); } } return [...new Set(out)];`);
   const b = {
     send, ev, size, errors, point,
     goto: async (url, ms = 1200) => { await send('Page.navigate', { url }); await sleep(ms); },
@@ -81,15 +89,33 @@ export async function launch({ w = 390, h = 844, touch = true, reduced = false, 
       await point('up', x1, y1); await sleep(60);
     },
     until: async (code, ms = 8000) => { const end = Date.now() + ms; for (;;) { const v = await ev(`return ${code}`); if (v) return v; if (Date.now() > end) throw new Error(`timeout: ${code}`); await sleep(80); } },
-    // What sticks out of the screen, or is too small to touch.
-    fit: (root = 'body') => ev(`const out = []; const W = innerWidth, H = innerHeight; for (const e of document.querySelectorAll(${JSON.stringify(root)} + ' *')) { if (e.closest('svg') && e.tagName !== 'svg') continue; const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0) continue; const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
-      let p = e.parentElement, clip = false; while (p) { const o = getComputedStyle(p); if (/(auto|scroll|hidden|clip)/.test(o.overflowX + o.overflowY)) { clip = true; break; } p = p.parentElement; }
-      const n = e.id || (typeof e.className === 'string' ? e.className : '') || e.tagName; if (r.right > W + 1 || r.left < -1) { if (!clip) out.push('wide:' + n); }
-      if (e.scrollWidth > e.clientWidth + 1 && /(hidden|clip)/.test(s.overflowX) && e.clientWidth && e.innerText) out.push('cut:' + n);
-      if (e.matches('button, a, input') && !e.disabled && (r.width < 40 || r.height < 40)) { const cx = r.x + r.width / 2, cy = r.y + r.height / 2; const at = (x, y) => { const t = document.elementFromPoint(x, y); return t && (e === t || e.contains(t)); };
-        // a wider invisible touch area counts; something hidden behind a card is not measured
-        if (at(cx, cy) && !((r.width >= 40 || (at(cx - 19, cy) && at(cx + 19, cy))) && (r.height >= 40 || (at(cx, cy - 19) && at(cx, cy + 19))))) out.push('small:' + n + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)); } } return [...new Set(out)];`),
+    // What sticks out of the screen, or is too small to touch. With AUDIT=1 it also prints
+    // text that is under 12 px, too pale for its background, or cut off at the bottom.
+    fit: async (root = 'body') => {
+      if (process.env.AUDIT) for (const line of await ev(READABLE.replace('ROOT', JSON.stringify(root)))) if (!told.has(line)) { told.add(line); console.log('READ', `${w}x${h}`, line); }
+      return measure(root);
+    },
     close: async () => { try { ws.close(); } catch { /* closed */ } const gone = new Promise((r) => proc.once('exit', r)); quit(); await gone; await sleep(100); rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); },
   };
   return b;
 }
+
+// Text of its own, its size, and its contrast against the nearest painted background
+// (for a gradient: the stop that is worst for it).
+const READABLE = `const out = [];
+  const lum = ([r, g, b]) => [r, g, b].map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const cols = (t) => [...t.matchAll(/rgba?\\(([^)]+)\\)/g)].map((m) => m[1].split(/[ ,/]+/).map(Number));
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  for (const e of document.querySelectorAll(ROOT + ' *')) {
+    if (e.closest('svg') || e.closest('[aria-hidden=true]') || e.closest('[disabled]') || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const text = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data.trim()).join(' ').trim();
+    if (!text || !/[a-z0-9]/i.test(text)) continue;
+    const s = getComputedStyle(e); const size = parseFloat(s.fontSize); const n = (e.className || e.tagName) + ' in ' + (e.parentElement.className || e.parentElement.tagName) + ' "' + text.slice(0, 24) + '"';
+    if (size < 12) out.push('tiny ' + size + ' ' + n);
+    if (e.scrollHeight > e.clientHeight + 2 && /(hidden|clip)/.test(s.overflowY) && e.clientHeight) out.push('cut ' + n);
+    let bg = null; for (let p = e; p && !bg; p = p.parentElement) { const q = getComputedStyle(p); const g = cols(q.backgroundImage).filter((c) => (c[3] ?? 1) > 0.6); if (g.length) bg = g; else { const c = cols(q.backgroundColor)[0]; if (c && (c[3] ?? 1) > 0.6) bg = [c]; } }
+    if (!bg) continue; const c = cols(s.color)[0]; if (!c) continue; const a = c[3] ?? 1;
+    const worst = Math.min(...bg.map((q) => ratio(c.slice(0, 3).map((v, i) => v * a + q[i] * (1 - a)), q)));
+    if (worst < (size >= 24 || (size >= 18.6 && +s.fontWeight >= 700) ? 3 : 4.5)) out.push('pale ' + worst.toFixed(1) + ' ' + n);
+  }
+  return out;`;

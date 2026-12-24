@@ -230,22 +230,24 @@ function sparkle(at = 0, count = 6, gain = 0.03, spread = 0.25, octave = 2) {
 
 // Lifting a flacon: a soft crystal touch with a breath of sparkle.
 export function sfxSelect() {
-  crystal(note(4, 1), 0, 0.05, 0.9);
+  crystal(note(4, 1), 0, 0.062, 0.9);
   sparkle(0.02, 3, 0.014, 0.12, 2);
 }
 export function sfxDeselect() {
-  crystal(note(2, 1), 0, 0.035, 0.6);
+  crystal(note(2, 1), 0, 0.05, 0.6);
 }
 // "Not here": a soft, low wooden knock, never an alarm.
 export function sfxInvalid() {
+  // The 150 Hz body alone could not be heard on a phone speaker, so the knock has two
+  // short upper parts.
   tone({ freq: 150, type: 'sine', dur: 0.16, gain: 0.2, slideTo: 110, verb: 0.2 });
-  tone({ freq: 300, type: 'triangle', dur: 0.06, gain: 0.05, verb: 0.2 });
+  for (const at of [0, 0.085]) tone({ freq: 430, type: 'triangle', at, dur: 0.075, gain: 0.13, slideTo: 330, verb: 0.2 });
 }
 
 // The pour: bubbling liquid, glugs that climb as the flacon fills, and a trail of
 // dust so every pour feels a little enchanted.
 export function sfxPour(layers, fillAfter, capacity, duration) {
-  noise({ dur: duration, gain: 0.05, freq: 900, q: 1.4, wobble: 14, verb: 0.35 });
+  noise({ dur: duration, gain: 0.062, freq: 900, q: 1.4, wobble: 14, verb: 0.35 });
   noise({ dur: duration, gain: 0.025, freq: 3200, q: 0.7, slideTo: 2200, verb: 0.3 });
   const start = fillAfter - layers;
   const glugs = Math.max(2, layers * 2);
@@ -253,7 +255,7 @@ export function sfxPour(layers, fillAfter, capacity, duration) {
     const level = (start + ((i + 1) / glugs) * layers) / capacity;
     const at = (duration / glugs) * i + 0.03;
     const f = 240 + level * 380;
-    tone({ freq: f, type: 'sine', at, dur: 0.09, gain: 0.1, slideTo: f * 1.7, verb: 0.35 });
+    tone({ freq: f, type: 'sine', at, dur: 0.09, gain: 0.12, slideTo: f * 1.7, verb: 0.35 });
   }
   sparkle(duration * 0.25, 4, 0.012, duration * 0.7, 3);
 }
@@ -267,14 +269,21 @@ function duckMusic(seconds) {
   gain.setTargetAtTime(0.16, t, 0.035);
   gain.setTargetAtTime(0.55, t + seconds, 0.25);
 }
-// A finished flacon: the crystal stopper rings, a celesta run climbs, and the key
-// rises with each flacon done so the level builds to its end.
-export function sfxCork(doneCount) {
-  duckMusic(0.45);
-  crystal(note(7 + (doneCount % 5), 1), 0, 0.1, 2.0);
+// A bottle finished on the board. The stopper slides in and sits down with a small click
+// (board.js: it lands after 0.24 s), and only then the glass rings.
+export function sfxStopper(doneCount) {
+  noise({ dur: 0.2, gain: 0.035, freq: 2600, q: 1.2, slideTo: 1500, verb: 0.2 });
+  tone({ freq: 1250, type: 'triangle', at: 0.23, dur: 0.05, gain: 0.09, slideTo: 900, verb: 0.3 });
+  sfxCork(doneCount, 0.24);
+}
+// The crystal rings, a celesta run climbs, and the key rises with each flacon done so
+// the level builds to its end.
+export function sfxCork(doneCount, at = 0) {
+  duckMusic(0.45 + at);
+  crystal(note(7 + (doneCount % 5), 1), at, 0.1, 2.0);
   const base = doneCount % 5;
-  [0, 1, 2, 3, 5].forEach((d, i) => celesta(note(base + d, 1), 0.08 + i * 0.065, 0.06, { pan: -0.4 + i * 0.2 }));
-  sparkle(0.35, 8, 0.02, 0.5, 2);
+  [0, 1, 2, 3, 5].forEach((d, i) => celesta(note(base + d, 1), at + 0.08 + i * 0.065, 0.06, { pan: -0.4 + i * 0.2 }));
+  sparkle(at + 0.35, 8, 0.02, 0.5, 2);
 }
 
 // A note settles into the recipe flacon: one bell, higher for each tier.
@@ -324,9 +333,9 @@ export function sfxWin() {
 // A spare is a physical new glass bottle settling onto the shelf, not a selection tap.
 export function sfxSpare() {
   duckMusic(0.55);
-  tone({ freq: 210, slideTo: 145, dur: 0.13, gain: 0.14, verb: 0.22 });
-  crystal(note(2, 1), 0.04, 0.10, 0.85);
-  crystal(note(5, 1), 0.13, 0.09, 1.0);
+  tone({ freq: 210, slideTo: 145, dur: 0.13, gain: 0.12, verb: 0.22 });
+  crystal(note(2, 1), 0.04, 0.07, 0.85);
+  crystal(note(5, 1), 0.13, 0.062, 1.0);
   celesta(note(7, 1), 0.22, 0.065);
   sparkle(0.13, 5, 0.024, 0.25, 2);
 }
@@ -341,10 +350,10 @@ export function sfxUndo() {
   [4, 2, 0].forEach((d, i) => celesta(note(d, 1), i * 0.05, 0.04));
 }
 export function sfxTap() {
-  crystal(note(4, 1), 0, 0.04, 0.5);
+  crystal(note(4, 1), 0, 0.055, 0.5);
 }
 export function sfxCardIn() {
-  noise({ dur: 0.35, gain: 0.035, freq: 3000, q: 0.5, slideTo: 900, verb: 0.6 });
+  noise({ dur: 0.35, gain: 0.055, freq: 3000, q: 0.5, slideTo: 900, verb: 0.6 });
   sparkle(0.05, 4, 0.012, 0.25, 3);
 }
 

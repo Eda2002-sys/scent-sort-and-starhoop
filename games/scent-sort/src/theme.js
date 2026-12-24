@@ -8,23 +8,25 @@
 // Fig Leaf was darkened a step on 14 Dec: on a real phone it sat close to Sea Salt
 // on Level 7 (20.9 then, now out of the five closest pairs, with no pair made worse).
 export const ESSENCES = [
-  { name: 'Rose', hex: '#d8435f' },
-  { name: 'Amber', hex: '#e2b419' },
-  { name: 'Fig Leaf', hex: '#35997f' },
-  { name: 'Violet', hex: '#4e3dce' },
-  { name: 'Neroli', hex: '#f07a33' },
-  { name: 'Iris', hex: '#2570b0' },
-  { name: 'Bergamot', hex: '#bddb70' },
-  { name: 'Peony', hex: '#e36fb6' },
-  { name: 'Tobacco', hex: '#8f5533' },
-  { name: 'Sea Salt', hex: '#4cc6df' },
-  { name: 'Vanilla', hex: '#f3dfb0' },
-  { name: 'Oud', hex: '#3e2f4f' },
+  { name: 'Rose', family: 'floral', hex: '#d8435f' },
+  { name: 'Amber', family: 'warm', hex: '#e2b419' },
+  { name: 'Fig Leaf', family: 'fresh', hex: '#35997f' },
+  { name: 'Violet', family: 'floral', hex: '#4e3dce' },
+  { name: 'Neroli', family: 'fresh', hex: '#f07a33' },
+  { name: 'Iris', family: 'floral', hex: '#2570b0' },
+  { name: 'Bergamot', family: 'fresh', hex: '#bddb70' },
+  { name: 'Peony', family: 'floral', hex: '#e36fb6' },
+  { name: 'Tobacco', family: 'woody', hex: '#8f5533' },
+  { name: 'Sea Salt', family: 'fresh', hex: '#4cc6df' },
+  { name: 'Vanilla', family: 'warm', hex: '#f3dfb0' },
+  { name: 'Oud', family: 'woody', hex: '#3e2f4f' },
 ];
 
 export const THEME = {
   colors: ESSENCES.map((e) => e.hex),
   names: ESSENCES.map((e) => e.name),
+  marks: ESSENCES.map((_, i) => i), // marks.js
+  families: ESSENCES.map((e) => e.family), // the shape of the stopper
   gold: '#d9b26a',
   goldLight: '#fbe7b5',
   goldDeep: '#8c6427',

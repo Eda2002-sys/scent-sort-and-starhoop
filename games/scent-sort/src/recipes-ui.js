@@ -3,12 +3,15 @@
 import * as A from './atelier.js';
 import * as R from './recipes.js';
 import { flaconSvg, noteGlyph, escapeText } from './atelier-art.js';
-import { drawGlyph } from './board.js';
+import { drawGlyph } from './marks.js';
 import * as sfx from './audio.js';
 
 // The mark of an ingredient, the same one that is etched on its liquid.
 const marks = new Map();
-const markOf = (id) => A.INGREDIENTS.findIndex((i) => i.id === id);
+const MARK = { tidemint: 2, sunpeel: 6, rainfern: 14, dewpear: 1, fogpearl: 7, moonrose: 8, honeybloom: 13, lanternlily: 5, emberpetal: 3, inkflower: 4, driftcedar: 11, velvetbean: 10, goldresin: 12, nightmoss: 9, beaconamber: 15 };
+const markOf = (id) => MARK[id];
+const FAMILY = ['fresh', 'floral', 'warm', 'woody', 'warm'];
+const familyOf = (id) => { const { t } = A.ingredient(id); return FAMILY[t.indexOf(Math.max(...t))]; };
 export function chip(id, size = 22) {
   const key = `${id}${size}`;
   if (!marks.has(key)) {
@@ -22,14 +25,14 @@ export function chip(id, size = 22) {
     x.fill();
     x.strokeStyle = 'rgba(70,35,15,.55)';
     x.stroke();
-    drawGlyph(x, markOf(id), size / 2, size / 2, size * 0.26);
+    drawGlyph(x, markOf(id), size / 2, size / 2, size * 0.27, R.LIQUID[id]);
     marks.set(key, c.toDataURL());
   }
   return `<img class="rc-chip" src="${marks.get(key)}" width="${size}" height="${size}" alt="">`;
 }
 
 // The board's colors, names and marks for one level.
-export const themeFor = (base, ids) => ({ ...base, colors: ids.map((id) => R.LIQUID[id]), names: ids.map((id) => A.ingredient(id).name), marks: ids.map(markOf) });
+export const themeFor = (base, ids) => ({ ...base, colors: ids.map((id) => R.LIQUID[id]), names: ids.map((id) => A.ingredient(id).name), marks: ids.map(markOf), families: ids.map(familyOf), always: true });
 
 const note = (d, x) => d[{ B: 'base', H: 'heart', T: 'top' }[x]];
 // A crystal flacon with the doses of a recipe, base at the bottom.

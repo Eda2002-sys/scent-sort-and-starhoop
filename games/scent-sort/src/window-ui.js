@@ -447,7 +447,7 @@ export function openWindow(root, save, ctx) {
       };
       const kindSub = {
         balance: (o) => `<small class="wt">${'<i></i>'.repeat(o.weight)}</small>`,
-        brief: (o) => `<small style="color:${FAM[o.fam]}">${o.fam}</small>`,
+        brief: (o) => `<small class="fam" style="--c:${FAM[o.fam]}">${o.fam}</small>`,
       }[p.kind];
       stage = makeStage($('.bw-stage'), {
         ...p, at, perfumes: [], sub: kindSub,
